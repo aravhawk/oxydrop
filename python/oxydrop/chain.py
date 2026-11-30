@@ -1,6 +1,6 @@
 """TINY chain: per-person calibration deltas -> two logistic regressions (dHR alone; 19-input fusion) -> averaged probability.
 
-Weights: 62 floats (python/tiny_chain_weights.json, copied to app/data/weights.json). No neural network.
+Weights: 62 floats (python/tiny_chain_weights.json, copied to models/weights.json). No neural network.
 Hyperparameters were fixed to the nested leave-one-person-out modal choice: C=0.01 (dHR LR), C=0.1 (fusion LR), no smoothing.
 """
 import json

@@ -1,7 +1,7 @@
 """OpenOximetry Repository v1.1.1 (PhysioNet, CREDENTIALED ACCESS, data use agreement): healthy volunteers on a staircase hypoxia protocol at UCSF,
 arterial blood gas (ABG) SaO2 as the reference, finger-clip CONTACT red/infrared PPG at 86 Hz, 2 Hz reference-device CSVs, skin-tone annotations.
 It is NOT a phone-camera dataset. Row-level data and every per-window array built here stay in the cache directory: never commit, never upload to
-Kaggle (Daytona only if compute is needed).
+remote (access-controlled compute only).
 
 What this builds (shard `openox`, 307 PPG encounters, 139 people):
   * PPG -> the 30 Hz grid: red -> channel R, IR -> channel G (second wavelength; channel B absent, mask m2 = False, domain = 1). Raw counts are
@@ -31,10 +31,10 @@ import pandas as pd
 from .. import BASE_SEC, FS, HOP_S, WIN_S
 from .. import features as F
 from .. import windows as W
-from . import VERITAS, cli
+from . import OXY_DATA, cli
 
-RAW = os.environ.get('OXY_OPENOX', f'{VERITAS}/multi/raw/openox')
-ALIGN = os.environ.get('OXY_OPENOX_ALIGN', f'{VERITAS}/pivot/openox/results/align.csv')
+RAW = os.environ.get('OXY_OPENOX', f'{OXY_DATA}/openox')
+ALIGN = os.environ.get('OXY_OPENOX_ALIGN', f'{OXY_DATA}/openox_align.csv')
 MONK = {c: i + 1 for i, c in enumerate('ABCDEFGHIJ')}
 HAND_SITES = ['monk_fingernail', 'monk_dorsal', 'monk_palmar']
 LAG_GRID = np.arange(-10, 61, 1.0)

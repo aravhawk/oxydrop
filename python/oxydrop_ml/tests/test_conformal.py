@@ -1,4 +1,4 @@
-"""Tests of the conformal 3-state output (FEAT-007): the method on synthetic scores, the nested protocol (no leakage), and the committed results recomputed from the committed score files."""
+"""Tests of the conformal 3-state output: the method on synthetic scores, the nested protocol (no leakage), and the committed results recomputed from the committed score files."""
 import json
 import sys
 from pathlib import Path
@@ -167,14 +167,14 @@ def test_matched_coverage_rows_are_interpolations_of_the_curve():
 
 def test_shipped_json_is_rebuilt_from_the_committed_scores(tmp_path):
     out = tmp_path / 'conformal.json'
-    EC.build(str(RES), str(out), str(ROOT / 'app' / 'data' / 'hybrid_weights.json'))
-    assert json.loads(out.read_text()) == json.loads((ROOT / 'app' / 'data' / 'conformal.json').read_text())
+    EC.build(str(RES), str(out), str(ROOT / 'models' / 'hybrid_weights.json'))
+    assert json.loads(out.read_text()) == json.loads((ROOT / 'models' / 'conformal.json').read_text())
 
 
 def test_shipped_json_applies_like_the_python_states():
-    doc = json.loads((ROOT / 'app' / 'data' / 'conformal.json').read_text())
+    doc = json.loads((ROOT / 'models' / 'conformal.json').read_text())
     t = pd.read_csv(RES / 'scores' / 'conformal_deployed_oof_hoffman.csv')
-    hw = json.loads((ROOT / 'app' / 'data' / 'hybrid_weights.json').read_text())['pipeline']
+    hw = json.loads((ROOT / 'models' / 'hybrid_weights.json').read_text())['pipeline']
     assert doc['pipeline']['source'] == hw['source'] == str(t.source.iloc[0]) and doc['pipeline']['meta_intercept'] == hw['meta']['intercept']
     a = doc['alphas'][f'{doc["default_alpha"]:.2f}']
     s, _, _ = C.states(t.z.values, a['t0'], a['t1'])

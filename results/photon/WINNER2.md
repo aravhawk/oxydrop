@@ -1,6 +1,6 @@
-# Round 2 winner (mechanical application of ROUND2.md, Amendment 7)
+# Round 2 winner (mechanical application of Amendment 7, Amendment 7)
 
-Written by `python -m oxydrop_ml.photon.winner2` (Sun Nov 15 19:33:34 CST 2026) from the score files that existed at that moment. Rerun it after every new file: it ignores missing and partial files and says so. The rule is quoted verbatim from `.agents/tasks/task-oxydrop-photon-model/ROUND2.md` (stated 18:25 CT, before any round-2 score):
+Written by `python -m oxydrop_ml.photon.winner2` (Sun Nov 15 19:33:34 CST 2026) from the score files that existed at that moment. Rerun it after every new file: it ignores missing and partial files and says so. The rule is quoted verbatim from Amendment 7 (stated 18:25 CT, before any round-2 score):
 
 > Only round-2 trained models are eligible. Primary: L0 TM bal. acc. (3-seed ensemble) paired vs chain_v1. "Beats chain" = paired CI excluding 0, >= 5/6 people improved, worst person not below chain's, nulls passed. If none beats chain: the eligible model with the highest L0 point estimate whose paired CI includes 0 (a tie), breaking near-ties (within 0.01) by mean paired diff over L3..L5 and X1, then by answered accuracy at its own coverage under stress. All round-2 models are designed after round-1 outer results were seen; this is disclosed as Amendment 7.
 
@@ -14,7 +14,7 @@ Written by `python -m oxydrop_ml.photon.winner2` (Sun Nov 15 19:33:34 CST 2026) 
 * Rule step 2: no round-2 model is a tie with passed nulls; the pre-stated rule (18:25 CT) has no branch for this case.
 * Extension: `photonnet` is excluded because its null controls are NOT PASSED: null mean 0.618 > 0.55.
 * Extension: `oxyssl` is excluded because its null controls are NOT PASSED: null mean 0.643 > 0.55.
-* Rule step 3 (planner extension, task.json 19:15/19:32 CT, stated after the round-2 outer results were seen, disclosed in Amendment 7): when no eligible model beats or ties chain_v1, ship the eligible model with passed nulls and the highest L0 point estimate, and say that it loses. Candidates: distill 0.758, oxyseq 0.708.
+* Rule step 3 (post hoc extension, 19:15/19:32 CT, stated after the round-2 outer results were seen, disclosed in Amendment 7): when no eligible model beats or ties chain_v1, ship the eligible model with passed nulls and the highest L0 point estimate, and say that it loses. Candidates: distill 0.758, oxyseq 0.708.
 * **SHIPPED (extension): `distill`, which LOSES to chain_v1 on clean light**: L0 TM 0.758 [0.603, 0.813] vs chain_v1, paired -0.038 [-0.103, -0.001], 2/6 people better. It is not a win and not a tie; mean paired difference over L3+L4+L5+X1 is +0.133 (simulated distant-flash stress).
 
 Reference: `chain_v1` L0 TM 0.796 [0.636, 0.857], worst person 0.458.
@@ -46,7 +46,7 @@ Reference: `chain_v1` L0 TM 0.796 [0.636, 0.857], worst person 0.458.
 | oxyssl | 3 | 0.670 | oxyssl_init, oxyssl_noaug |
 | oxyseq | 0 | n/a | oxyseq_notta |
 
-ROUND2.md rule 6 asks for three seeds of the final configuration and reports the seed mean next to the ensemble; the rule above uses the ensemble (primary file).
+Amendment 7 rule 6 asks for three seeds of the final configuration and reports the seed mean next to the ensemble; the rule above uses the ensemble (primary file).
 
 ## Missing models and files
 

@@ -1,16 +1,15 @@
 # OxyDrop ML data pipeline
 
-Builds windowed, causal, label-aligned shards for every dataset into the cache directory (`OXY_CACHE`, default `/home/aravhawk/.t3/scratch/veritas/ml_cache/data/<dataset>/`).
-Nothing row-level is ever written inside the repository. Everything below runs from the repo root with the ML venv:
+Builds windowed, causal, label-aligned shards for every dataset into the cache directory (`OXY_CACHE`, default `~/.cache/oxydrop/data/<dataset>/`).
+Nothing row-level is ever written inside the repository. Everything below runs from the repo root:
 
 ```bash
-source scripts/ml_env.sh                       # TMPDIR on disk, venv on PATH
 cd python                                      # oxydrop_ml is imported from python/
 python -m oxydrop_ml.data.hoffman  --build --check     # 3 s
 python -m oxydrop_ml.data.mths     --build --check     # 3 s
 python -m oxydrop_ml.data.butppg   --build --check     # 25 s
 python -m oxydrop_ml.data.openox   --build --check     # 2 min, peak RAM < 1 GB
-python -m oxydrop_ml.data.pretrain --build --check     # 25 s, writes ml_cache/DATA_MANIFEST.md
+python -m oxydrop_ml.data.pretrain --build --check     # 25 s, writes DATA_MANIFEST.md
 python -m oxydrop_ml.data.pretrain --manifest          # rewrite only DATA_MANIFEST.md
 cd .. && python -m pytest python/oxydrop_ml/tests -q
 ```
@@ -39,12 +38,12 @@ clock-aligned recordings (93 people). Skin tone (Monk, Fitzpatrick, ITA) for all
 | Hoffman 2022 (UW) | MIT | 6 people, 12 hands, Nexus 6P, ~1,100 s each | reference SpO2 (1 Hz, mean of the working oximeters), pulse (HR) | Same labelling as `python/oxydrop/hoffman.py`. Both hands of a person share one `subject`. No frame timestamps in the release: `dt` is nominal. |
 | MTHS | CC BY-NC-ND 4.0 | 62 people, iPhone 5s, 26 to ~90 s | 1 Hz oximeter HR and SpO2 | Normoxic (about 1 % of seconds below 90). Never commit or redistribute raw data or adaptations; weights trained on it are non-commercial research. Baseline span is 30 s because recordings are short. Channel order as released (red is often saturated). |
 | BUT PPG v2.0 | CC BY 4.0 | 3,840 clips from the 38 SpO2 people (3,888 clips / 50 subjects exist; clips whose header uses the 300-signal layout are skipped) | ECG HR per clip, expert quality (1 good, 0 bad), a **spot** SpO2 per person | Clips are 10 s and not contiguous, so the baseline of a person is its first 6 clips. The SpO2 is one value per person, not time aligned. No frame timestamps in the release (fs = 30 only): `dt` is nominal. Ear and finger clips are both present (`ear_finger`), `motion` codes kept. |
-| OpenOximetry v1.1.1 | PhysioNet credentialed (DUA) | 237 people, 907 encounters; 307 with 86 Hz red/IR PPG | 2 Hz reference HR and SpO2, ABG SaO2 at draws, skin tone | Contact finger-clip PPG, **not a phone camera**. Reference trails the PPG; per-window labels only on the 164 clock-aligned recordings. Row-level arrays stay in the cache: never commit, never Kaggle (Daytona only). |
+| OpenOximetry v1.1.1 | PhysioNet credentialed (DUA) | 237 people, 907 encounters; 307 with 86 Hz red/IR PPG | 2 Hz reference HR and SpO2, ABG SaO2 at draws, skin tone | Contact finger-clip PPG, **not a phone camera**. Reference trails the PPG; per-window labels only on the 164 clock-aligned recordings. Row-level arrays stay in the cache: never commit, never remote (access-controlled machine only). |
 | pretrain corpus | mixed (see sources) | 346k windows, float16 | none | Disjoint from Hoffman / BUT / MTHS people. OpenOx windows keep `subject` so held-out OpenOx people can be dropped (`splits.pretrain_allowed`). |
 
 Frame timestamps: no phone dataset here ships per-frame times. The `dt` channel is therefore all zeros in the cached data; train with
 `windows.simulate_irregular` (jittered frames, drops, stalls, resampled to the grid exactly like real data) so the model sees the channel, and use `windows.resample_uniform`
-for real timestamps from the app.
+for real timestamps from the pipeline.
 
 ## Shard layout (see `python/oxydrop_ml/windows.py`)
 

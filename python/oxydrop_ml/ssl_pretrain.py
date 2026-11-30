@@ -1,4 +1,4 @@
-"""Self-supervised (SimCLR-style contrastive) pretraining of the OxyNet encoder on the unlabeled PPG corpus (FEAT-003).
+"""Self-supervised (SimCLR-style contrastive) pretraining of the OxyNet encoder on the unlabeled PPG corpus.
 
     python -m oxydrop_ml.ssl_pretrain --steps 2500 --out ckpt/ssl_full.pt [--no-openox] [--data DIR]
     python -m oxydrop_ml.ssl_pretrain --probe ckpt/ssl_full.pt            # linear-probe HR sanity check on phone data (host only)

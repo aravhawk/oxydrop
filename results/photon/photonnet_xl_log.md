@@ -52,8 +52,7 @@ training class balance excludes the held-out person, which pushes predictions th
 
 ## Model as run
 
-Input: the 39 FlashGap / distill window features (`flashgap.COLS`). These are the features `app/js/distill_features.js` computes, with 1e-12 parity per
-distill's export. They are winsorised and standardised with training-row statistics (`photonnet.Prep`).
+Input: the 39 FlashGap / distill window features (`flashgap.COLS`). They are winsorised and standardised with training-row statistics (`photonnet.Prep`).
 - Encoder 39 -> 96 -> 96 (tanh). Physical latents z = 2 P_SD tanh(W_z h) (d_sat, d_ln_fb, d_ln_alpha, d_ln_rho). Physiological embedding e = tanh(W_e h) [16],
   learned jointly.
 - Multi-task heads: SpO2 mu = 100 sat_b + beta 100 d_sat + w_r.e + b_r and sigma = softplus + 0.5 (Gaussian NLL). Hypoxia logit = w_y.[h, e] + b_y +
@@ -91,7 +90,7 @@ d_sat at less than its physical value.
 
 ## Export (ROUND3 rule 3)
 
-`python -m oxydrop_ml.photon.photonnet_xl_export` ran on Kaggle (kernel aravhawk/oxy-pnxl-export). It refits the 3 seeds on all 6 people with each seed's
+`python -m oxydrop_ml.photon.photonnet_xl_export` ran remotely (kernel aravhawk/oxy-pnxl-export). It refits the 3 seeds on all 6 people with each seed's
 modal nested recipe: s0 and s1 use W_REC 3, W_PHYS 0, 200 steps; s2 uses W_REC 3, W_PHYS 0, 400 steps. c* = median of the 18 nested c* values.
 - `results/photon/photonnet_xl_weights.json` (1.0 MB): per seed, the input prep (lo, hi, mu, sd), an **nn-runtime-v1** graph (linear, tanh, concat; outputs
   zt, r, s, y, a), sat_b and beta. The PhotonTwin decoder is not in the file. Inference needs five lines of head arithmetic after the graph:
@@ -99,18 +98,18 @@ modal nested recipe: s0 and s1 use W_REC 3, W_PHYS 0, 200 steps; s2 uses W_REC 3
 - `results/photon/photonnet_xl_ref.json`: 2 windows (t = 60 s and 200 s of tests/fixtures/ppg-csv/Left/100001.csv, features from
   `results/photon/photonnet_ref_features.json`). Expected values: mu 97.21 / 94.39, score 0.0126 / 0.2310, conf 0.838 / 0.889.
 - Parity: torch vs numpy is asserted in the export. Running the exported graphs through `app/js/nn_runtime.js` (`loadNN`) in Node reproduces the Python
-  reference to 1.4e-16 (ad-hoc check, not committed as a test). Not done: wiring into app/ (not this task's files).
+  reference to 1.4e-16 (ad-hoc check, not committed as a test).
 - The LOSO numbers above are the ones to quote, not numbers from this all-people refit.
 
 ## Compute disclosure (ROUND3 rule 2)
 
-All training ran on Kaggle (private kernels, Hoffman-derived data only). The private dataset aravhawk/oxy-photonnet-bundle (round 2, the photonnet feature
+All training ran remotely (private kernels, Hoffman-derived data only). The private dataset aravhawk/oxy-photonnet-bundle (round 2, the photonnet feature
 bundle + code tarball) was reused unchanged; current photonnet.py and photonnet_xl*.py were embedded in each kernel.
 - Kernels created: aravhawk/oxy-pnxl-s0, -s1, -s2 (main sweep per seed, CPU), -n0, -n1 (plain null draws 0 and 1, CPU), -n2 (plain null draw 2) and -ns
   (physics-scrambled null, 3 draws), and -export (CPU). Each version 1 failed at bundle load (the dataset's old photonnet.py lacks allow_pickle); version 2
   is the run. All are private.
-- **GPU:** -n2 and -ns ran in GPU sessions, because Kaggle's limit of 5 concurrent CPU sessions was reached. The work itself ran on the session's 4 CPU
+- **GPU:** -n2 and -ns ran in GPU sessions, because remote's limit of 5 concurrent CPU sessions was reached. The work itself ran on the session's 4 CPU
   workers. The model is a float64 MLP plus a renderer with many small ops, and none of the code moves tensors to CUDA. So the sweep was effectively CPU on
-  Kaggle, not GPU-accelerated.
-- No Daytona sandbox was created. Local runs: one 6-fit smoke test (`--quick`, 433 MB RSS for 7 s, above the ~300 MB guide; free memory was 2.9 GB),
+  remote, not GPU-accelerated.
+- No Remote CPU sandbox was created. Local runs: one 6-fit smoke test (`--quick`, 433 MB RSS for 7 s, above the ~300 MB guide; free memory was 2.9 GB),
   `--part combine`, evalkit (119 MB), a Node parity check.

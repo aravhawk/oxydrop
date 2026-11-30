@@ -1,6 +1,6 @@
-# Round 3 winner (mechanical application of ROUND3.md, Amendment 8)
+# Round 3 winner (mechanical application of Amendment 8, Amendment 8)
 
-Written by `python -m oxydrop_ml.photon.winner3` (Sun Nov 15 21:01:16 CST 2026) from the score files that existed at that moment. Rule, verbatim from `.agents/tasks/task-oxydrop-photon-model/ROUND3.md` (stated 19:55 CT, before any round-3 score):
+Written by `python -m oxydrop_ml.photon.winner3` (Sun Nov 15 21:01:16 CST 2026) from the score files that existed at that moment. Rule, verbatim from Amendment 8 (stated 19:55 CT, before any round-3 score):
 
 > Eligible: trained models from rounds 2 and 3 that pass nulls and rule 3. Replace `distill` only if a candidate's L0 3-seed ensemble TM point estimate exceeds distill's (0.758) AND its paired difference vs distill has a lower CI bound > -0.02 AND its stress mean paired diff vs chain_v1 over L3-L5 and X1 is >= 0. "Beats chain" still requires the paired CI vs chain_v1 excluding 0, >= 5/6 people better, worst person not below chain's. All round-3 models are designed after rounds 1-2 outer results were seen (Amendment 8).
 
@@ -19,7 +19,7 @@ Written by `python -m oxydrop_ml.photon.winner3` (Sun Nov 15 21:01:16 CST 2026) 
 * `ssl3_gpu` does NOT replace distill: g1 fails: L0 0.596 does not exceed distill 0.758; g2 fails: paired CI lower bound vs distill -0.232 <= -0.02.
 * `multida_gpu`: no L0 score file yet.
 * `ens3_gpu`: no L0 score file yet.
-* **REPLACE `distill` with `distill2`** by the planner's ROUND3 LOCK: planner ROUND3 LOCK, 20:22 CT (task.json): winner = distill2; its files landed 20:16 CT per its author log, one minute after the 20:15 CT cutoff, and the planner accepted that with disclosure (file mtime on this box 20:18, copied after the sandbox run). Rule 3 is author-confirmed (same 39-feature front end and an nn-runtime-v1 MLP), not verified by R3-EVAL. `distill2` passes every numeric condition (L0 0.784 > 0.758; paired vs distill CI lower bound -0.010 > -0.02; stress mean vs chain_v1 +0.144 >= 0; nulls passed); the mtime flag above marks it late (distill2_d1_null, distill2_d2_null, distill2_null, distill2__L0), and the lock waives that by disclosure, not silently.
+* **REPLACE `distill` with `distill2`** by the ROUND3 LOCK: ROUND3 LOCK, 20:22 CT: winner = distill2; its files landed 20:16 CT per its author log, one minute after the 20:15 CT cutoff, and this was accepted with disclosure (file mtime on this box 20:18, copied after the sandbox run). Rule 3 is author-confirmed (same 39-feature front end and an nn-runtime-v1 MLP), not verified by R3-EVAL. `distill2` passes every numeric condition (L0 0.784 > 0.758; paired vs distill CI lower bound -0.010 > -0.02; stress mean vs chain_v1 +0.144 >= 0; nulls passed); the mtime flag above marks it late (distill2_d1_null, distill2_d2_null, distill2_null, distill2__L0), and the lock waives that by disclosure, not silently.
 * At L0 `distill2` TIES the logistic chain_v1: paired -0.012 [-0.091, +0.012], 4/6 people better, worst person 0.500. It does not beat chain_v1.
 
 ## Beats chain_v1?

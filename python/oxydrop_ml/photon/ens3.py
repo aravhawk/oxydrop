@@ -1,6 +1,6 @@
 """Round-3 candidate R3-ENSEMBLE, `ens3`: a nested-evaluated stacking ensemble of the top trained, null-passing members.
 
-    # remote (Kaggle CPU kernel; trains members' inner folds, needs torch):
+    # remote (remote CPU job; trains members' inner folds, needs torch):
     cd python && python -m oxydrop_ml.photon.ens3 --inner real        # inner-OOF predictions of the members (writes results/photon/ens3_inner/*.npz)
     cd python && python -m oxydrop_ml.photon.ens3 --inner null 0      # same for the null-label pipelines of draw 0 (also 1, 2)
     # local (numpy + sklearn only, light):

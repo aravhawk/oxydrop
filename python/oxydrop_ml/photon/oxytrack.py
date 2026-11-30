@@ -18,7 +18,7 @@ Model (one recording; d_k = s_k - s_base is the desaturation in SpO2 points rela
                                                                 floor, 0.7-4 Hz, causal band-pass), hr channel max(R, G), fus channel min(R, G)
              beta_j and R from the training people only (fus residuals out-of-person); R is inflated by the integrated autocorrelation of the
              residuals over the 5-window overlap span
-  adaptation (label-free, causal, gated as required by the red-team review): offsets b and the per-channel noise scales Lam = diag(lam_hr, lam_fus)
+  adaptation (label-free, causal, gated as required by the design review): offsets b and the per-channel noise scales Lam = diag(lam_hr, lam_fus)
              adapt only on windows inside the first 60 s or on windows the filter already calls clearly normal (predictive P(s<90) < 0.10);
              otherwise b is held fixed (Schmidt "consider" update) so the desaturation cannot be absorbed as drift.
              lam_j = (nu0 + sum_i g^(k-i) eps_ji) / (nu0 + sum_i g^(k-i)), eps = expected squared white residual / R_jj (online EM), g = 1 - eta;
@@ -42,7 +42,7 @@ Variants (separate score files):
   oxytrack_blank     null control (L0 only): the fitted oxytrack filter fed blank observations (u = 0, SNR = training median) aligned to t;
                      it must score about 0.5 TM bal. acc. (a dynamics prior that knows the protocol would score higher)
 
-The filter is 3 states and 2 observations (a few hundred floats of parameters per fold), so it ports to browser JavaScript next to app/js/engine_v1.js.
+The filter is 3 states and 2 observations (a few hundred floats of parameters per fold).
 Run: cd python && python -m oxydrop_ml.photon.oxytrack [--levels 0 1 2 ...] [--seed 0]
 """
 import argparse
@@ -610,9 +610,9 @@ def _fmt(x, nd=3):
 
 
 def verdict_lines(summ, paired, vs_ema, blank):
-    """L0 verdict by the planner's rule, the smoothing check against the EMA control, and the low-light answer behaviour."""
+    """L0 verdict by the stated rule, the smoothing check against the EMA control, and the low-light answer behaviour."""
     L = ['## Verdict at L0', '',
-         'Rule (planner): a win needs the paired person-bootstrap CI vs chain v1 to exclude 0, >= 5/6 people better, the worst person not below '
+         'Rule: a win needs the paired person-bootstrap CI vs chain v1 to exclude 0, >= 5/6 people better, the worst person not below '
          "chain v1's, and the null control passed. L0 is deterministic for this module (no seed enters), so the mean over seeds equals the single run.", '']
     ch = summ.get(('chain_v1_refit', 0))
     if ch is None:

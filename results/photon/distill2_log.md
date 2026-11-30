@@ -4,7 +4,7 @@ Code: `python/oxydrop_ml/photon/distill2.py` (imports `distill_student.py`, whic
 Evaluation: `python -m oxydrop_ml.photon.evalkit --only chain_v1,distill,distill2,distill2_s0,distill2_s1,distill2_s2,distill2_null,distill2_d1_null,distill2_d2_null --out results/photon/distill2_eval`
 (own output dir; the shared `results/photon/TABLE.*` was not rewritten). Paired differences vs `distill`: `python -m oxydrop_ml.photon.distill2 --compare` ->
 `results/photon/distill2_compare.csv` (evalkit's `Boot`, same 2000 resampled people for every model, so the differences are paired).
-Per-fold choices and full inner grids: `results/photon/distill2_fold_info.json`; remote run log: `results/photon/distill2_run.log`.
+Per-fold choices and full inner grids: `results/photon/distill2_fold_info.json`.
 Timeline: seeds launched 19:54 CT, L0 ensemble at 20:08 CT, nulls (3 draws) and all stress levels at 20:16 CT.
 
 ## Verdict
@@ -55,7 +55,7 @@ No inner tau was certified in any null fold, so the fallback coverage of 0.20 ap
 
 Same form as distill: `flashgap.Prep` on the 39 causal features (`flashgap.COLS`), then 39 -> H -> ReLU -> H -> ReLU -> 3 heads (hyp logit,
 (SpO2 - 90) / 5, abstain logit), with answer = sigmoid(abstain) >= tau. H is nested in {16, 32, 64}. Depth stays at 2 hidden layers because
-`distill_app_export.graph` (the app format) is a 2-hidden-layer graph, so a depth sweep would have broken rule 3. There is no teacher, gate or chain_v1 at inference.
+`distill_app_export.graph` (the exported format) is a 2-hidden-layer graph, so a depth sweep would have broken rule 3. There is no teacher, gate or chain_v1 at inference.
 
 ## What changed vs distill (all selection nested; teachers refit per outer and per inner fold on training people only)
 
@@ -111,13 +111,13 @@ and the deployed tau is the mean of the 3 seed taus, 0.916.
 | s2 | base | 32 | 4 | 64 | 1e-4 | 30 | 0.885 |
 
 Seed 2's student has width 64. The graph shapes come from the tensors, so `distill_app_export.app_json` / `forward` accept the file unchanged. This was
-checked locally: the app forward reproduces the reference scores of the 2 fixture windows to 2.4e-9, and the answer flags match. Shipping needs only
-`distill_app_export.SRC` pointed at `distill2_weights.json`. That file is not this agent's, so it was not edited, and `app/data/distill.json` was not
+checked locally: the exported forward reproduces the reference scores of the 2 fixture windows to 2.4e-9, and the answer flags match. Shipping needs only
+`distill_app_export.SRC` pointed at `distill2_weights.json`. That file is not this agent's, so it was not edited, and `models/distill.json` was not
 regenerated. The quoted numbers are the LOSO ones above, never the refit's.
 
 ## Compute
 
-Everything ran on one Daytona sandbox (tag R3D2, 4 vCPU, 2 GiB, python:3.12-slim), with up to 4 single-thread fold jobs in parallel at about 2 minutes
+Everything ran on one remote CPU sandbox (tag R3D2, 4 vCPU, 2 GiB, python:3.12-slim), with up to 4 single-thread fold jobs in parallel at about 2 minutes
 per fold, using distill's 13 MB feature pack (`ml_cache/photon_distill/distill_pack.npz`). No OOM kills. A second sandbox for the nulls was refused
 (org CPU limit 10). The sandbox was deleted at 20:19 CT. Locally only evalkit and the compare step were run (about 120 MB RSS).
 

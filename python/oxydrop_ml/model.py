@@ -1,7 +1,7 @@
 """OxyNet: small multi-task 1D temporal CNN (ResNet-1D / TCN style) for OxyDrop.
 
 One class builds both the on-device student (< 300k parameters) and the distillation teacher (1M to 3M).
-Only ops that app/js/cnn.js implements are used: Conv1d (dilated, strided, same or causal padding), BatchNorm1d
+Only simple, portable ops are used: Conv1d (dilated, strided, same or causal padding), BatchNorm1d
 (folded into the conv at export), ReLU, residual add, global average+max pool, Linear, a per-domain embedding add.
 The exact tensor layout and op list are in python/oxydrop_ml/MODEL_SPEC.md.
 
@@ -25,7 +25,7 @@ FS = 30
 HR_LO, HR_HI = 40, 180
 HR_BINS = HR_HI - HR_LO + 1  # 141
 
-# Canonical channel layout. It IS python/oxydrop_ml/features.CHANNELS / SIDE (FEAT-003); a test asserts they agree when features.py is present.
+# Canonical channel layout. It IS python/oxydrop_ml/features.CHANNELS / SIDE; a test asserts they agree when features.py is present.
 # Waveform "slots" 0..2 go through the channel-shared stem. Phone: ac_R, ac_G, ac_B. Contact oximeter: red -> slot 0, infrared -> slot 1
 # (the data builders store contact PPG as [red, IR, 0] and mask the third wavelength), so slot 2 is empty for domain 1.
 SLOT_NAMES = ['ac_R', 'ac_G', 'ac_B']
@@ -81,7 +81,7 @@ def pads(k: int, d: int, causal: bool):
 
 class Conv(nn.Module):
     """Conv1d with explicit (left, right) zero padding; optional BatchNorm. Padding is applied in forward, so the same
-    numbers hold in JS (cnn.js zero-pads identically) and in ONNX (Pad op)."""
+    numbers hold in ONNX (Pad op)."""
 
     def __init__(self, ci, co, k=3, stride=1, dilation=1, causal=False, bn=True, relu=True, pad=None):
         super().__init__()

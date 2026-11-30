@@ -15,7 +15,7 @@ import pandas as pd
 from .. import DATA_DIR, WIN_S
 from .. import features as F
 from .. import windows as W
-from . import OXY_DATA, VERITAS, cli
+from . import OXY_DATA, cli
 
 ROOT = os.environ.get('OXY_HOF', f'{OXY_DATA}/hoffman_uw/repo')
 EXPECT_EVAL = 5644

@@ -23,11 +23,12 @@ OUT = os.path.join(ROOT, 'results', 'hr_validation')
 os.makedirs(OUT, exist_ok=True)
 FS = 30
 SOS = butter(3, [0.7, 4.0], btype='band', fs=FS, output='sos')   # same causal filter as features.SOS_CARDIAC
-BUT = os.environ.get('OXY_BUT', '/home/aravhawk/.t3/scratch/veritas/oxy_push/data/butppg/brno-university-of-technology-smartphone-ppg-database-but-ppg-2.0.0')
-HOF = os.environ.get('OXY_HOF', '/home/aravhawk/.t3/scratch/veritas/_feas_photon/repo')
-MTHS = os.environ.get('OXY_MTHS', '/home/aravhawk/.t3/scratch/veritas/oxy_push/data/mths/repo/MTHS/Data')
+_DATA = os.environ.get('OXY_DATA', os.path.expanduser('~/.cache/oxydrop/raw'))
+BUT = os.environ.get('OXY_BUT', os.path.join(_DATA, 'butppg'))
+HOF = os.environ.get('OXY_HOF', os.path.join(_DATA, 'hoffman'))
+MTHS = os.environ.get('OXY_MTHS', os.path.join(_DATA, 'mths'))
 SEED = 20261114
-TMP = os.environ.get('OXY_HRTMP', '/home/aravhawk/.t3/scratch/hrval_tmp')   # per-recording feature caches (kept out of the repo)
+TMP = os.environ.get('OXY_HRTMP', os.path.expanduser('~/.cache/oxydrop/hrval_tmp'))   # per-recording feature caches (kept out of the repo)
 
 
 # ---------------------------------------------------------------- estimators
@@ -237,7 +238,7 @@ def stage_long():
     print('long done', time.time() - t0, flush=True)
     D = pd.DataFrame(allr)
     pd.to_pickle(D, TMP + '/long_cache.pkl')
-    D.to_csv(f'{OUT}/long_windows.csv', index=False)
+    D[D.ds != 'mths'].to_csv(f'{OUT}/long_windows.csv', index=False)   # MTHS (CC BY-NC-ND 4.0) rows are not committed
     return D
 
 

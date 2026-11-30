@@ -2,7 +2,7 @@
  "format": "oxydrop-conformal-v1",
  "not_a_medical_device": true,
  "description": "Class-conditional (Mondrian) split-conformal thresholds on the decision logit z of the hybrid pipeline in hybrid_weights.json. Parameters only.",
- "score": "z = decision logit of the pipeline (z > 0 = possible low oxygen); app/js computes it from hybrid_weights.json",
+ "score": "z = decision logit of the pipeline (z > 0 = possible low oxygen); computed from hybrid_weights.json",
  "method": "mondrian split conformal, nonconformity 1 - p_y, finite-sample quantile ceil((n + 1)(1 - alpha)) / n per class, in the logit domain",
  "states": {
   "NORMAL": "Normal vs your baseline",
@@ -106,7 +106,7 @@
     0.8988
    ]
   },
-  "note": "Leave-one-person-out over the 6 Hoffman people, thresholds for each held-out person from the other five only, alpha = 0.1. deployed_pipeline_R is the pipeline in hybrid_weights.json (the model the app runs); its row is exploratory and optimistic because R was chosen with all six people in view. per_person_selected_hybrid is the nested estimate of the selection procedure. chain_only_control (the v1 logistic chain through the same conformal step, available in the app as ?engine=logistic) has the higher point estimates; all intervals overlap. Source: results/ml/conformal_curve.csv."
+  "note": "Leave-one-person-out over the 6 Hoffman people, thresholds for each held-out person from the other five only, alpha = 0.1. deployed_pipeline_R is the pipeline in hybrid_weights.json (the exported model); its row is exploratory and optimistic because R was chosen with all six people in view. per_person_selected_hybrid is the nested estimate of the selection procedure. chain_only_control (the v1 logistic chain through the same conformal step) has the higher point estimates; all intervals overlap. Source: results/ml/conformal_curve.csv."
  },
  "examples": [
   {

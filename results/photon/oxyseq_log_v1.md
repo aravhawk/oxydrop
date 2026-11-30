@@ -6,7 +6,7 @@ Architecture: per-window linear gate head + gated learned-rate TTA of the 19 del
 
 ## Disclosures
 
-* Designed after round-1 outer results were seen (ROUND2.md, Amendment 7). No OxySeq configuration was evaluated on outer folds before this run; the configuration (architecture, crop lengths, loss weights, augmentation prior, checkpoint grid) was fixed before the first run.
+* Designed after round-1 outer results were seen (Amendment 7, Amendment 7). No OxySeq configuration was evaluated on outer folds before this run; the configuration (architecture, crop lengths, loss weights, augmentation prior, checkpoint grid) was fixed before the first run.
 * The inner selection runs one seed (0); the chosen steps, hypoxia threshold and abstain tau are applied to the 3-seed ensemble.
 * The augmentation is a feature-space prior, not a raw-RGB physics simulation (time budget); it is independent of stress.py.
 * The TTA gate uses the label-free first-minute indicator (t + 10 s <= 60 s) as oxytrack does; it gates the adaptation only and is not a network input.

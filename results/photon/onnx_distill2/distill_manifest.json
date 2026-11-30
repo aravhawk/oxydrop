@@ -51,5 +51,5 @@
  "input": "x [n, 39] float32 raw features (NaN allowed)",
  "output": "o [n, 3] float32 = (hyp logit, (SpO2-90)/5, abstain logit) per student",
  "ensemble": "p = mean sigmoid(o0); spo2 = mean(90 + 5 o1); conf = mean sigmoid(o2); answer = conf >= tau",
- "note": "alternate export; the app runs the same weights through app/js/nn_runtime.js (app/data/distill.json). Research prototype, not a medical device."
+ "note": "alternate export of models/distill.json. Research prototype, not a medical device."
 }

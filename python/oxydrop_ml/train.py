@@ -122,7 +122,7 @@ def variant_hp(name: str, **over) -> HP:
 # ----------------------------------------------------------------------------------------------------------------- data pool
 def openox_holdout(meta: pd.DataFrame) -> list:
     """Deterministic held-out OpenOx people (about 25 %, stratified by Monk skin-tone group): never used in SSL pretraining nor in supervised training,
-    so FEAT-007/008 can evaluate OpenOx-specific tasks (skin tone, SaO2) on people the student never saw. Same list for every run."""
+    so later analyses can evaluate OpenOx-specific tasks (skin tone, SaO2) on people the student never saw. Same list for every run."""
     p = meta.groupby('subject').agg(monk=('monk', 'first'), lab=('has_hr', 'max')).reset_index()
     p['monk'] = p.monk.fillna(-1)
     p = p.sort_values(['monk', 'subject']).reset_index(drop=True)

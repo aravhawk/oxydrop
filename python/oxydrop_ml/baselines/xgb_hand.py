@@ -3,8 +3,7 @@
 Feature sets
   fusion19_v1 / fusion19_v2   the 19 FUSION features of the shipped chains (python/oxydrop/chain.py), calibration-relative (minus the person's own
                               first-60 s median), v1 = peak-interval HR / v2 = gated robust-HR features. Built in chain_v1.py / chain_v2.py.
-  hand26                      the 26-feature recipe of /home/aravhawk/.t3/scratch/veritas/multi/RESULTS.md section 3 (multi/scripts/vlib.py `feats`, copied here so
-                              the repo is self-contained): per 10 s window, causal Butterworth 0.7-4 Hz with warm start, first 2 s dropped, DC levels and differences,
+  hand26                      26 handcrafted per-window PPG features: per 10 s window, causal Butterworth 0.7-4 Hz with warm start, first 2 s dropped, DC levels and differences,
                               log AC amplitudes, AC ratios, covariance slopes, channel correlations, spectral peak SNR/HR, peak-amplitude ratios.
                               `hand26` = absolute values, `hand26_cal` = minus the mean over the windows fully inside the person's label-free baseline span.
 Hyperparameters (and for P1 the decision threshold) are selected by the nested CV of common.run_cls on the outer training people only.

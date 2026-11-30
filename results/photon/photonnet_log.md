@@ -19,7 +19,7 @@ One jointly trained network per fold and seed (4,937 trainable parameters includ
 - Abstention is the model's own predictive uncertainty: conf = 1 - min(1, sigma / |SpO2 - 90|), answer = conf >= c*, c* nested.
 - No gate, no chain_v1 at inference, no stitched rule; `pred` = score > 0.5 at full coverage.
 
-Deviation from the FEAT-008 plan (time, 75 min for the whole feature): the encoder reads causal per-window features (allowed by ROUND2 rule 3) rather than
+Deviation from the plan (time, 75 min for the whole feature): the encoder reads causal per-window features (allowed by ROUND2 rule 3) rather than
 a 1D conv over per-frame log RGB, and there is no separate HR soft-bin head or quality head (the sigma head plays the abstain role). The model is
 per-window (not temporal), so no blank-observation control was required.
 
@@ -103,13 +103,13 @@ The physics layer adds 0.01-0.06 TM at every level (no paired test between the t
 
 ## Export (ROUND2 rule 7)
 
-`python -m oxydrop_ml.photon.photonnet_export` (ran on Kaggle with the rest): final fit on all 6 people, 3 seeds, steps = modal nested choice per seed
+`python -m oxydrop_ml.photon.photonnet_export` (ran remotely with the rest): final fit on all 6 people, 3 seeds, steps = modal nested choice per seed
 (150 for all three), c* = median of the 18 nested choices. `results/photon/photonnet_weights.json` (321 KB, format `oxydrop-photonnet-v1`: per-seed
 input clip bounds and scaler, Linear weights, sat_b, psd, c*) and `results/photon/photonnet_ref.json` (features and expected mu, sigma, score, conf,
 answer of 2 windows, t = 60 s and 200 s, of tests/fixtures/ppg-csv/Left/100001.csv; mu 97.79 / 96.75, score 0.020 / 0.114). The torch and plain-numpy
 forwards agree (asserted in the export; checked again in the test). Inference is Linear + tanh + softplus + erf only; the PhotonTwin layer is a
 training-time head. Not done: the JS port. The network is about 40 lines of JS, but the 39-feature extractor (flashgap.rec_features: 15 quality and 5
-respiratory features beyond the chain deltas) has no JS implementation, and app/js/cnn.js does not apply (not OxyNet-shaped). The reference features
+respiratory features beyond the chain deltas) has no JS implementation. The reference features
 of the 2 windows were computed by `flashgap.rec_features` locally (results/photon/photonnet_ref_features.json).
 
 ## Bottom line
@@ -122,6 +122,6 @@ of the 2 windows were computed by `flashgap.rec_features` locally (results/photo
 
 ## Compute disclosure
 
-Main run local (one process, 2 threads, 18:43-19:01 CT, 108 fits, peak RSS ~0.5 GB). After the planner's OOM warning the nulls, the nophys ablation and
-the export fit ran on Kaggle CPU (kernel aravhawk/oxy-photonnet-remote, private dataset aravhawk/oxy-photonnet-bundle = the same feature tables packed by
+Main run local (one process, 2 threads, 18:43-19:01 CT, 108 fits, peak RSS ~0.5 GB). After an out-of-memory warning the nulls, the nophys ablation and
+the export fit ran on remote CPU (kernel aravhawk/oxy-photonnet-remote, private dataset aravhawk/oxy-photonnet-bundle = the same feature tables packed by
 `photonnet.make_bundle`, Hoffman-derived only). An earlier local attempt (18:31-18:42, forked pool of 2) was killed before it wrote anything.

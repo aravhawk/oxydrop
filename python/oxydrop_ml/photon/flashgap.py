@@ -12,12 +12,12 @@ TRAINING people only, for windows whose pulse is buried:
      red-only, heart-rate and DC cues;
   2. signal-quality (SNR) features per window: spectral SNR at the heart-rate peak per channel, absolute perfusion index and DC level per channel, a clipping
      fraction, a quantisation (flat-step) fraction per channel, the autocorrelation at the pulse period and a beat-detection fraction;
-  3. an optional respiratory / autonomic feature group (planner steering, 16:49 CT): baseline-relative breathing rate from the inter-beat-interval series
+  3. an optional respiratory / autonomic feature group (design change, 16:49 CT): baseline-relative breathing rate from the inter-beat-interval series
      and from the red DC, RSA amplitude, 60 s RMSSD and the respiratory DC modulation (trailing 60 s, causal);
   4. expert A = the chain v1 exactly as shipped, refitted on clean training rows. Expert B = class-balanced logistic model in the chain's shape,
      p = mean(LR(dHR; C = 0.01), LR(features; C)) on clean + augmented rows (augmented rows weigh AUG_WEIGHT), optionally with feature x channel-SNR
      interaction terms (ratio-of-ratios down-weighted only when its channels are noisy) and optionally with the SNR features as main effects. LightGBM was
-     dropped from the nested choice by the planner steering (LR with interactions instead);
+     dropped from the nested choice by that design change (LR with interactions instead);
   5. the gate (v3): either a hard gate on the beat-channel SNR (A when max(snr_R, snr_G) >= theta, B otherwise; theta = -inf is the chain itself) or a
      soft logistic stacker of logit A, logit B and their SNR interactions; chosen per outer fold as the candidate with the best augmented inner TM among
      those that keep the clean inner TM within GATE_TOL of expert A;
@@ -30,7 +30,7 @@ Primary output for scoring is `pred` at full coverage; `answer` is the model's o
 HISTORY (disclosed): v1 (expert B alone, selection 0.5 clean + 0.5 augmented inner TM, SNR main effects always on) was scored first and lost at L0; v2
 (soft stacker only) and v3 (the nested gate above, the primary `flashgap`) were designed after seeing v1's (and, for v3, v2's) held-out results. Both are kept
 as score files (flashgap_v1, flashgap_v2) so the iteration is visible; their held-out numbers are post-hoc, not confirmatory.
-flashgap_gate (post hoc, requested 17:15 CT after outer results were seen): the planner read the outer TABLE.csv and asked for a label-free SNR-gated mixture of
+flashgap_gate (post hoc, requested 17:15 CT after outer results were seen): requested after the outer TABLE.csv was read: a label-free SNR-gated mixture of
 the clean chain expert A and the augmented expert B plus an abstention recalibration. Gate = hard threshold theta on the measured beat-channel spectral SNR
 max(snr_R, snr_G) (theta = -inf is the chain, +inf is expert B), chosen per outer fold on the inner OOF table of clean training people and their FlashGap-prior
 copies only: eligible thetas keep 0.5 clean + 0.5 augmented inner TM within GATE_TOL of the best, the pick is the highest clean inner TM (ties to the lower
@@ -117,7 +117,7 @@ INTER_Q = {'hr': 'beat', 'rmssd': 'beat', 'sdnn': 'beat', 'rr_amp': 'beat', 'rr_
            'rr_ibi60': 'beat', 'rsa60': 'beat', 'rmssd60': 'beat', 'rr_dc60': 'R', 'resp_dc60': 'R'}
 FEAT_VERSION = 'fg3'
 
-# nested grid (planner steering: LR with feature x SNR interactions instead of LightGBM; respiratory group nested-selectable)
+# nested grid (design change: LR with feature x SNR interactions instead of LightGBM; respiratory group nested-selectable)
 GRID_C = (0.01, 0.1, 1.0)
 C_HR = 0.01                          # dHR logistic regression of the shipped chain
 SEL_TARGET = 0.90                    # answered accuracy and balanced accuracy target of the abstention head
@@ -1037,7 +1037,7 @@ def write_log(names, fold_info, B=2000, log=print):
          f'- Expert B: p = mean(LR(dHR; C = {C_HR}), LR(features; C)), class-balanced, median-imputed, winsorised at the training 0.5/99.5 % quantiles, standardised, trained on clean '
          f'rows (weight 1) + {K_COPIES} augmented copies per recording (weight {AUG_WEIGHT} each). Nested grid: C in ' + str(list(GRID_C)) + ' x SNR features as main effects {off, on} '
          'x feature x channel-SNR interactions {off, on} x respiratory group {off, on} (24 configurations; 6 without SNR). Selection: mean TM of the augmented inner OOF copies '
-         '(clean inner TM without augmentation). LightGBM was dropped from the nested choice by the 16:49 CT planner steering.',
+         '(clean inner TM without augmentation). LightGBM was dropped from the nested choice by the 16:49 CT design change.',
          f'- Gate (v3): hard gate on the beat-channel SNR max(snr_R, snr_G) with theta in {{-inf (chain), ' + ', '.join(f'{v:g}' for v in GATE_THETAS) + ', +inf (expert B)}} '
          f'or the soft stacker (LR on logit A, logit B, SNR and their products, cross-fitted); the candidate with the best augmented inner TM among those whose clean inner TM is within '
          f'{GATE_TOL} of expert A. Inner CV everywhere: splits.inner_group_folds k = 5 (leave-one-training-person-out), threshold 0.5.',

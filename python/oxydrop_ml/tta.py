@@ -1,9 +1,9 @@
-"""Label-free, per-person score post-processing for the hybrid (FEAT-008): everything here uses only the person's own earlier windows.
+"""Label-free, per-person score post-processing for the hybrid: everything here uses only the person's own earlier windows.
 
   * `baseline_median`   per-user calibration: median of a feature over the person's own first-minute windows of the same recording.
   * `causal_mean`       multi-window aggregation: mean of the last k windows of the same recording (2 s hop, so k windows cover 2 (k - 1) + 10 s).
 
-Test-time BatchNorm adaptation (tried in FEAT-006, it hurts) lives in `stack_run.py`. A window is addressed by (rec, t_start); `order` helpers keep the recording order. The functions are pure numpy so tests can run them without a model.
+Test-time BatchNorm adaptation (tried in the core CNN runs, it hurts) lives in `stack_run.py`. A window is addressed by (rec, t_start); `order` helpers keep the recording order. The functions are pure numpy so tests can run them without a model.
 """
 from __future__ import annotations
 

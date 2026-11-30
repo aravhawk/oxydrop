@@ -1,14 +1,14 @@
-"""Shipped conformal parameters for the app: `app/data/conformal.json` (parameters only) and `results/ml/conformal_shipped.csv`.
+"""Exported conformal parameters: `models/conformal.json` (parameters only) and `results/ml/conformal_shipped.csv`.
 
     python -m oxydrop_ml.export_conformal oof   --runs RUNS/hyb_A,RUNS/hyb_B --seeds 0 1 2 --res ../results/ml     # out-of-fold logits of the DEPLOYED pipeline on the six Hoffman people (needs the run tables)
-    python -m oxydrop_ml.export_conformal build --res ../results/ml --out ../app/data/conformal.json                # thresholds from that CSV (no run tables needed)
+    python -m oxydrop_ml.export_conformal build --res ../results/ml --out ../models/conformal.json                # thresholds from that CSV (no run tables needed)
 
-Which pipeline. The one `export_hybrid.py` deploys (`app/data/hybrid_weights.json`: source, per-user calibration, k, meta-learner), chosen by the declared inner-fold rule on the six
-out-of-fold tables. Its decision logit z is what the app computes (z > 0 = possible low oxygen).
+Which pipeline. The one `export_hybrid.py` deploys (`models/hybrid_weights.json`: source, per-user calibration, k, meta-learner), chosen by the declared inner-fold rule on the six
+out-of-fold tables. Its decision logit z is what the pipeline computes (z > 0 = possible low oxygen).
 Which scores. Out-of-fold logits of all six Hoffman people: every person's CNN logits come from the fits that exclude that person, and the meta-learner scoring a person is fit on the other
 five (leave-one-person-out), so no calibration window was scored by a model that saw its own label. Thresholds are the Mondrian (class-conditional) split-conformal quantiles of these pooled
 windows, in the logit domain (`conformal.thresholds`), for a few miscoverage levels alpha. Nested evaluation of the same procedure (thresholds fit without the evaluated person): `CONFORMAL.md`.
-The app rule, per window with logit z at the chosen alpha: contains0 = z <= t0, contains1 = z >= t1;
+The pipeline rule, per window with logit z at the chosen alpha: contains0 = z <= t0, contains1 = z >= t1;
   normal if contains0 and not contains1, possible low oxygen if contains1 and not contains0, otherwise unsure (re-measure).
 Not tuned to any phone: six people recorded with the Hoffman devices; other phones are untested and the report says so.
 """
@@ -31,7 +31,7 @@ from . import conformal as C
 ALPHAS_APP = (0.02, 0.05, 0.10, 0.15, 0.20)
 DEFAULT_ALPHA = C.HEADLINE
 FORMAT = 'oxydrop-conformal-v1'
-APP_STATE = {0: 'NORMAL', 1: 'LOW', 2: 'UNSURE'}                 # keys of STATE in app/js/decision.js
+APP_STATE = {0: 'NORMAL', 1: 'LOW', 2: 'UNSURE'}
 EXAMPLE_Z = (-6.0, -2.0, -0.5, 0.0, 0.5, 2.0, 6.0)
 
 
@@ -62,7 +62,7 @@ def oof_logits(runs_dirs, seeds, res_dir, families=('P', 'R', 'D', 'L')):
 
 def nested_evaluation(res_dir):
     """Held-out (nested over people) result at the default alpha for the SHIPPED pipeline R, read from conformal_curve.csv, with the optimism caveat and the chain-only control next to it.
-    The app text, README, MODEL.md and WHITEPAPER quote the same rows."""
+    README and MODEL.md quote the same rows."""
     p = os.path.join(res_dir, 'conformal_curve.csv')
     if not os.path.exists(p):
         return None
@@ -75,9 +75,9 @@ def nested_evaluation(res_dir):
         r = r.iloc[0]
         out[key] = dict(coverage=round(float(r.coverage), 4), accuracy_on_answered=round(float(r.acc), 4), share_of_hypoxic_windows_alerted=round(float(r.alert_share_all), 4),
                         hypoxic_called_normal=round(float(r.confident_miss), 4), coverage_ci95=[round(float(r.coverage_lo), 4), round(float(r.coverage_hi), 4)])
-    out['note'] = ('Leave-one-person-out over the 6 Hoffman people, thresholds for each held-out person from the other five only, alpha = ' + str(DEFAULT_ALPHA) + '. deployed_pipeline_R is the pipeline in hybrid_weights.json (the model the app runs); '
+    out['note'] = ('Leave-one-person-out over the 6 Hoffman people, thresholds for each held-out person from the other five only, alpha = ' + str(DEFAULT_ALPHA) + '. deployed_pipeline_R is the pipeline in hybrid_weights.json (the exported model); '
                    'its row is exploratory and optimistic because R was chosen with all six people in view. per_person_selected_hybrid is the nested estimate of the selection procedure. '
-                   'chain_only_control (the v1 logistic chain through the same conformal step, available in the app as ?engine=logistic) has the higher point estimates; all intervals overlap. Source: results/ml/conformal_curve.csv.')
+                   'chain_only_control (the v1 logistic chain through the same conformal step) has the higher point estimates; all intervals overlap. Source: results/ml/conformal_curve.csv.')
     return out
 
 
@@ -103,7 +103,7 @@ def build(res_dir, out_json, hybrid_json=None):
         pipe = dict(source=p['source'], features=p['features'], calibration=p['calibration'], aggregate_windows=p['aggregate_windows'], meta_intercept=p['meta']['intercept'], meta_coef=p['meta']['coef'])
     doc = dict(format=FORMAT, not_a_medical_device=True,
                description='Class-conditional (Mondrian) split-conformal thresholds on the decision logit z of the hybrid pipeline in hybrid_weights.json. Parameters only.',
-               score='z = decision logit of the pipeline (z > 0 = possible low oxygen); app/js computes it from hybrid_weights.json',
+               score='z = decision logit of the pipeline (z > 0 = possible low oxygen); computed from hybrid_weights.json',
                method='mondrian split conformal, nonconformity 1 - p_y, finite-sample quantile ceil((n + 1)(1 - alpha)) / n per class, in the logit domain',
                states=dict(NORMAL='Normal vs your baseline', LOW='Possible low oxygen: re-check with a pulse oximeter', UNSURE='Unsure, re-measure'),
                rule=dict(contains_normal='z <= t0', contains_low='z >= t1', normal='contains_normal and not contains_low', possible_low_oxygen='contains_low and not contains_normal',
@@ -128,7 +128,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
     o = sp.add_parser('oof'); o.add_argument('--runs', required=True); o.add_argument('--seeds', nargs='+', type=int, default=[0, 1, 2]); o.add_argument('--res', default='../results/ml')
-    b = sp.add_parser('build'); b.add_argument('--res', default='../results/ml'); b.add_argument('--out', default='../app/data/conformal.json'); b.add_argument('--hybrid', default='../app/data/hybrid_weights.json')
+    b = sp.add_parser('build'); b.add_argument('--res', default='../results/ml'); b.add_argument('--out', default='../models/conformal.json'); b.add_argument('--hybrid', default='../models/hybrid_weights.json')
     a = ap.parse_args(argv)
     if a.cmd == 'oof':
         oof_logits(a.runs.split(','), a.seeds, a.res)

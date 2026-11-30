@@ -1,4 +1,4 @@
-"""Round-2 evaluation: results/photon/WINNER2.md (the mechanical winner rule of ROUND2.md / Amendment 7) and results/photon/SIDE_BY_SIDE.md.
+"""Round-2 evaluation: results/photon/WINNER2.md (the mechanical winner rule of Amendment 7 / Amendment 7) and results/photon/SIDE_BY_SIDE.md.
 
     cd python && python -m oxydrop_ml.photon.winner2 [--boot 2000] [--models photonnet,distill,oxyssl,oxyseq] [--scores DIR] [--out DIR] [--no-write]
 
@@ -8,20 +8,20 @@ it concurrently); it reads results/photon/scores/*.csv itself and calls the eval
 person-bootstrap seed), so every number equals the TABLE.csv value of `python -m oxydrop_ml.photon.evalkit`. No number is typed by hand.
 
 Model groups (file names are <model>__L<0..5>.csv and <model>__X1.csv):
-  eligible   primary files of the round-2 models: photonnet, distill, oxyssl, oxyseq (the 3-seed ensemble, ROUND2.md rule 6).
+  eligible   primary files of the round-2 models: photonnet, distill, oxyssl, oxyseq (the 3-seed ensemble, Amendment 7 rule 6).
   seeds      <model>_s<k> / <model>_seed<k>: reported (seed mean), never eligible.
   ablations  every other <model>_<tag> file that is not a null control: shown, never eligible, never promotable.
   nulls      <model>[_s<k>|_seed<k>|_gperm|_perm...]_null[...] and ..._blank[...]: grouped to their model, mean TM over all draws.
   baselines  chain_v1, hybrid_final, cnn_full, ctl_dc_lr, twin_inverse (+ the shipped round-1 twin_gate for reference); compared in the side-by-side only.
 
-The winner rule (ROUND2.md, "Winner rule for round 2", stated 18:25 CT before any round-2 score; operational reading in Amendment 7, section D):
+The winner rule (Amendment 7, "Winner rule for round 2", stated 18:25 CT before any round-2 score; operational reading in Amendment 7, section D):
   beats chain = (a) paired person-bootstrap 95 % CI of the L0 TM difference to chain_v1 excludes 0 above, (b) >= 5 of the 6 people improved,
                 (c) worst person's TM >= chain_v1's worst person, (d) null mean <= 0.55 (and the blank mean <= 0.55; blank is required for temporal models: oxyseq).
   If some model beats chain: the highest L0 point estimate among them.
   Otherwise: among eligible models whose L0 paired CI includes 0 (a tie) and whose nulls passed, the highest L0 point estimate; models within 0.01 of it are
   near-ties, ordered by the mean paired difference to chain_v1 over L3, L4, L5, X1, then by the mean answered accuracy at their own coverage over the same levels.
   A model whose CI lies below 0 is a loss and cannot win; a model without a passed null control cannot win.
-  Step 3 (planner extension, task.json notes 19:15 / 19:32 CT, written after the round-2 outer results were seen; disclosed in Amendment 7): when no
+  Step 3 (post hoc extension, 19:15 / 19:32 CT, written after the round-2 outer results were seen; disclosed in Amendment 7): when no
   eligible model beats or ties chain_v1, ship the eligible model with passed nulls and the highest L0 point estimate, and state that it LOSES on clean
   light. `--no-extension` applies the 18:25 CT rule alone (verdict: no winner).
 """
@@ -42,10 +42,10 @@ RES = E.RES
 SCORES = E.SCORES
 REF = E.BASE                                                   # chain_v1
 ROUND2 = ['photonnet', 'distill', 'oxyssl', 'oxyseq']
-TEMPORAL = {'oxyseq'}                                          # blank-observation control required (ROUND2.md rule 5: temporal models)
+TEMPORAL = {'oxyseq'}                                          # blank-observation control required (Amendment 7 rule 5: temporal models)
 BASELINES = ['chain_v1', 'hybrid_final', 'cnn_full', 'ctl_dc_lr', 'twin_inverse', 'twin_gate']
 SHOW_LEVELS = [0, 3, 4, 5, 'X1']                               # clean next to the stress levels of the side-by-side
-STRESS_LEVELS = [3, 4, 5, 'X1']                                # tie-break levels (ROUND2.md: L3..L5 and X1)
+STRESS_LEVELS = [3, 4, 5, 'X1']                                # tie-break levels (Amendment 7: L3..L5 and X1)
 ALL_LEVELS = [0, 1, 2, 3, 4, 5, 'X1']
 NULL_MAX = E.NULL_MAX                                          # 0.55
 NEAR_TIE = 0.01
@@ -218,7 +218,7 @@ def evaluate_round2(ev, models, primaries):
 
 
 def extension(have, lines):
-    """Planner extension of the round-2 rule (task.json notes 19:15 and 19:32 CT, written AFTER the round-2 outer results were seen; disclosed in
+    """Post hoc extension of the round-2 rule (19:15 and 19:32 CT, written AFTER the round-2 outer results were seen; disclosed in
     Amendment 7, Outcome): when no eligible model beats or ties chain_v1, ship the eligible model (primary file, nulls passed) with the highest L0 point
     estimate and state plainly that it LOSES to chain_v1 on clean light. Models whose nulls failed stay ineligible."""
     ok = [c for c in have if c['nulls_ok']]
@@ -229,7 +229,7 @@ def extension(have, lines):
         return None, lines
     ok.sort(key=lambda c: -c['tm'])
     w = ok[0]
-    lines.append('Rule step 3 (planner extension, task.json 19:15/19:32 CT, stated after the round-2 outer results were seen, disclosed in Amendment 7): '
+    lines.append('Rule step 3 (post hoc extension, 19:15/19:32 CT, stated after the round-2 outer results were seen, disclosed in Amendment 7): '
                  'when no eligible model beats or ties chain_v1, ship the eligible model with passed nulls and the highest L0 point estimate, and say that it loses. '
                  'Candidates: ' + ', '.join(f'{c["model"]} {c["tm"]:.3f}' for c in ok) + '.')
     lines.append(f'**SHIPPED (extension): `{w["model"]}`, which LOSES to chain_v1 on clean light**: L0 TM {w["tm"]:.3f} [{w["lo"]:.3f}, {w["hi"]:.3f}] vs '
@@ -401,9 +401,9 @@ def side_by_side(ev, models, primaries, levels=SHOW_LEVELS):
 
 
 def winner_md(ev, cands, verdict_lines, winner, models, primaries, stamp):
-    out = ['# Round 2 winner (mechanical application of ROUND2.md, Amendment 7)', '',
+    out = ['# Round 2 winner (mechanical application of Amendment 7, Amendment 7)', '',
            f'Written by `python -m oxydrop_ml.photon.winner2` ({stamp}) from the score files that existed at that moment. Rerun it after every new file: it ignores missing and partial files and says so. '
-           'The rule is quoted verbatim from `.agents/tasks/task-oxydrop-photon-model/ROUND2.md` (stated 18:25 CT, before any round-2 score):', '',
+           'The rule is quoted verbatim from Amendment 7 (stated 18:25 CT, before any round-2 score):', '',
            '> Only round-2 trained models are eligible. Primary: L0 TM bal. acc. (3-seed ensemble) paired vs chain_v1. "Beats chain" = paired CI excluding 0, >= 5/6 people improved, worst person not below chain\'s, nulls passed. '
            'If none beats chain: the eligible model with the highest L0 point estimate whose paired CI includes 0 (a tie), breaking near-ties (within 0.01) by mean paired diff over L3..L5 and X1, then by answered accuracy at its own coverage under stress. '
            'All round-2 models are designed after round-1 outer results were seen; this is disclosed as Amendment 7.', '',
@@ -434,7 +434,7 @@ def winner_md(ev, cands, verdict_lines, winner, models, primaries, stamp):
         r = [ev.get(s, 0) for s in seeds]
         rows.append([p, len([x for x in r if x]) if seeds else 0, f3(np.mean([x['tm'] for x in r if x])) if any(r) else 'n/a', ', '.join(abl) or 'none'])
     out += [table(['model', 'seed files with L0', 'seed-mean L0 TM', 'ablations (not eligible, not promotable)'], rows), '',
-            'ROUND2.md rule 6 asks for three seeds of the final configuration and reports the seed mean next to the ensemble; the rule above uses the ensemble (primary file).', '']
+            'Amendment 7 rule 6 asks for three seeds of the final configuration and reports the seed mean next to the ensemble; the rule above uses the ensemble (primary file).', '']
     out += ['## Missing models and files', '']
     miss = [f'* `{c["model"]}`: ' + ('no score file yet' if not c['have'] else f'has {", ".join(lname(l) for l in c["have"])}; missing {", ".join(c["missing"]) or "none"}') for c in cands]
     out += miss + ['']

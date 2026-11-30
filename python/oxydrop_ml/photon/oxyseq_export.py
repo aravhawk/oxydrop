@@ -2,7 +2,7 @@
 
 Deployment recipe (no new selection, nothing tuned on test data): the network is retrained on ALL 6 Hoffman people (12 recordings) with the
 configuration fixed in oxyseq.py, the number of training steps = the most frequent nested choice of the 6 outer folds of the oxyseq run, and the
-3 seeds of the final configuration (the app averages the 3 probabilities). Decision threshold, abstain tau and 80 % band half-width = the medians
+3 seeds of the final configuration (the pipeline averages the 3 probabilities). Decision threshold, abstain tau and 80 % band half-width = the medians
 of the 6 nested per-fold values (results/photon/oxyseq_log.md). Plain ops only: Linear, ReLU, sigmoid, tanh, one GRU layer (PyTorch gate order
 r, z, n), a gated EMA.
 
