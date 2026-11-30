@@ -1,6 +1,6 @@
 """Export of photonnet_xl: 3 seeds refit on all 6 Hoffman people with the modal nested recipe, as nn-runtime-v1 graphs (the PhotonTwin decoder is
 training-only and is NOT exported), plus a Python reference on 2 fixture windows (t = 60 s and 200 s of tests/fixtures/ppg-csv/Left/100001.csv; their
-39 features are results/photon/photonnet_ref_features.json, flashgap.rec_features = the features app/js/distill_features.js computes).
+39 features are results/photon/photonnet_ref_features.json, flashgap.rec_features).
 
     PHOTONNET_BUNDLE=... python -m oxydrop_ml.photon.photonnet_xl_export     (remote; needs results/photon/photonnet_xl_raw/choices_main_s*.csv)
 

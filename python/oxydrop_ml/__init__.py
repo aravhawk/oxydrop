@@ -1,7 +1,7 @@
 """OxyDrop ML: data pipeline, evaluation harness and (in sibling modules) the multi-task CNN.
 
 Every evaluation runs through this package: `splits` (LOSO, nested folds), `metrics` (HR, SpO2, classification, time-matched,
-selective, person bootstrap, train-vs-test gap), `features` (causal window tensor, mirrored in app/js), `windows` (shard I/O)
+selective, person bootstrap, train-vs-test gap), `features` (causal window tensor), `windows` (shard I/O)
 and `data/*` (dataset builders that write into the cache directory, never into git).
 """
 import os

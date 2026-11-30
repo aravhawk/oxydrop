@@ -1,13 +1,13 @@
-"""OxySSL (round-2 candidate R2C, FEAT-010): the SSL-pretrained OxyNet (ml_cache/ckpt/stageB_full.pt = SimCLR pretraining ssl_full.pt + OpenOx
+"""OxySSL (round-2 candidate R2C): the SSL-pretrained OxyNet (ml_cache/ckpt/stageB_full.pt = SimCLR pretraining ssl_full.pt + OpenOx
 supervised warm-up) fine-tuned leave-one-person-out on Hoffman with its own multi-task heads (hypoxia, SpO2 + log-variance, HR, quality/abstain)
-and a distant-flash augmentation. The deployed model is ONE OxyNet (same architecture as app/js/cnn.js runs); see oxyssl_export.py.
+and a distant-flash augmentation. The deployed model is ONE OxyNet; see oxyssl_export.py.
 
     cd python && python -m oxydrop_ml.photon.oxyssl prep                    # encoder features of every recording version (clean, aug copies, L1..L5, X1)
     cd python && python -m oxydrop_ml.photon.oxyssl fit --seeds 0 --nulls 3 # nested LOSO fits, score files
     cd python && python -m oxydrop_ml.photon.oxyssl ensemble --seeds 0 1 2  # oxyssl__* = ensemble of the seeds on disk
     cd python && python -m oxydrop_ml.photon.oxyssl init                    # diagnostic oxyssl_init__*: pretrained net, no Hoffman training
 
-Fine-tuning scope (compute disclosure). The Daytona free tier was full when this ran (two other sandboxes held 10/10 GiB memory and 8/10 vCPU), so
+Fine-tuning scope (compute disclosure). The remote CPU quota was exhausted when this ran (two other sandboxes held 10/10 GiB memory and 8/10 vCPU), so
 everything ran on the shared local box under a 600 MB / 2-thread cap. The convolutional encoder (OxyNet.encode: shared slot conv, stem, 8 residual
 blocks, global avg+max pool, 160 features) is therefore FROZEN at its pretrained weights (eval-mode BatchNorm); everything after it is trained
 end-to-end per fold: fc_emb (160 -> 64), the HR head (64 -> 64 -> 141), the SpO2 head (mean, log-variance), the hypoxia head on
@@ -16,7 +16,7 @@ end-to-end per fold: fc_emb (160 -> 64), the HR head (64 -> 64 -> 141), the SpO2
 Inputs: features.windows_to_tensor of each 10 s window (causal, relative to the label-free first-minute personal baseline, recomputed on the
 degraded/augmented recording itself, never on clean data), domain 0 (phone). emb_base = mean embedding of the recording's first 8 baseline windows.
 
-Protocol (ROUND2.md):
+Protocol (Amendment 7):
   * LOSO by person (6 outer folds, both hands together). Per outer fold, INNER leave-one-person-out over the 5 training people selects the learning
     rate (LR_GRID) and the number of epochs (EPOCH_GRID checkpoints of one run) on the inner out-of-fold objective
     0.5 * TM bal. acc.(clean inner OOF) + 0.5 * TM bal. acc.(augmented copies of the inner held-out people), and the abstain threshold on

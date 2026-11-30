@@ -89,7 +89,7 @@ def predict_alphas(net, pool: Pool, rows, norm: Norm, hp: HP, alphas=ALPHAS, dev
 
 # ------------------------------------------------------------------------------------------------ chain
 def chain_logit(Xtr, ytr, Xte, C_hr=0.01, C_fus=0.1):
-    """v1 chain as refit by FEAT-005 (baselines/chain_v1.py): mean of two class-balanced logistic regressions (dHR alone, 19 FUSION deltas); returns the logit of the mean probability."""
+    """v1 chain as refit in baselines/chain_v1.py: mean of two class-balanced logistic regressions (dHR alone, 19 FUSION deltas); returns the logit of the mean probability."""
     p = 0.0
     for cols, c in (([0], C_hr), (list(range(19)), C_fus)):
         sc = StandardScaler().fit(Xtr[:, cols])

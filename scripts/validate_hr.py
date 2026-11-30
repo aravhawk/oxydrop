@@ -238,7 +238,7 @@ def stage_long():
     print('long done', time.time() - t0, flush=True)
     D = pd.DataFrame(allr)
     pd.to_pickle(D, TMP + '/long_cache.pkl')
-    D.to_csv(f'{OUT}/long_windows.csv', index=False)
+    D[D.ds != 'mths'].to_csv(f'{OUT}/long_windows.csv', index=False)   # MTHS (CC BY-NC-ND 4.0) rows are not committed
     return D
 
 

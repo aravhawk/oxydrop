@@ -1,4 +1,4 @@
-"""Fit production weights (v2 chain, all 6 Hoffman people) and held-out replay weights for the in-app recorded demo.
+"""Fit production weights (v2 chain, all 6 Hoffman people) and held-out replay weights for person-excluded replays.
 Usage: python fit_and_export.py <hoffman_repo_root> <out_dir>
 Outputs: weights.json (v2 production, valid windows only), replay/<rec>.bin|.json (recording + 1 Hz reference SpO2 + weights fitted WITHOUT that person)."""
 import sys, os, json, numpy as np

@@ -4,7 +4,7 @@
     cd python && python -m oxydrop_ml.photon.multida --build-aux OUT.npz --mths DIR --butppg DIR            # aux feature pack (remote box)
     cd python && python -m oxydrop_ml.photon.multida --ensemble
 
-FRONT END (identical to `distill`, so the browser path is app/js/distill_features.js + app/js/nn_runtime.js): the 39 causal per-window features of
+FRONT END (identical to `distill`): the 39 causal per-window features of
 FlashGap (`flashgap.COLS`, `flashgap.rec_features`), 10 s windows on a 2 s hop, baseline-relative to the recording's own label-free first minute.
 Auxiliary datasets go through the same `flashgap.rec_features` code from their per-frame ROI-mean RGB (cached log(rgb + 1) series of
 oxydrop_ml.windows, inverted with exp(s) - 1):
@@ -13,7 +13,7 @@ oxydrop_ml.windows, inverted with exp(s) - 1):
     BUT PPG v2.0 (smartphone finger/ear PPG, 10 s clips, per-clip HR; CC BY 4.0): the motion-free clips of one subject are concatenated in clip order
          into one pseudo-recording; the first 6 clips (60 s) are the baseline (as in the cache's info.json); a window is kept only when it coincides with
          one clip (t = 10 k, t >= 60 s). Trailing-30 s beat features span clip joins (disclosed).
-    OpenOximetry was NOT used (Daytona capacity was full at launch; Kaggle may not see it).
+    OpenOximetry was NOT used (remote CPU capacity was full at launch; it may not leave access-controlled storage).
 
 NETWORK (deployed per outer fold): Hoffman Prep (flashgap.Prep, fitted on the fold's Hoffman training rows) -> 39 -> Linear(32) -> ReLU -> Linear(32)
     -> ReLU -> Linear(4) heads [hyp logit, (SpO2 - 90) / 5, abstain logit, dHR / 10]. The first three heads have the meaning and order of `distill`.

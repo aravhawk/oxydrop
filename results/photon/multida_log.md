@@ -1,11 +1,11 @@
 # multida (R3-MULTI): one network, Hoffman + MTHS + BUT PPG, domain adaptation
 
-**Licence notice.** multida was trained on MTHS (CC BY-NC-ND 4.0, non-commercial research only). Its weights (results/photon/multida_weights.json, results/photon/multida_app.json, ml_cache/photon_multida/) must carry the non-commercial notice (stored in both JSON files as `licence_notice`), are not shipped in the app, and are not committed. No raw MTHS or BUT PPG data is in the repo.
+**Licence notice.** multida was trained on MTHS (CC BY-NC-ND 4.0, non-commercial research only). Its weights (results/photon/multida_weights.json, results/photon/multida_app.json, ml_cache/photon_multida/) must carry the non-commercial notice (stored in both JSON files as `licence_notice`), are not shipped in the inference code, and are not committed. No raw MTHS or BUT PPG data is in the repo.
 
 **Status.** Candidate only. ROUND3 lock (20:22 CT) picked distill2; multida L0 0.744 is reported as a candidate (it would not meet the replacement rule in any case). L0 + nulls landed 20:17 CT, stress 20:17 CT (2 min after the 20:15 L0 cutoff; disclosed). Training stopped; nothing running.
 
 Module: `python/oxydrop_ml/photon/multida.py` (training, nested selection, scores), `python/oxydrop_ml/photon/multida_export.py` (export).
-Run on Daytona sandbox R3M (2 CPU, 2 GiB, 1 GiB disk; numpy only), 20:03-20:17 CT; sandbox deleted at 20:27 CT. Scored locally with
+Run on Remote CPU sandbox R3M (2 CPU, 2 GiB, 1 GiB disk; numpy only), 20:03-20:17 CT; sandbox deleted at 20:27 CT. Scored locally with
 `python -m oxydrop_ml.photon.evalkit` (results/photon/TABLE.csv); paired differences vs `distill` with the same person bootstrap (winner2.Evaluator, B = 2000).
 
 ## Design (fixed before any multida score; designed after round-1/2 outer results, Amendment 8)
@@ -18,7 +18,7 @@ Run on Daytona sandbox R3M (2 CPU, 2 GiB, 1 GiB disk; numpy only), 20:03-20:17 C
 - Loss: distill's Hoffman loss (BCE + chain/DC teacher KD, Huber SpO2, abstain BCE) + w_aux x (MTHS: hypoxia BCE, Huber SpO2, Huber dHR; BUT: Huber dHR)
   + domain CE through the GRL.
 - Nested selection (leave-one-inner-person-out on the 5 training people): lam_kd {2, 8} x w_aux {0.3, 1} x epochs {15, 30}; tau by flashgap.select_tau.
-- Training is plain numpy (manual backprop, Adam with torch semantics): the only sandbox that fitted the shared Daytona quota had 1 GiB of disk, too small for torch.
+- Training is plain numpy (manual backprop, Adam with torch semantics): the only sandbox that fitted the shared remote CPU quota had 1 GiB of disk, too small for torch.
 - Disclosure: one smoke test of the numpy trainer (2 configs, no selection) printed the AUROC of fold 100001's held-out person; nothing was chosen from it.
 
 ## Results (TM bal. acc., 95% person bootstrap; paired person bootstrap)
@@ -55,20 +55,20 @@ grid fixes weight decay at 1e-4 where distill searched {1e-4, 1e-2}.
 
 ## Seed recipes for the export (modal nested choice; tau = median fold tau)
 s0: lam 8, w_aux 1.0, 15 epochs, tau 0.922; s1: lam 8, w_aux 0.3, 30 epochs, tau 0.911; s2: lam 8, w_aux 1.0, 30 epochs, tau 0.945. Refit on all 6 Hoffman
-people + aux (on Daytona). Exports: results/photon/multida_weights.json (distill_export format, works with `distill_app_export.py --src`) and
+people + aux (on a remote machine). Exports: results/photon/multida_weights.json (distill_export format, works with `distill_app_export.py --src`) and
 results/photon/multida_app.json (nn-runtime-v1 graphs, model "multida"). Reference on the 2 fixture windows (100001L t = 60, 300 s): p = 0.0797, 0.1906;
-SpO2 96.8, 92.8; conf 0.9992, 0.9631; both answered. The app-schema round trip matches within 9.4e-09. app/ not modified.
+SpO2 96.8, 92.8; conf 0.9992, 0.9631; both answered. The export-schema round trip matches within 9.4e-09. app/ not modified.
 
 ## Files
 Scores: results/photon/scores/multida__L0..L5,X1, multida_s{0,1,2}__*, multida_hofonly__*, multida_null__L0, multida_null_d1__L0, multida_null_d2__L0.
 Fold pickles + aux feature pack (derived MTHS/BUT features, not committed): ml_cache/photon_multida/. Remote logs: ml_cache/dt/R3M/x/runs/.
-Cloud: Daytona sandbox R3M deleted. Kaggle: private dataset aravhawk/oxy-r3multi-data (code + Hoffman pack + MTHS/BUT cached series; created while
-Daytona was full, never used because Kaggle CPU/GPU session limits were full); no Kaggle kernel was pushed.
+Cloud: Remote CPU sandbox R3M deleted. remote: private dataset aravhawk/oxy-r3multi-data (code + Hoffman pack + MTHS/BUT cached series; created while
+The remote CPU quota was full, never used because remote CPU/GPU session limits were full); no remote job was pushed.
 
 ## GPU relaunch `multida_gpu` (21:00 CT deadline): no result
 Torch/CUDA port written (python/oxydrop_ml/photon/multida_gpu.py: same 39 features, per-domain Prep, GRL 0.1 domain head, distill KD loss; all 24 grid
-configs of an inner fit trained as one stacked batch; grid lam {8, 16, 32} x wd {1e-4, 1e-2} x w_aux {0.3, 1} x epochs {15, 30}). Kaggle refused every push
+configs of an inner fit trained as one stacked batch; grid lam {8, 16, 32} x wd {1e-4, 1e-2} x w_aux {0.3, 1} x epochs {15, 30}). remote refused every push
 from 20:45 to 21:02 CT (account limit: 2 batch GPU sessions, both held by other agents' kernels). The one run that started (aravhawk/oxy-r3mgpu-a, Tesla T4,
-21:02 CT) crashed after 18 s, before any training: the module called multida._sig, which the older multida.py in the Kaggle dataset does not have. Fixed
+21:02 CT) crashed after 18 s, before any training: the module called multida._sig, which the older multida.py in the remote dataset does not have. Fixed
 locally; the re-push was refused again (same limit) until 21:07 CT and then abandoned. No multida_gpu score files exist; the CPU multida numbers above
 do not count under the GPU addendum. Details: results/photon/multida_gpu_run.json.

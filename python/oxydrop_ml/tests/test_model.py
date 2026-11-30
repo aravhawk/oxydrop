@@ -1,5 +1,5 @@
 """Tests for OxyNet (model.py), the exporter (export_js.py) and the reference input builder (input_ref.py).
-Run from the repo root:  ml_venv/bin/python -m pytest python/oxydrop_ml/tests/test_model.py -q -s
+Run from the repo root:  python -m pytest python/oxydrop_ml/tests/test_model.py -q -s
 """
 import json
 import shutil
@@ -15,11 +15,11 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'python'))
 from oxydrop_ml import model as M  # noqa: E402
 from oxydrop_ml import export_js as E  # noqa: E402
-try:   # FEAT-003 reference window builder (absent only in a bare ml-model-cnn checkout)
+try:   # reference window builder
     from oxydrop_ml import features as FE  # noqa: E402
 except ImportError:  # pragma: no cover
     FE = None
-needs_features = pytest.mark.skipif(FE is None, reason='python/oxydrop_ml/features.py (FEAT-003) not present in this checkout')
+needs_features = pytest.mark.skipif(FE is None, reason='python/oxydrop_ml/features.py not present in this checkout')
 
 PARAM_BUDGET = 300_000
 
@@ -165,7 +165,7 @@ def np_forward(g, x, domain, side, emb_base):
 def test_export_round_trip_numpy(kw):
     cfg = M.student_cfg(**kw)
     net = make(cfg)
-    g = json.loads(json.dumps(E.export_graph(net)))      # through JSON like the app does
+    g = json.loads(json.dumps(E.export_graph(net)))      # through JSON like the inference code does
     x, dom, side, eb = batch(cfg, 3)
     with torch.no_grad():
         ref = net(x, dom, side, eb)
@@ -201,20 +201,7 @@ def test_onnx_matches_torch(tmp_path):
     assert 'LSTM' not in ops and 'Attention' not in ops
 
 
-# ------------------------------------------------------------------ JS agreement for the non-default variants (skipped without node)
-@pytest.mark.skipif(shutil.which('node') is None, reason='node not installed')
-@pytest.mark.parametrize('kw', [{'stem': 'joint'}, {'causal': True}])
-def test_js_parity_variants(tmp_path, kw):
-    cfg = M.student_cfg(**kw)
-    net = make(cfg)
-    (tmp_path / 'w.json').write_text(json.dumps(E.export_graph(net)))
-    (tmp_path / 'f.json').write_text(json.dumps(E.make_fixture(net, 3)))
-    r = subprocess.run(['node', str(ROOT / 'tests/cnn_parity.mjs'), str(tmp_path / 'w.json'), str(tmp_path / 'f.json')], capture_output=True, text=True, cwd=ROOT)
-    print(r.stdout[-600:])
-    assert r.returncode == 0, r.stdout + r.stderr
-
-
-# ------------------------------------------------------------------ input builder (FEAT-003 reference)
+# ------------------------------------------------------------------ input builder
 def synth_rgb(n, hr=72, seed=0, amp_r=3.0):
     t = np.arange(n) / 30
     rng = np.random.default_rng(seed)

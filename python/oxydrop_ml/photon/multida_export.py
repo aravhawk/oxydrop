@@ -1,5 +1,5 @@
 """Export `multida` (multida.py) to JSON: results/photon/multida_weights.json (distill_export.py format, so distill_app_export.py --src can turn it
-into the app file) and results/photon/multida_app.json (nn-runtime-v1 graphs + feature normaliser, the app schema of distill_app_export.app_json),
+into the exported file) and results/photon/multida_app.json (nn-runtime-v1 graphs + feature normaliser, the exported schema of distill_app_export.app_json),
 each with a Python reference output on 2 fixture windows.
 
     cd python && MULTIDA_PACK=... MULTIDA_AUX=... DISTILL_FIXTURE=.../distill_fixture.npz python -m oxydrop_ml.photon.multida_export
@@ -8,7 +8,7 @@ Recipe (no held-out number belongs to this refit; the quoted numbers are the lea
   * lam_kd, w_aux and epochs = the modal nested choice over the 6 outer folds of each seed (ties toward the smaller value); tau = median of the fold taus;
   * teachers and the network are refit on all 6 Hoffman people (clean + the seed's 4 augmented copies) + the MTHS / BUT PPG auxiliary rows, seeds 0-2;
   * deployed output = 3-seed ensemble: mean sigmoid(hyp), mean spo2, mean sigmoid(abstain) against the mean tau. The 4th output (dHR / 10, auxiliary
-    head) is in the weights but not used by the app. The domain head is training-only and not exported.
+    head) is in the weights but not used by the inference code. The domain head is training-only and not exported.
 Ops: standardise (median-impute, clip, (x - mu) / sd), Linear(39, 32), ReLU, Linear(32, 32), ReLU, Linear(32, 4), sigmoid: nn-runtime-v1 plain ops.
 The fixture windows are the 2 windows (t = 60 s, 300 s) of tests/fixtures/ppg-csv/Left/100001.csv used by distill_export.py (DISTILL_FIXTURE).
 """

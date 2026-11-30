@@ -645,7 +645,7 @@ def arch_distill():
                 f'Inference runs the student alone ({len(st)} seeds, {n_par:,} parameters each, ensemble mean). Teachers exist only at training time, refit inside every fold on the five training people.',
                 figsize=(13.5, 7.4))
     yI, hI = 0.60, 0.25
-    d.tag(0.0, yI + hI + 0.02, 'Inference (in the browser, per 10 s window, 2 s hop)', GREY, fs=10)
+    d.tag(0.0, yI + hI + 0.02, 'Inference (per 10 s window, 2 s hop)', GREY, fs=10)
     d.box('rgb', 0.00, yI, 0.14, hI, 'Phone camera\nper-frame ROI mean\nR, G, B\n(30 Hz, flash on)', CREAM, ORANGE, fs=8.6)
     d.box('feat', 0.17, yI, 0.19, hI, f'{n_in} causal window features\nrelative to the person\'s own\nlabel-free first minute:\n19 chain deltas (HR, RoR,\npulse shape), 15 signal-\nquality, 5 respiratory', CREAM, ORANGE, fs=8.0)
     d.box('prep', 0.39, yI, 0.10, hI, 'impute,\nclip,\nstandardise\n(training\nstatistics)', '#F2F2F2', GREY, fs=8.0)

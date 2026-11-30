@@ -1,4 +1,4 @@
-"""Tests of the OpenOximetry SaO2 test (FEAT-007): exact norm handling of folded checkpoints, labels at a lag, metrics, the aggregation on a synthetic world, and the committed aggregates."""
+"""Tests of the OpenOximetry SaO2 test: exact norm handling of folded checkpoints, labels at a lag, metrics, the aggregation on a synthetic world, and the committed aggregates."""
 import json
 import sys
 from pathlib import Path

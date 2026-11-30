@@ -1,6 +1,6 @@
 {
  "model": "ssl3_gpu",
- "compute": "Kaggle GPU kernel (private)",
+ "compute": "remote GPU job (private)",
  "kernel_slugs": [
   "aravhawk/oxy-ssl3-remote"
  ],

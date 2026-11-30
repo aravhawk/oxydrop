@@ -1,4 +1,4 @@
-"""Causal window tensor for the OxyDrop CNN, plus the physics channels. Reference implementation mirrored by app/js/cnn_features.js.
+"""Causal window tensor for the OxyDrop CNN, plus the physics channels.
 
 Everything here is causal: sample n of any output depends only on input samples <= n of the same window buffer. There is no
 filtfilt and no whole-record statistic. The only record-level input is the label-free personal baseline (first 60 s), passed in.
@@ -7,7 +7,7 @@ INPUT BUFFER
   rgb30  [L, 3]   per-frame mean R,G,B resampled to the uniform 30 Hz grid, linear 0..255 scale (any positive scale works).
   dt     [L]      frame-time delta in seconds seen by the resampler at each grid sample (1/30 when frames arrive on time).
   L = CTX + WIN = 450: the last WIN = 300 samples (10 s) are the window, the first CTX = 150 samples (5 s) only warm up the
-  filters, so a stateless call reproduces what a streaming implementation holds. The app keeps the last 15 s and calls this
+  filters, so a stateless call reproduces what a streaming implementation holds. The inference code keeps the last 15 s and calls this
   every 2 s. Windows that start inside the first 5 s of a recording are left-padded by odd reflection (windows.gather_windows).
 
 STEP 1  lrgb = ln(max(rgb, 1e-3) + 1)                                       (same transform as oxydrop.features.rec_feats)
@@ -214,7 +214,7 @@ def windows_to_tensor(lrgb, dt, base=None, mask=None):
 
 
 def window_to_tensor(rgb30, dt, baseline=None, mask=None):
-    """Single-window reference used by the model and by the JS parity fixtures.
+    """Single-window reference used by the model and by the parity fixtures.
     rgb30 [L, 3] linear RGB at 30 Hz with L >= 300 (last 300 samples are the window), dt [L] seconds, baseline [9] or None.
     Returns (x [10, 300], s [9]) float32."""
     rgb30 = np.asarray(rgb30, np.float64)

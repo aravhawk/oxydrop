@@ -268,7 +268,7 @@ ALLOW_DECIMALS = {
     '4.0',           # CC BY 4.0 / CC BY-NC-ND 4.0 licence versions
     '0.10',          # declared conformal miscoverage level alpha (Amendment 5, before any result)
     '11.6',          # million multiply-adds per window (python/oxydrop_ml/MODEL_SPEC.md, measured by model.py)
-    '0.55',          # null-control ceiling of the round-2 rule (ROUND2.md rule 5, stated before any round-2 score)
+    '0.55',          # null-control ceiling of the round-2 rule (Amendment 7 rule 5, stated before any round-2 score)
     '0.02',          # g2 margin of the round-3 replacement rule (Amendment 8)
 }
 TOKEN = re.compile(r'\{\{[^{}]+\}\}')
@@ -349,7 +349,7 @@ def derived_set() -> set[str]:
     r1 = h2[(h2.scope == 'all') & (h2.model == 'HYBRID_agree')].iloc[0]
     r2 = h2[(h2.scope == 'all') & (h2.model == 'cnn_alone')].iloc[0]
     s.add(f'{abs(r1.within5_full - r2.within5_full):.3f}')
-    # photon harness: mean TM over the null draws of each round-2 model (ml_numbers.ph_null; the rule of ROUND2.md uses the mean)
+    # photon harness: mean TM over the null draws of each round-2 model (ml_numbers.ph_null; the rule of Amendment 7 uses the mean)
     t = pd.read_csv(os.path.join(PHOTON, 'TABLE.csv'), dtype={'level': str})
     for m in set(t.model):
         for kind in ('null', 'blank'):

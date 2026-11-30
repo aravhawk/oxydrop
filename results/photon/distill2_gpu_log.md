@@ -1,6 +1,6 @@
-# distill2_gpu: Kaggle GPU rerun of distill2 (round 3, GPU addendum)
+# distill2_gpu: remote GPU rerun of distill2 (round 3, GPU addendum)
 
-Status: candidate only. The planner made the final lock at 21:46 CT (`ens3_gpu_s0` ships). These files arrived after the 21:00 / 21:05 CT GPU deadlines:
+Status: candidate only. The final lock was made at 21:46 CT (`ens3_gpu_s0` ships). These files arrived after the 21:00 / 21:05 CT GPU deadlines:
 the L0-L5 and X1 score files were pulled at 21:28 CT and the null files at 21:45 CT.
 
 ## What ran
@@ -18,7 +18,7 @@ the L0-L5 and X1 score files were pulled at 21:28 CT and the null files at 21:45
 - Device, torch version and wall time are recorded per fold in [distill2_gpu_fold_info.json](distill2_gpu_fold_info.json) (`device`,
   `fold_wall_s`) and per score file in [distill2_gpu_run.json](distill2_gpu_run.json). The raw kernel logs are
   [distill2_gpu_kernel_a.log](distill2_gpu_kernel_a.log) and [distill2_gpu_kernel_b.log](distill2_gpu_kernel_b.log).
-- Speed: the GPU was slower than the CPU here, about 9 min per fold on the T4 against about 2 min on the Daytona CPU. The 39 -> H -> H -> 3 MLP with
+- Speed: the GPU was slower than the CPU here, about 9 min per fold on the T4 against about 2 min on the remote CPU CPU. The 39 -> H -> H -> 3 MLP with
   batch 512 is limited by kernel-launch overhead, and 4 processes shared one T4 and 4 vCPUs.
 
 ## Results (evalkit, 95% person bootstrap, paired at the same level)
@@ -42,7 +42,7 @@ Nulls (seed-0 pipeline, global label permutation): draw 0 0.458 [0.372, 0.535], 
 ROUND3 winner rule vs distill: the point estimate 0.761 exceeds 0.758, but the paired lower bound vs distill is -0.044, below -0.02, so it does not qualify.
 
 ## The CPU 0.784 did not reproduce
-distill2 (Daytona CPU) scored 0.784 [0.596, 0.834] at L0. The same code with the student on cuda scored 0.761, and the paired difference of -0.023
+distill2 (remote CPU CPU) scored 0.784 [0.596, 0.834] at L0. The same code with the student on cuda scored 0.761, and the paired difference of -0.023
 [-0.044, -0.004] excludes 0. Seed by seed, the GPU scored 0.771 / 0.760 / 0.750. Batches and initialisation are the same, so the cause is
 floating-point: cuBLAS/cuDNN accumulate in a different order from CPU float32, and the difference grows over up to 30 epochs of Adam. That changes
 which grid point wins on the inner folds: 5 of 18 seed-fold recipes differ from the CPU run (s0/100005 lam 16 -> 32; s1/100002 H 32 ep 15 -> H 16 ep 30;
@@ -58,6 +58,6 @@ distill (+0.003 [-0.044, 0.024]).
   [distill2_gpu_compare.csv](distill2_gpu_compare.csv) (paired vs chain_v1 / distill2 / distill).
 - [distill2_gpu_weights.json](distill2_gpu_weights.json): format `oxydrop-photon-distill-v1` (the distill_weights.json format plus `model` and
   `trained_on`). It holds the refit on all 6 people on the T4 in kernel A with the modal nested recipe per seed (H 32/32/64, base teacher, lam
-  16/32/32, T 2/2/4, 30 epochs), plus 2-window reference outputs. It was not swapped into the app.
-- Fold models: `ml_cache/photon_distill2_gpu/models/*.pkl`. The Kaggle staging directory is `ml_cache/distill2_gpu_kaggle/`.
+  16/32/32, T 2/2/4, 30 epochs), plus 2-window reference outputs. It was not swapped into the inference code.
+- Fold models: `ml_cache/photon_distill2_gpu/models/*.pkl`. The remote staging directory is `ml_cache/distill2_gpu_kaggle/`.
 - Nothing was trained locally. Locally I ran only the kaggle CLI, evalkit, and the paired compare. Nothing was committed and no app files were touched.

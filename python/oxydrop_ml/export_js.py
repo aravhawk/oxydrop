@@ -1,9 +1,9 @@
-"""Export OxyNet for the browser and for interoperability.
+"""Export OxyNet to plain JSON and ONNX.
 
-  * --weights (default: a temp file, oxynet_single_network_check.json) : architecture as an op list + BatchNorm-folded float32 tensors (base64), the format app/js/cnn.js reads.
-    The app's shipped member files are app/data/hybrid_R_s*.json (export_hybrid.py); the old app/data/cnn_weights.json placeholder no longer exists.
-  * app/data/oxynet.onnx      : the same eval-mode graph as ONNX (verified against torch with onnxruntime, 1e-5).
-  * tests/fixtures/cnn_ref.json : random and real-looking inputs with torch outputs for every head (tests/cnn_parity.mjs).
+  * --weights (default: a temp file, oxynet_single_network_check.json) : architecture as an op list + BatchNorm-folded float32 tensors (base64), the oxynet-v1 format.
+    The inference code's shipped member files are models/hybrid_R_s*.json (export_hybrid.py); the old models/cnn_weights.json placeholder no longer exists.
+  * models/oxynet.onnx      : the same eval-mode graph as ONNX (verified against torch with onnxruntime, 1e-5).
+  * tests/fixtures/cnn_ref.json : random and real-looking inputs with torch outputs for every head.
 
 Usage (repo root):  python python/oxydrop_ml/export_js.py [--ckpt path.pt] [--seed 0]
 Without --ckpt the weights are RANDOM (seeded) with randomised BatchNorm statistics so that BN folding is really exercised.
@@ -25,7 +25,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from oxydrop_ml import model as M  # noqa: E402
-try:   # FEAT-003 reference window builder; absent only in a bare ml-model-cnn checkout
+try:   # reference window builder
     from oxydrop_ml import features as FE  # noqa: E402
 except ImportError:  # pragma: no cover
     FE = None
@@ -195,7 +195,7 @@ def onnx_max_diff(net: M.OxyNet, path: Path, n=6, seed=0):
 
 # ---------------------------------------------------------------- fixtures
 def dt_pattern(n):
-    """Deterministic irregular frame-time deltas (seconds), mirrored in tests/cnn_parity.mjs."""
+    """Deterministic irregular frame-time deltas (seconds)."""
     i = np.arange(n)
     return (1.0 / 30.0) * (1.0 + 0.5 * (i % 11 == 0) + 3.0 * (i % 401 == 0))
 
@@ -229,7 +229,7 @@ def gather_buffer(lrgb, dt, te, L=450):
 
 
 def recorded_windows(rgb, dt=None, mask=None):
-    """Causal per-window tensors of one recording exactly as the app builds them: windows end at te = 300, 360, ...; windows ending within
+    """Causal per-window tensors of one recording exactly as the inference code builds them: windows end at te = 300, 360, ...; windows ending within
     the first 60 s only collect baseline statistics (built with no baseline), later ones use the baseline from those windows."""
     rgb = np.asarray(rgb, dtype=np.float64)
     mask = None if mask is None else np.asarray(mask, bool)[None]
@@ -269,7 +269,7 @@ def make_fixture(net, seed=0, n_stream=2700):
     rec = ROOT / 'tests/fixtures/ppg-csv/Left/100001.csv'
     if rec.exists() and FE is not None:
         rgb = np.loadtxt(rec, delimiter=',', skiprows=1)[:n_stream]
-        feat = {'record': 'Left/100001.csv', 'n_samples': int(len(rgb)), 'source': 'oxydrop_ml.features (FEAT-003)',
+        feat = {'record': 'Left/100001.csv', 'n_samples': int(len(rgb)), 'source': 'oxydrop_ml.features',
                 'features_sha256': hashlib.sha256(Path(FE.__file__).read_bytes()).hexdigest(), 'variants': {}}
         noise = (120 + 6 * rng.standard_normal((2400, 3))).astype(np.float32)                      # no pulse at all (the beat detector still fires on noise)
         noise[1000:1090] = 255.0                                                                    # plus a clipped stretch
@@ -303,8 +303,8 @@ def main(argv=None):
     ap.add_argument('--ckpt', help='state_dict (.pt) saved by train.py with {"cfg":..., "state":...}; random init if omitted')
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--weights', default=os.path.join(os.environ.get('TMPDIR', tempfile.gettempdir()), 'oxynet_single_network_check.json'),
-                    help='single-network JSON used for the parity check only; the shipped members app/data/hybrid_R_s*.json are written by export_hybrid.py (a random-init export must never land in app/data)')
-    ap.add_argument('--onnx', default=str(ROOT / 'app/data/oxynet.onnx'))
+                    help='single-network JSON used for the parity check only; the shipped members models/hybrid_R_s*.json are written by export_hybrid.py (a random-init export must never land in models/)')
+    ap.add_argument('--onnx', default=str(ROOT / 'models/oxynet.onnx'))
     ap.add_argument('--fixture', default=str(ROOT / 'tests/fixtures/cnn_ref.json'))
     a = ap.parse_args(argv)
     if a.ckpt:
@@ -324,7 +324,7 @@ def main(argv=None):
     assert ex < ONNX_ATOL, 'ONNX does not match torch'
     fx = make_fixture(net, a.seed)
     if a.ckpt:
-        fx['ckpt_sha256'] = hashlib.sha256(open(a.ckpt, 'rb').read()).hexdigest()   # tests/cnn_parity.mjs compares it with the hash in app/data/hybrid_weights.json
+        fx['ckpt_sha256'] = hashlib.sha256(open(a.ckpt, 'rb').read()).hexdigest()
     Path(a.fixture).parent.mkdir(parents=True, exist_ok=True)
     Path(a.fixture).write_text(json.dumps(fx, separators=(',', ':')))
     print(f'fixture {Path(a.fixture).stat().st_size / 1024:.0f} KB, {len(fx["cases"])} model cases')

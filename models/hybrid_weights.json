@@ -140,7 +140,7 @@
   ],
   "combine": "mean_probability_then_logit",
   "clip": 1e-06,
-  "features": "app/js/engine_v1.js FUSION deltas (19), model 0 uses column 0 only",
+  "features": "v1 chain FUSION deltas (19), model 0 uses column 0 only",
   "engine_v1_weights": {
    "hr": {
     "cols": [
@@ -246,7 +246,7 @@
    }
   },
   "max_abs_coef_diff_vs_app_weights_json": 0.5833982710832274,
-  "note": "Refit under the LOSO harness on the 5,644 evaluated Hoffman windows (shipped C 0.01 / 0.1). Slightly different from app/data/weights.json (the pure v1 chain): the hybrid meta-learner was fit on THIS chain, so use these weights for c."
+  "note": "Refit under the LOSO harness on the 5,644 evaluated Hoffman windows (shipped C 0.01 / 0.1). Slightly different from models/weights.json (the pure v1 chain): the hybrid meta-learner was fit on THIS chain, so use these weights for c."
  },
  "members": [
   {

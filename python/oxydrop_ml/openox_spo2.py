@@ -1,11 +1,11 @@
-"""OpenOximetry contact-domain SaO2 test on the 34 held-out OpenOx people (FEAT-007, amendments/AMENDMENT_5_conformal_openox.md, Part B).
+"""OpenOximetry contact-domain SaO2 test on the 34 held-out OpenOx people (amendments/AMENDMENT_5_conformal_openox.md, Part B).
 
 THIS IS A CONTACT RED/INFRARED FINGER-CLIP SENSOR TEST. It is not a phone-camera test and says nothing about phone SpO2 accuracy.
 
 Minimum group size: a committed per-group cell (skin-tone group, contact-bias group) needs at least MIN_GROUP = 5 people; below that the metrics are blank and `suppressed` is True,
 and a dark-minus-light gap needs MIN_GROUP people in both groups. A group aggregate of 2 to 4 people is close to a per-person value, which the data-use agreement does not allow to be published.
 
-    # on a Daytona sandbox only (OpenOximetry is PhysioNet credentialed data: never Kaggle, never git; only aggregates leave the sandbox)
+    # on an access-controlled machine only (OpenOximetry is PhysioNet credentialed data: never a public host, never git; only aggregates leave the sandbox)
     python -m oxydrop_ml.openox_spo2 infer   --ckpt-dir ckpt --out runs/openox_spo2      # lags, labels, predictions of every model (row-level parquet stays outside git)
     python -m oxydrop_ml.openox_spo2 analyze --out runs/openox_spo2 --res results       # aggregates (CSV only)
     # on the host, from the committed aggregates
@@ -136,7 +136,7 @@ def aux_predict(net, fx, x, s, dom):
     return o['aux_spo2'].float().numpy()
 
 
-# ------------------------------------------------------------------------------------------------ inference (Daytona)
+# ------------------------------------------------------------------------------------------------ inference (remote)
 def infer(ckpt_dir, out_dir, bs=512, n_boot_lag=1000, hyb_dir=None, seeds=(0, 1, 2)):
     from . import windows as W
     from .data.openox import RefSeries, estimate_lag

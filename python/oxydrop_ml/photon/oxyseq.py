@@ -322,7 +322,7 @@ def write_log(st):
          f'heads (hypoxia, SpO2 desaturation, quality/abstain). Training: Adam lr {LR}, wd {WD}, batch {BATCH} random crops of {CROP[0]}..{CROP[1]} '
          f'windows, steps chosen from {CKPTS} by inner CV; 3 seeds {SEEDS} for the final fit; shipped score = 3-seed ensemble.', '',
          '## Disclosures', '',
-         '* Designed after round-1 outer results were seen (ROUND2.md, Amendment 7). The configuration (architecture, crop lengths, loss weights, '
+         '* Designed after round-1 outer results were seen (Amendment 7, Amendment 7). The configuration (architecture, crop lengths, loss weights, '
          'augmentation prior) was fixed before the first run; see the development history for the one later change.',
          '* The inner selection runs one seed (0); the chosen steps, hypoxia threshold and abstain tau are applied to the 3-seed ensemble.',
          '* The augmentation is a feature-space prior, not a raw-RGB physics simulation (time budget); it is independent of stress.py.',

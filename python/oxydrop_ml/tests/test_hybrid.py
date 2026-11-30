@@ -1,4 +1,4 @@
-"""Tests of the FEAT-008 hybrid: chain prior without leakage, residual / distilled losses, per-user calibration and aggregation, inner-fold-only selection,
+"""Tests of the hybrid: chain prior without leakage, residual / distilled losses, per-user calibration and aggregation, inner-fold-only selection,
 and the job runner on a tiny FAKE world (the same fake data as test_train.py)."""
 import sys
 from pathlib import Path
@@ -324,7 +324,7 @@ def test_committed_results_are_internally_consistent():
     tm = MM.time_matched(s.t_start.values, s.low.values.astype(int), (s.logit.values > 0).astype(int), s.logit.values)['tm_bacc']
     assert abs(tm - row.tm_bacc) < 1e-9
     b = MM.time_matched(base.t_start.values, base.y_low.values.astype(int), base['chain_v1__full'].values.astype(int), base['chain_v1__score'].values)['tm_bacc']
-    assert abs(b - tab[tab.model == 'CHAIN_SHIPPED'].tm_bacc.iloc[0]) < 1e-9 and abs(b - 0.7962495) < 1e-6        # the shipped chain reproduces the FEAT-005 baseline
+    assert abs(b - tab[tab.model == 'CHAIN_SHIPPED'].tm_bacc.iloc[0]) < 1e-9 and abs(b - 0.7962495) < 1e-6        # the shipped chain reproduces the baseline
     assert tab.ci_lo.le(tab.tm_bacc + 1e-9).all() and tab.ci_hi.ge(tab.tm_bacc - 1e-9).all()
 
 

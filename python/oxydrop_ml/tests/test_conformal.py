@@ -1,4 +1,4 @@
-"""Tests of the conformal 3-state output (FEAT-007): the method on synthetic scores, the nested protocol (no leakage), and the committed results recomputed from the committed score files."""
+"""Tests of the conformal 3-state output: the method on synthetic scores, the nested protocol (no leakage), and the committed results recomputed from the committed score files."""
 import json
 import sys
 from pathlib import Path

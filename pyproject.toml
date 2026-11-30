@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Phone-camera hypoxemia screening under a distant flash: LOSO evaluation harness, diffusion-theory optical stress test, and distilled screening models."
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 authors = [
     { name = "Aarush Divakarla" },
     { name = "Arav Jain" },

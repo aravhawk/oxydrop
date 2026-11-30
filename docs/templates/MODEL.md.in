@@ -200,7 +200,7 @@ Lever ledger (kept and dropped, with the evidence):
 
 Source R: logit = {{v:deploy_intercept}} + {{v:deploy_coef}} x (r - {{v:deploy_mean}}) / {{v:deploy_scale}}, r = v1 chain logit plus the mean residual of three CNN seeds; decision logit > 0 is *possible low oxygen*, otherwise *normal*, with the quality gates and the conformal rule deciding *Unsure*. Inner-CV score of choice R is {{v:deploy_inner_cv}}, which was selected with all six people in view, and its outer-fold score {{hy:default_R:tm_bacc|full}} is therefore optimistic; the unbiased estimate of the *procedure* is the nested {{hy:HYBRID_FINAL:tm_bacc|full}}. Format and reference combiner: `results/ml/HYBRID.md`, `models/hybrid_weights.json`.
 
-{{@app_state}}
+{{@artifacts}}
 
 ## 10. Comparison with prior work
 

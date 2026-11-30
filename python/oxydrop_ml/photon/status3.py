@@ -123,7 +123,7 @@ def main(argv=None):
     ap.add_argument('--candidates', default=','.join(W3.ROUND3))
     ap.add_argument('--shippable', default='')
     ap.add_argument('--note', default='')
-    ap.add_argument('--lock', default='', help='planner ROUND3 LOCK model (recorded in the verdict, as in winner3)')
+    ap.add_argument('--lock', default='', help='ROUND3 LOCK model (recorded in the verdict, as in winner3)')
     ap.add_argument('--lock-note', default='')
     a = ap.parse_args(argv)
     repo = E.REPO
@@ -145,7 +145,7 @@ def main(argv=None):
     out += ['## Plain statement', ''] + [f'* {l}' for l in W3.beats_chain_lines(rows)]
     rd3 = [c for c in rows if c['round'] == 3 and c['r0'] is not None]
     out += [f'* Round-3 candidates with an L0 file at this moment: {", ".join(c["model"] for c in rd3) or "none"}.',
-            f'* Replacement rule (ROUND3.md): {[l for l in vlines if l.startswith("**")][0] if any(l.startswith("**") for l in vlines) else "see verdict"}', '']
+            f'* Replacement rule (Amendment 8): {[l for l in vlines if l.startswith("**")][0] if any(l.startswith("**") for l in vlines) else "see verdict"}', '']
     if a.note:
         out += [a.note, '']
     # main table

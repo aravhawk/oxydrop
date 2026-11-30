@@ -1,7 +1,7 @@
-"""FEAT-008 fits: the CNN families P (plain), R (residual on the chain logit), D (chain distillation) and L (frozen-backbone residual, Amendment 4) for the nested P1 protocol, and the report.
+"""Hybrid fits: the CNN families P (plain), R (residual on the chain logit), D (chain distillation) and L (frozen-backbone residual, Amendment 4) for the nested P1 protocol, and the report.
 
     python -m oxydrop_ml.hybrid_run run --families P R D L --seeds 0 1 2 --out RUNS/hyb --init ckpt/stageB_full.pt --recipe recipe.json [--shard i/n] [--threads 1]
-    python -m oxydrop_ml.hybrid_run final --families P R --seeds 0 1 2 --out RUNS/hyb_final --init ckpt/stageB_full.pt --recipe recipe.json     # all-people fits for the app
+    python -m oxydrop_ml.hybrid_run final --families P R --seeds 0 1 2 --out RUNS/hyb_final --init ckpt/stageB_full.pt --recipe recipe.json     # all-people fits for export
     python -m oxydrop_ml.hybrid_run report --runs RUNS/hyb --out results/ml           (see hybrid.py; heavy part is the bootstrap)
 
 Jobs per (family, seed): 6 outer fits (one Hoffman person o held out; scores o, plus the 5 training people for the train-vs-test gap) and 30 inner fits

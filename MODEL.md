@@ -184,7 +184,7 @@ Per-channel gain and gamma, colour-matrix jitter, DC steps, baseline wander, fra
 | Logistic chain v1 (best baseline) | 0.796 | [0.635, 0.856] | 0.666 ± 0.153 | 0.947 | +0.041 | baseline |
 | **CNN alone** (167k parameters; mean of 3 seeds, own probability at 0.5) | 0.739 | [0.574, 0.811] | 0.618 ± 0.094 | 0.843 | -0.015 | tie with the best baseline (3-seed ensemble 0.754, paired diff -0.042 [-0.131, 0.005]) |
 | CNN alone, 3-seed ensemble through the per-fold recalibration (`default_P`) | 0.781 | [0.632, 0.827] | 0.669 ± 0.081 | 0.852 | n/a | exploratory |
-| **Deployed pipeline R** (the app; chain + CNN residual). Optimistic: chosen after the outer scores were seen | 0.809 | [0.644, 0.863] | 0.671 ± 0.088 | 0.918 | n/a | exploratory; interval overlaps the best baseline, no paired test run |
+| **Exported pipeline R** (chain + CNN residual). Optimistic: chosen after the outer scores were seen | 0.809 | [0.644, 0.863] | 0.671 ± 0.088 | 0.918 | n/a | exploratory; interval overlaps the best baseline, no paired test run |
 | **Hybrid, per-person selected** (nested: unbiased estimate of the selection procedure) | 0.779 | [0.638, 0.831] | 0.635 ± 0.102 | 0.891 | +0.076 | **tie** with the best baseline (-0.017 [-0.103, 0.069]) |
 | Control: chain refit with the same nested levers (no CNN) | 0.816 | [0.674, 0.869] | 0.685 ± 0.142 | 0.947 | +0.019 | tie with the best baseline (+0.019 [-0.000, 0.049]) |
 
@@ -238,11 +238,11 @@ The v1 shipped band answers 84.4% of windows at 93.9% accuracy and alerts 80.5% 
 
 The nested conformal result below supersedes the descriptive ranking above where the two differ: it fixes the cutoffs from other people only.
 
-**Held-out conformal output at the declared level alpha = 0.10** (Mondrian, thresholds from the five other people only, 5,644 Hoffman windows after the first minute, 95% person-bootstrap CIs). The deployed pipeline R is the model the app runs; its row is exploratory and optimistic because R was chosen with all six people in view. The per-person selected row is the nested estimate of the selection procedure. The chain-only control has the higher point estimates:
+**Held-out conformal output at the declared level alpha = 0.10** (Mondrian, thresholds from the five other people only, 5,644 Hoffman windows after the first minute, 95% person-bootstrap CIs). The deployed pipeline R is the exported model; its row is exploratory and optimistic because R was chosen with all six people in view. The per-person selected row is the nested estimate of the selection procedure. The chain-only control has the higher point estimates:
 
 | Pipeline | Coverage (answered) | Accuracy on answered | All hypoxic windows alerted | Hypoxic called Normal | Normal / Possible low / Unsure |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| **Deployed pipeline R** (the app; optimistic) | 74.5% [60.1%, 84.0%] | 89.5% [79.4%, 98.1%] | 70.0% [46.5%, 88.5%] | 8.7% | 31% / 43% / 26% |
+| **Exported pipeline R** (optimistic) | 74.5% [60.1%, 84.0%] | 89.5% [79.4%, 98.1%] | 70.0% [46.5%, 88.5%] | 8.7% | 31% / 43% / 26% |
 | Hybrid, per-person selected (nested) | 79.1% [63.5%, 89.9%] | 87.0% [76.1%, 95.5%] | 70.1% [43.6%, 90.0%] | 11.4% | 35% / 44% / 21% |
 | v1 chain alone (control) | 92.5% [86.9%, 98.2%] | 90.3% [86.1%, 94.4%] | 84.3% [78.9%, 88.2%] | 10.0% | 41% / 52% / 8% |
 
@@ -250,10 +250,10 @@ The nested conformal result below supersedes the descriptive ranking above where
 
 | Reference at its own coverage | Pipeline (nested Mondrian conformal) | Matched coverage | Accuracy on answered | Reference accuracy | Difference, points | Verdict |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
-| v1 shipped band | **Deployed pipeline R** (the app; optimistic) | 84.4% | 88.0% [78.5%, 96.2%] | 93.9% | -5.9 [-17.1, +2.3] | tie |
+| v1 shipped band | **Exported pipeline R** (optimistic) | 84.4% | 88.0% [78.5%, 96.2%] | 93.9% | -5.9 [-17.1, +2.3] | tie |
 | v1 shipped band | Hybrid, per-person selected (nested) | 84.4% | 85.9% [75.6%, 94.9%] | 93.9% | -8.0 [-20.8, +1.2] | tie |
 | v1 shipped band | v1 chain alone (control) | 84.4% | 92.0% [88.2%, 95.9%] | 93.9% | -1.9 [-3.7, +0.3] | tie |
-| v2 gated band | **Deployed pipeline R** (the app; optimistic) | 68.0% | 90.8% [82.2%, 98.7%] | 94.7% | -3.9 [-13.9, +3.8] | tie |
+| v2 gated band | **Exported pipeline R** (optimistic) | 68.0% | 90.8% [82.2%, 98.7%] | 94.7% | -3.9 [-13.9, +3.8] | tie |
 | v2 gated band | Hybrid, per-person selected (nested) | 68.0% | 89.5% [78.9%, 98.2%] | 94.7% | -5.2 [-18.5, +3.3] | tie |
 | v2 gated band | v1 chain alone (control) | 68.0% | 95.0% [91.0%, 98.2%] | 94.7% | +0.3 [-3.5, +3.1] | tie |
 
@@ -261,13 +261,13 @@ The nested conformal result below supersedes the descriptive ranking above where
 
 | alpha | Target | Pipeline | Coverage, hypoxic windows | Coverage, normal windows |
 | ---: | ---: | :--- | ---: | ---: |
-| 0.05 | 95% | **Deployed pipeline R** (the app; optimistic) | 97.1% [91.4%, 100.0%] | 96.3% [90.4%, 99.8%] |
+| 0.05 | 95% | **Exported pipeline R** (optimistic) | 97.1% [91.4%, 100.0%] | 96.3% [90.4%, 99.8%] |
 | 0.05 | 95% | Hybrid, per-person selected (nested) | 93.7% [81.8%, 100.0%] | 95.8% [89.6%, 99.3%] |
 | 0.05 | 95% | v1 chain alone (control) | 95.0% [90.5%, 98.4%] | 95.1% [91.0%, 98.1%] |
-| 0.10 | 90% | **Deployed pipeline R** (the app; optimistic) | 91.3% [74.1%, 99.9%] | 93.2% [84.8%, 99.0%] |
+| 0.10 | 90% | **Exported pipeline R** (optimistic) | 91.3% [74.1%, 99.9%] | 93.2% [84.8%, 99.0%] |
 | 0.10 | 90% | Hybrid, per-person selected (nested) | 88.6% [69.6%, 99.2%] | 91.2% [80.6%, 97.8%] |
 | 0.10 | 90% | v1 chain alone (control) | 89.6% [82.1%, 95.4%] | 91.7% [87.6%, 95.7%] |
-| 0.15 | 85% | **Deployed pipeline R** (the app; optimistic) | 89.0% [69.0%, 99.2%] | 88.8% [77.7%, 96.7%] |
+| 0.15 | 85% | **Exported pipeline R** (optimistic) | 89.0% [69.0%, 99.2%] | 88.8% [77.7%, 96.7%] |
 | 0.15 | 85% | Hybrid, per-person selected (nested) | 84.2% [60.9%, 97.2%] | 87.8% [76.4%, 95.9%] |
 | 0.15 | 85% | v1 chain alone (control) | 85.7% [76.3%, 92.2%] | 88.5% [85.0%, 91.7%] |
 
@@ -327,7 +327,7 @@ Paired MAE difference, voting minus baseline in bpm (positive = voting better):
 | BUT PPG + MTHS, all clips | CNN alone | -1.09 [-1.76, -0.36] | worse |
 | BUT PPG + MTHS, all clips | P2 rule `agree` | -1.17 [-1.84, -0.45] | worse |
 
-On BUT PPG the voting rule (10.94 bpm against 8.05) is worse than the CNN alone, and the target is not met on either phone dataset, so **it does not replace the P2 rule** and the app keeps `agree`. Source: `results/ml/hr_vote_summary.csv`, `hr_vote_paired.csv`, `hr_vote_slow_band.csv`; protocol in `results/ml/HR_VOTE.md`.
+On BUT PPG the voting rule (10.94 bpm against 8.05) is worse than the CNN alone, and the target is not met on either phone dataset, so **it does not replace the P2 rule** and the exported model keeps `agree`. Source: `results/ml/hr_vote_summary.csv`, `hr_vote_paired.csv`, `hr_vote_slow_band.csv`; protocol in `results/ml/HR_VOTE.md`.
 
 ### 8.5 P3: absolute SpO2 (not headlined)
 
@@ -429,7 +429,7 @@ Lever ledger (kept and dropped, with the evidence):
 | Fold ensembling (extra members from the inner fits) | TM 0.769 vs 0.781 for the seed ensemble | DROP | No gain |
 | Stacking: meta-learner on [chain logit, CNN logit] | TM 0.786 | KEEP (selected in 2 of 6 folds) | Ties the chain |
 | HR: average CNN and v2 spectral when they agree within 5 bpm | within 5 bpm 0.480 vs CNN alone 0.468 | KEEP | Declared design choice made after seeing the pooled table (Amendment 3) |
-| HealthRing PPG pretraining (Kaggle kernel, different CNN; predictions only) | SpO2 MAE 4.25 pretrained vs 4.33 scratch (6 Hoffman people) | DROP | Tie with training from scratch; no weights, cannot initialise OxyNet |
+| HealthRing PPG pretraining (remote job, different CNN; predictions only) | SpO2 MAE 4.25 pretrained vs 4.33 scratch (6 Hoffman people) | DROP | Tie with training from scratch; no weights, cannot initialise OxyNet |
 | Conformal 3-state abstention (Mondrian, alpha 0.10) | hybrid 85.9% at v1 coverage 84.4% against 93.9% for the hand-set v1 band (-8.0 points [-20.8, +1.2]); the same step on the chain: 92.0% | KEEP (output rule, not a win) | Calibrated rule instead of a hand-set band; the loss against v1 comes from the hybrid score, not from the conformal step; the per-person guarantee fails |
 | OpenOximetry lag-corrected SaO2 head (contact sensor) | MAE 2.94 [2.45, 3.50] against 3.07 for the textbook ratio-of-ratios (tie) | DROP as a claim (never shown) | Ties the textbook rule on a contact sensor; says nothing about phone SpO2 |
 | HR voting with harmonic and octave correction | clean BUT PPG MAE 10.94 bpm against 8.05 for the CNN alone; target under 3 bpm not met | DROP | Does not replace the P2 rule `agree` |

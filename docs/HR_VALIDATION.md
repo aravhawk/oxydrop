@@ -2,7 +2,7 @@
 
 The v1 chain read heart rate by counting peaks, and a strong dicrotic notch (the second bump in each pulse) made it count two beats per heartbeat. A person at about 75 bpm read about 150. v2 replaces that with a spectral plus autocorrelation estimator and a validity gate. This page documents the estimator, how its gate was chosen without looking at the subjects it is scored on, and every number, including the ones that miss the target.
 
-Files: `python/oxydrop/hr.py` and `app/js/hr.js` (identical logic, checked by `tests/hr_parity.mjs`), `scripts/validate_hr.py` (benchmarks), `scripts/hr_crossfit.py` (gate selection), outputs in `results/hr_validation/`.
+Files: `python/oxydrop/hr.py`, `scripts/validate_hr.py` (benchmarks), `scripts/hr_crossfit.py` (gate selection), outputs in `results/hr_validation/`.
 
 ## Estimator
 
@@ -11,7 +11,7 @@ For a trailing 10 s window of the band-passed (0.7 to 4 Hz) log intensity of one
 1. Hann-windowed 4096-point spectrum. Score each candidate frequency `f` in `[F_LO, 3.0 Hz]` as `P(f) + 0.7 P(2f)`. This prefers the fundamental over its second harmonic.
 2. The spectral peak is refined by a parabola only if it is a true local maximum, and the refinement is clamped to half a bin.
 3. Autocorrelation of the same window. The fundamental is the smallest-lag peak that reaches 0.85 of the strongest peak (the strongest peak itself if every peak is negative).
-4. Accepted only if the spectral and autocorrelation rates agree within `AGREE`, the share of band power at the fundamental and its second harmonic is at least `SQI_MIN`, and the autocorrelation peak is at least `ACF_MIN`. Otherwise the app reports "not locked" and shows no number.
+4. Accepted only if the spectral and autocorrelation rates agree within `AGREE`, the share of band power at the fundamental and its second harmonic is at least `SQI_MIN`, and the autocorrelation peak is at least `ACF_MIN`. Otherwise the inference code reports "not locked" and shows no number.
 5. If the primary channel (green, else red) is not accepted, the other two are tried in order of amplitude.
 
 Three bugs in the first v2 draft are fixed in both languages: unbounded parabolic refinement (a harmonic-sum maximum on a spectral slope gave rates such as -35 or +30 bpm), a crash or `undefined` when all autocorrelation peaks are negative, and a negative spectral frequency passing the agreement test. The shipped code is the validated code: `validate_hr.py` calls `hr.py` directly.
@@ -22,7 +22,7 @@ The earlier sweep picked the gate on all BUT PPG clips and then reported those s
 
 * BUT PPG v2.0: 3,840 ten-second smartphone clips from 38 subjects, ECG reference rate, expert quality label (795 good, 3,045 bad).
 * Select `(F_LO, SQI_MIN, ACF_MIN, AGREE)` on the even-numbered subjects and score on the odd-numbered ones, then swap. Grid: `F_LO` in {0.65, 0.75, 0.85}, `SQI_MIN` and `ACF_MIN` in {0.15 ... 0.60}, `AGREE` in {0.06, 0.10, 0.15}.
-* Objective on the selection half: minimise the wrong-accepted rate (absolute error above 10 bpm among accepted clips) subject to accepting at least 70% of the expert-good clips. The expert label is used only to set this coverage floor and to report subsets. It is not available to the app at run time.
+* Objective on the selection half: minimise the wrong-accepted rate (absolute error above 10 bpm among accepted clips) subject to accepting at least 70% of the expert-good clips. The expert label is used only to set this coverage floor and to report subsets. It is not available to the inference code at run time.
 * If the folds disagree, ship the more conservative gate (lower acceptance over all clips).
 
 The folds disagreed slightly (even half chose `SQI_MIN` 0.25, odd half 0.30). The shipped gate is the more conservative one:
@@ -43,7 +43,7 @@ The folds disagreed slightly (even half chose `SQI_MIN` 0.25, odd half 0.30). Th
 
 ### F_LO trade-off
 
-A lower band edge lets the app track a slower resting heart rate but admits more low-frequency noise, so the gate has to be looser to keep coverage and more wrong answers get through. Pooled held-out, same protocol, F_LO fixed:
+A lower band edge lets the inference code track a slower resting heart rate but admits more low-frequency noise, so the gate has to be looser to keep coverage and more wrong answers get through. Pooled held-out, same protocol, F_LO fixed:
 
 | F_LO | Lowest trackable HR | Accepted MAE | Within 5 bpm | Wrong-accepted | Expert-good accepted MAE / within 5 |
 |---|---|---|---|---|---|
@@ -51,7 +51,7 @@ A lower band edge lets the app track a slower resting heart rate but admits more
 | 0.75 Hz | 45 bpm | 17.22 | 37.2% | 53.5% | 5.43 / 81.5% |
 | 0.85 Hz | 51 bpm | 11.89 | 47.0% | 40.2% | 3.74 / 84.5% |
 
-The cross-fit supports 0.85 Hz, so the app cannot lock on a resting rate below 51 bpm. Consequence on Hoffman: person 4 rests at 43 bpm. With 0.85 Hz his pulse never locks (0% valid windows on both hands), the chain has no calibration baseline, and every window is reported as "not locked" instead of a guess. The other five people lock on 96 to 100% of windows. Without the band edge the unlocked estimate for person 4 is a doubled rate (the second harmonic at 86 bpm): at least 90 of his 330 ten-second windows, none of them accepted by the gate. The app's calibration plausibility range (`MIN_HR` in `app/js/app.js`) now comes from the same constant (`MIN_TRACKABLE_BPM`, 51), so it tells such a user that the prototype cannot track their resting rate. Choosing F_LO from BUT PPG is a choice for BUT's rate distribution; a larger recruited set of athletes with low resting rates would be needed to decide whether a lower edge is worth its cost.
+The cross-fit supports 0.85 Hz, so the inference code cannot lock on a resting rate below 51 bpm. Consequence on Hoffman: person 4 rests at 43 bpm. With 0.85 Hz his pulse never locks (0% valid windows on both hands), the chain has no calibration baseline, and every window is reported as "not locked" instead of a guess. The other five people lock on 96 to 100% of windows. Without the band edge the unlocked estimate for person 4 is a doubled rate (the second harmonic at 86 bpm): at least 90 of his 330 ten-second windows, none of them accepted by the gate. The inference code's calibration plausibility range (`MIN_HR` in `app/js/app.js`) now comes from the same constant (`MIN_TRACKABLE_BPM`, 51), so it tells such a user that the prototype cannot track their resting rate. Choosing F_LO from BUT PPG is a choice for BUT's rate distribution; a larger recruited set of athletes with low resting rates would be needed to decide whether a lower edge is worth its cost.
 
 ## Benchmark table (BUT PPG, shipped gate)
 
@@ -102,7 +102,7 @@ On clean resting Hoffman recordings the old peak counter is already fine (1.2 bp
 
 `results/hr_validation/summary_synthetic.csv`: 300 simulated fingertip recordings at 50 to 110 bpm with a dicrotic second harmonic of 0.4 to 1.2 times the fundamental, noise down to 0 dB, motion bursts, drift and 8-bit quantisation. Old peak counter: 44.7% doubled, MAE 36.3 bpm. v2 accepted: 93.7% accepted, MAE 3.7 bpm, 0.0% doubled.
 
-`tests/capture_sim.mjs` runs the whole capture path (jittery frame timestamps, 24/30/60 fps, dropped frames, exposure step) through the resampler and both chains. v1 beat-interval versus v2 gated, per group (doubling = estimate within 6% of 2x the true rate):
+A capture-path simulation ran the whole capture path (jittery frame timestamps, 24/30/60 fps, dropped frames, exposure step) through the resampler and both chains. v1 beat-interval versus v2 gated, per group (doubling = estimate within 6% of 2x the true rate):
 
 | Group | v1 doubled | v2 doubled (of accepted) | v2 accepted |
 |---|---|---|---|
@@ -115,7 +115,7 @@ The request asked for strong-notch 130 to 160 bpm cases. There the v1 estimate i
 
 ## Limits of this validation
 
-* BUT PPG clips are 10 s and not from the app's capture path (lens, torch, locked exposure). No real phone was available for this work, so end-to-end behaviour on live devices is untested.
-* A reading at the very top of the band can be accepted (a synthetic 3.2 Hz sine reads as 180 bpm). The app's resting range check (51 to 110 bpm at calibration) limits the effect for the intended use.
+* BUT PPG clips are 10 s and not from the inference code's capture path (lens, torch, locked exposure). No real phone was available for this work, so end-to-end behaviour on live devices is untested.
+* A reading at the very top of the band can be accepted (a synthetic 3.2 Hz sine reads as 180 bpm). The inference code's resting range check (51 to 110 bpm at calibration) limits the effect for the intended use.
 * BUT subject-level folds are split by subject number parity, not randomised. There are 38 subjects, and clips from one subject are correlated, so intervals on pooled numbers are optimistic.
 * The expert quality label is used to set the 70% good-clip coverage floor on the selection half.

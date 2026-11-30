@@ -1,5 +1,5 @@
 """P2 (heart rate) of the hybrid: the final HR rule (amendments/AMENDMENT_2_hybrid.md), selected on Hoffman inner out-of-fold windows only and applied unchanged
-to the true-LOSO BUT PPG + MTHS predictions of the CNN (FEAT-006 runs, 3 seeds, 100 people) next to the v2 spectral estimator.
+to the true-LOSO BUT PPG + MTHS predictions of the CNN (3 seeds, 100 people) next to the v2 spectral estimator.
 
 Rules (cnn = median over seeds of the CNN HR, spec = v2 spectral + autocorrelation estimator with forced answer):
   cnn    the CNN

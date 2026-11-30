@@ -40,9 +40,9 @@ None of the components is new. The contribution is the evaluation: every selecti
 * Learning a correction on top of a physics or domain model (the residual family `R`): theory-guided data science, Karpatne et al., IEEE TKDE 29(10), 2017.
 * Distilling a teacher into a student (`D`, with the chain as teacher): Hinton, Vinyals and Dean, arXiv:1503.02531, 2015.
 * Stacked generalisation with a meta-learner fit on out-of-fold predictions: Wolpert, Neural Networks 5(2), 1992. Nested cross-validation for selection without optimism: Varma and Simon, BMC Bioinformatics 7:91, 2006.
-* Test-time BatchNorm adaptation (tried in FEAT-006, it hurts): Schneider et al., NeurIPS 2020; Wang et al. (Tent), ICLR 2021.
+* Test-time BatchNorm adaptation (tried in the core CNN runs, it hurts): Schneider et al., NeurIPS 2020; Wang et al. (Tent), ICLR 2021.
 * Data and protocol: Hoffman et al., Smartphone camera oximetry in an induced hypoxemia study, npj Digital Medicine 5:146, 2022 (UW Hoffman data, MIT licence).
-* Not claimed: a device-agnostic-augmentation novelty (FEAT-006 found it within noise), phone SpO2 accuracy, or any result on a phone outside the training and evaluation data. Android phones and iPhone models that are not in the data are an untested limitation. The three team iPhones are a held-out sanity check after the fact, never a tuning set.
+* Not claimed: a device-agnostic-augmentation novelty (the core ablation found it within noise), phone SpO2 accuracy, or any result on a phone outside the training and evaluation data. Android phones and iPhone models that are not in the data are an untested limitation. The three team iPhones are a held-out sanity check after the fact, never a tuning set.
 
 ## Files
 
@@ -56,7 +56,7 @@ None of the components is new. The contribution is the evaluation: every selecti
 | `scores/hybrid_final_hoffman.csv` | per-window out-of-fold scores of the final hybrid on the 5,644 Hoffman windows (for conformal calibration): `logit` (> 0 = possible low oxygen), `prob` = sigmoid(logit) (class balanced, not prevalence calibrated), the components `chain_logit`, `cnn_logit`, `distilled_logit`, `residual_corr`, the chosen `source`, `cal`, `k` |
 | `scores/hybrid_final_butppg.csv` | per-window final HR of the 3,840 BUT PPG windows: `hr_ref`, `hr_cnn`, `hr_spec`, `spec_gate_ok`, `hr_final`, `cnn_sqi`, `rule`. MTHS rows are written to the cache only (licence) |
 
-## Export for the app: `app/data/hybrid_weights.json`
+## Export: `models/hybrid_weights.json`
 
 Written by `python -m oxydrop_ml.export_hybrid` (format `oxydrop-hybrid-v1`):
 
@@ -66,7 +66,7 @@ Written by `python -m oxydrop_ml.export_hybrid` (format `oxydrop-hybrid-v1`):
 | `pipeline.calibration` | true: subtract from every feature its median over the windows of the same recording that end inside the first 60 s |
 | `pipeline.aggregate_windows` | k: causal mean of the last k windows (2 s hop, baseline windows included, fewer at the start) |
 | `pipeline.meta` | `mean`, `scale`, `coef`, `intercept`: logit = intercept + sum(coef * (f - mean) / scale); decision: logit > 0 means possible low oxygen |
-| `chain.models` | the two v1 chain models (`cols`, `mean`, `scale`, `coef`, `intercept`); `c` = logit of the mean of the two probabilities, clipped to [1e-6, 1 - 1e-6]; `max_abs_coef_diff_vs_app_weights_json` compares with `app/data/weights.json` |
+| `chain.models` | the two v1 chain models (`cols`, `mean`, `scale`, `coef`, `intercept`); `c` = logit of the mean of the two probabilities, clipped to [1e-6, 1 - 1e-6]; `max_abs_coef_diff_vs_app_weights_json` compares with `models/weights.json` |
 | `members[]` | `family` (P, D or R), `seed`, `role` (which feature the member feeds), `weights` (file with the `oxynet-v1` graph, phone input scale folded in, consumes raw features), `ckpt_sha256`; members of a family are averaged in logit space |
 | `selection` | the inner-CV scores that chose the pipeline when the rule is run on all six out-of-fold tables |
 
@@ -79,16 +79,16 @@ if k > 1:       f[i]  = mean(f[max(0, i - k + 1) .. i])            # causal, bas
 logit[i]  = intercept + sum_j coef[j] * (f[i][j] - mean[j]) / scale[j]       # > 0: possible low oxygen
 ```
 
-`tests/fixtures/hybrid_ref.json` holds one recording of feature rows with the expected logit for the combiner (the chain and the CNN have their own parity tests). Since the chain is only defined after the first minute, the app evaluates the chain on the stored calibration windows once the baseline exists (retroactively) before it applies calibration and aggregation.
+`tests/fixtures/hybrid_ref.json` holds one recording of feature rows with the expected logit for the combiner (the chain and the CNN have their own parity tests). Since the chain is only defined after the first minute, the inference code evaluates the chain on the stored calibration windows once the baseline exists (retroactively) before it applies calibration and aggregation.
 
 ## Reproduce
 
 ```
 source scripts/ml_env.sh
 bash scripts/reproduce_ml.sh hybrid-test      # unit tests of the hybrid
-bash scripts/reproduce_ml.sh hybrid-fit       # 3 families x 3 seeds x 36 fits (Daytona: scripts/ml_daytona.py up|bg|tail|pull|down; about 1 minute per fit on one vCPU)
+bash scripts/reproduce_ml.sh hybrid-fit       # 3 families x 3 seeds x 36 fits (about 1 minute per fit on one vCPU)
 bash scripts/reproduce_ml.sh hybrid-report    # hybrid_*.csv, scores/hybrid_final_*.csv, HYBRID.md
-bash scripts/reproduce_ml.sh hybrid-export    # app/data/hybrid_weights.json, member weights, tests/fixtures/hybrid_ref.json
+bash scripts/reproduce_ml.sh hybrid-export    # models/hybrid_weights.json, member weights, tests/fixtures/hybrid_ref.json
 ```
 """
 
@@ -109,7 +109,7 @@ def main(argv=None):
     pc = pr[(pr.model == 'HYBRID_FINAL') & (pr.baseline == 'CHAIN_SAME_LEVERS')].iloc[0]
     pp = pr[(pr.model == 'HYBRID_FINAL') & (pr.baseline == 'P_alone_default')].iloc[0]
     ext = p1[p1.model == 'HYBRID_FINAL_EXT'].iloc[0] if (p1.model == 'HYBRID_FINAL_EXT').any() else None
-    L = ['# OxyDrop hybrid: physics chain + CNN (FEAT-008)', '',
+    L = ['# OxyDrop hybrid: physics chain + CNN', '',
          '*Generated by `python/oxydrop_ml/hybrid_md.py` from the `results/ml/hybrid_p1_final*.csv` and `hybrid_p2*.csv` files; do not edit by hand. Research prototype, not a medical device.*', '',
          'Protocol: `python/oxydrop_ml/PREREGISTRATION.md` with Amendments 1 to 3 (`python/oxydrop_ml/amendments/`). Amendment 2 was committed before any hybrid outer-fold score existed; Amendment 3 (the P2 final HR rule) was written after the Hoffman rule table and the pooled CNN-vs-spectral P2 table had been seen, and says so. All numbers are leave-one-person-out, selections use inner folds only, intervals are 95 % person-level bootstraps (B = 2000, resampling people), the primary metric is unchanged: **P1 time-matched balanced accuracy at full coverage** on the 5,644 Hoffman windows (6 people), best honest baseline = the shipped v1 logistic chain.', '',
          f'CNN seeds used: {seeds}. Recipe, selection rule and candidate set are in Amendment 2; the CNN is the 167,588 parameter student, unchanged in the exported graph.', '',
@@ -198,7 +198,7 @@ def main(argv=None):
           f'* P1 control: re-fitting the chain\'s threshold on inner folds (`CHAIN_SAME_LEVERS`) reaches {f3(cl.tm_bacc)}; the hybrid minus that control is {f3(pc["diff"])} {ci(pc.lo, pc.hi)} ({pc.verdict}). The CNN is kept in the inference path by design (Amendment 2), not because it wins.',
           f'* P2: rule `{rule}` reaches {f3(ab.model_within5)} against {f3(ab.baseline_within5)} for the best baseline `{ab.baseline}`: difference {f3(ab["diff"])} {ci(ab.lo, ab.hi)} ({ab.verdict}). The Hoffman inner folds alone (pooled out-of-fold windows used to select the rule, not an outer-fold test result) would choose `spec` (see the rule table), the CNN-containing rule is the declared headline (Amendment 3, forking path disclosed).',
           'P2 per dataset against the best baseline: ' + '; '.join(f'{r.scope} {f3(r.model_within5)} vs {f3(r.baseline_within5)} ({f3(r["diff"])} {ci(r.lo, r.hi)}, {r.verdict})' for _, r in pb.iterrows()) + '. The gain comes from BUT PPG (noisy ear and motion clips); on MTHS the spectral estimator is as good or better.',
-          '* Why `default_P` differs from the FEAT-006 raw seed ensemble in `CORE_RESULTS.md`: here every CNN logit passes through the logistic meta-learner fit on the inner out-of-fold windows (a per-fold recalibration of the threshold and scale); FEAT-006 used the raw probability at 0.5. Both are leave-one-person-out.',
+          '* Why `default_P` differs from the raw seed ensemble in `CORE_RESULTS.md`: here every CNN logit passes through the logistic meta-learner fit on the inner out-of-fold windows (a per-fold recalibration of the threshold and scale); that ensemble used the raw probability at 0.5. Both are leave-one-person-out.',
           '* No hybrid result here is validated on a phone that is not in the Hoffman, MTHS or BUT PPG data; every interval is wide because P1 has six people.', '']
     wp = os.path.join(R, '..', '..', 'app', 'data', 'hybrid_weights.json')
     if os.path.exists(wp):

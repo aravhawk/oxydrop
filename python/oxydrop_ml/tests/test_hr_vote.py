@@ -1,4 +1,4 @@
-"""Tests of the HR voting rule (FEAT-007): the per-window rule, the causal median, and the committed tables recomputed from the committed input CSVs."""
+"""Tests of the HR voting rule: the per-window rule, the causal median, and the committed tables recomputed from the committed input CSVs."""
 import sys
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""Heart-rate voting between autocorrelation, spectral and CNN estimates with harmonic / subharmonic correction and a causal median of 5 (FEAT-007,
+"""Heart-rate voting between autocorrelation, spectral and CNN estimates with harmonic / subharmonic correction and a causal median of 5 (
 amendments/AMENDMENT_5_conformal_openox.md, Part C; every row is exploratory and the rule below was fixed before any result).
 
     python -m oxydrop_ml.hr_vote inputs --res ../results/ml     # needs the cache (hr_raw_*.npz, shards, MTHS scores); writes scores/hr_vote_inputs_{butppg,hoffman}.csv (committed) and the MTHS file (cache only)

@@ -7,7 +7,7 @@ All three read the SAME window buffer as the CNN: the shard's [CTX + WIN = 450, 
               0.3-1.6 s, needs >= 6 peaks and >= 5 intervals (else no answer). It sees the whole 15 s buffer, shorter than the 30 s trailing context of the shipped v1.
   v2          python/oxydrop/hr.py estimate_hr on the 10 s window, channels tried in best_channel_estimate order (primary, then by amplitude); raw per-channel
               (hr, hr_acf, sqi, acf) are kept so any SQI/ACF gate can be re-applied without recomputation (`select`).
-Primary channel rule (as in the app): green if std_G > 0.3 std_R of the 10 s window, else red.
+Primary channel rule (as in the inference code): green if std_G > 0.3 std_R of the 10 s window, else red.
 """
 import os
 

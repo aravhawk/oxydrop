@@ -58,7 +58,7 @@ Published values of MODEL.md section 8.1 (1000 person resamples):
 |---|---|---|
 | Logistic chain v1 (shipped baseline) | 0.796 [0.635, 0.856] | best honest baseline |
 | Hybrid, per-person selected (nested) | 0.779 [0.638, 0.831] | tie with chain v1 (paired -0.017 [-0.103, 0.069]) |
-| Deployed pipeline R (chain + CNN residual, the app) | 0.809 [0.644, 0.863] | OPTIMISTIC: chosen after the outer scores were seen; no paired test |
+| Deployed pipeline R (chain + CNN residual, the inference code) | 0.809 [0.644, 0.863] | OPTIMISTIC: chosen after the outer scores were seen; no paired test |
 | CNN alone (mean of 3 single-seed scores) | 0.739 [0.574, 0.811] | tie with chain v1 |
 
 The same models as scored by this harness (2000 resamples, same resamples for every model; paired difference to chain_v1 at the same level):
@@ -210,7 +210,7 @@ The twin_gate nulls (200 s label shift, within-recording permutation, global per
 
 ## 8. Honesty items
 
-1. **Post hoc.** `twin_gate` and `twin_gate_soft` were requested at 17:37 CT after the planner had read the outer twin_inverse and chain results; `flashgap_gate` at 17:15 CT after the planner read the FlashGap and OxyTrack outer results. The 10 dB threshold was fixed a priori and never tuned, but the decision to build a gate at all came from seeing that the physics path is flat under stress and the chain is not. None of these can be called a pre-registered win.
+1. **Post hoc.** `twin_gate` and `twin_gate_soft` were requested at 17:37 CT after reading the outer twin_inverse and chain results; `flashgap_gate` at 17:15 CT after reading the FlashGap and OxyTrack outer results. The 10 dB threshold was fixed a priori and never tuned, but the decision to build a gate at all came from seeing that the physics path is flat under stress and the chain is not. None of these can be called a pre-registered win.
 2. **Tie by construction at L0.** The shipped model equals chain_v1 on every clean window, so its L0 number carries no information beyond chain_v1's own and its interval is the chain's.
 3. **A 3-number colour model is about as stress-robust as the physics path.** `ctl_dc_lr` (logistic regression on the three baseline-relative ln DC values) scores 0.692 at L3, 0.658 at L4, 0.599 at L5 and 0.646 at X1, against 0.719, 0.715, 0.647, 0.693 for `twin_inverse_noresid`. Its paired difference to the physics path includes 0 at L0 to L4 and X1 (`controls_log.md`). The physics inversion has not been shown to add accuracy under stress beyond the DC colour cue.
 4. **The simulator favours baseline-relative features.** `stress.py` scales the whole recording (baseline minute included) by a constant attenuation, so first-minute-relative DC changes survive by construction; only the additive leak compresses them. The physics path's robustness is a property of this simulator, not evidence about a real distant-flash phone, whose auto-exposure and colour processing may break the cancellation.
@@ -221,7 +221,7 @@ The twin_gate nulls (200 s label shift, within-recording permutation, global per
 9. **Forced-decision TM is not the whole story.** At L4 and L5 the shipped model answers (almost) nothing, and the TM win there is for the forced decision at full coverage. Its best TM at the levels it wins (L3 to L5: 0.715) stays far below the clean 0.796.
 10. **Simulation.** The stress levels were built from a diffusion optics model with stated deviations (renderer sign of the image-source term, effective separation scale PATH_SCALE = 0.25 chosen from input-side SNR before any model was scored, quantisation 1/32 DN). The real iPhone behaviour is untested; no new phone was measured. FlashGap trained on the same simulator family.
 11. **Small sample.** Six people, 12 recordings, 462 distinct person resamples; intervals are wide, differences of 0.05 are not resolved, and 5/6 people better gives sign-test p = 0.109 (6/6: 0.016).
-12. **Code notes.** `optics.py` summed the Farrell dipole terms with the wrong sign in the committed draft; FEAT-002 fixed it (now `logaddexp`). `stress.py` evaluated its own corrected sum, so the stress levels were unaffected.
+12. **Code notes.** `optics.py` summed the Farrell dipole terms with the wrong sign in the committed draft; this was fixed (now `logaddexp`). `stress.py` evaluated its own corrected sum, so the stress levels were unaffected.
 
 ## 9. Skin tone
 

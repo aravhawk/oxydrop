@@ -36,7 +36,7 @@ AUGMENTATION PRIOR: FlashGap's declared distant-flash prior (flashgap.AUG_PRIOR,
     is called here). The L1-L5 levels sit inside that prior (in-simulator, optimistic); X1 is out of family.
 EVALUATION: held-out person's recordings degraded by stress.degrade(rgb, level, 0) or the X1 function of stress.py (seed 0; whole recording; X1 features come precomputed from the cache); the student is not refit.
 REMOTE RUNS: `--build-pack PATH` writes every feature matrix (float32) and the window table to one .npz (disjointness asserted there); with DISTILL_PACK=PATH
-the training reads only that pack (no raw recordings, no legacy `oxydrop` package), which is how the score files were produced on a Daytona sandbox.
+the training reads only that pack (no raw recordings, no legacy `oxydrop` package), which is how the score files were produced on a remote CPU sandbox.
 Models: distill_s0, distill_s1, distill_s2 (seeds), distill (3-seed ensemble: mean score, mean spo2, mean abstain prob vs mean tau), distill_nokd
 (ablation: lam_kd = 0, epochs nested), distill_null / distill_d1_null / distill_d2_null (seed 0 pipeline with the training labels and SpO2 permuted
 globally across training windows, permutation draws 0-2; the teachers see the permuted labels too).
@@ -114,7 +114,7 @@ def pack_conds(seeds=(0, 1, 2), levels=LEVELS):
 
 
 def build_pack(path, seeds=(0, 1, 2), levels=LEVELS, log=print):
-    """Compact float32 pack of every feature matrix this candidate needs (for remote training on Daytona without the raw recordings or the legacy
+    """Compact float32 pack of every feature matrix this candidate needs (for remote training on a remote machine without the raw recordings or the legacy
     `oxydrop` package). The augmentation / stress disjointness is asserted here, on the box that has the stress module and the draws."""
     conds = pack_conds(seeds, levels)
     Xd, params = features(conds, jobs=1, log=log)

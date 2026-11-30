@@ -1,4 +1,4 @@
-# PhotonDistill (round-2 candidate R2B, FEAT-009): log
+# PhotonDistill (round-2 candidate R2B): log
 
 Code: `python/oxydrop_ml/photon/distill_student.py` (training, nesting, score files), `python/oxydrop_ml/photon/distill_export.py` (JSON weights + reference),
 `python/oxydrop_ml/tests/test_photon_distill.py` (6 tests, passed at 18:57 CT). Scores: `results/photon/scores/distill*__*.csv`.
@@ -36,7 +36,7 @@ over training the same student on labels alone.
 | `distill_d2_null` (draw 2) | 0.480 | 0.502 |
 | mean | **0.492** (pass, <= 0.55) | 0.494 |
 
-Draw 1 of v2 alone sits at 0.560, above 0.55; the 3-draw mean, which ROUND2.md rule 5 asks for, passes. The evalkit null check reads only `distill_null__L0`
+Draw 1 of v2 alone sits at 0.560, above 0.55; the 3-draw mean, which Amendment 7 rule 5 asks for, passes. The evalkit null check reads only `distill_null__L0`
 (0.436, ok). The draws 1 and 2 file names end in `_null`, so evalkit treats them as nulls of the model names `distill_d1` / `distill_d2`.
 No blank-observation control: the student is not temporal (per-window MLP).
 
@@ -83,7 +83,7 @@ Held-out people are degraded by stress.py only (seed 0, whole recording). The st
 1. **v1 -> v2 was post hoc.** v1 (grid lam {0.5, 2} x epochs {15, 30}, wd 1e-4; run 18:47 CT) scored L0 0.696 [0.524, 0.795], diff -0.100 [-0.201, -0.022],
    and picked the top lam in most folds. I then widened the grid (lam 8, weight decay 1e-2) after seeing v1's held-out numbers. v2's held-out numbers are
    therefore not confirmatory. v1 is kept as `distill_v1*` score files (L5 +0.171, X1 +0.150; null mean 0.494).
-2. Designed after round-1 outer results were seen (Amendment 7 of ROUND2.md).
+2. Designed after round-1 outer results were seen (Amendment 7 of Amendment 7).
 3. The features are FlashGap's; their 39-feature extractor is not ported to JS. Only the network is plain-op exportable (`distill_weights.json`), so the
    45-minute browser export of rule 7 covers the network, not the feature front end.
 4. The pack used for remote training stores features as float32. Local cached features are float64. The difference is about 1e-7 relative.
@@ -93,7 +93,7 @@ Held-out people are degraded by stress.py only (seed 0, whole recording). The st
 
 Features: local, read from the existing caches (FlashGap clean/augmented; stress levels in `ml_cache/photon_distill/fg3_stdfd597b0`). The pack
 (`ml_cache/photon_distill/distill_pack.npz`, 13 MB; `--build-pack`) was built locally (430 MB RSS, 6 s). All training (v1, v2, ensemble, export refit) ran on
-Daytona sandbox tag D9 (4 vCPU, 4 GB, 3 GB disk; created with the new `scripts/ml_daytona_put.py uplite`, which skips the 228 MB data pack) from that pack,
+Remote CPU sandbox tag D9 (4 vCPU, 4 GB, 3 GB disk; created with the new `scripts/ml_daytona_put.py uplite`, which skips the 228 MB data pack) from that pack,
 with 4 parallel 1-process jobs: about 25 s per outer fold in v1 and 45-65 s in v2. Sandbox deleted at 19:05 CT. Models: `ml_cache/photon_distill/models/`
 (v2) and `models_v1/`.
 

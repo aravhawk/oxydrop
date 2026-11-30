@@ -83,7 +83,7 @@ def test_export_json_math_matches_student():
 
 
 def test_pack_mode_reads_features_and_windows(tmp_path, monkeypatch):
-    """Remote (Daytona) runs read a compact pack instead of the raw recordings; the pack round-trips the feature matrices and the window table."""
+    """Remote (remote) runs read a compact pack instead of the raw recordings; the pack round-trips the feature matrices and the window table."""
     n = 6
     X = np.arange(n * len(F.COLS), dtype=np.float32).reshape(n, len(F.COLS))
     p = tmp_path / 'pack.npz'

@@ -27,7 +27,7 @@ SHIPPED = 'twin_gate'
 MODEL_MD = [
     ('Logistic chain v1 (shipped baseline)', 0.796, 0.635, 0.856, 'best honest baseline'),
     ('Hybrid, per-person selected (nested)', 0.779, 0.638, 0.831, 'tie with chain v1 (paired -0.017 [-0.103, 0.069])'),
-    ('Deployed pipeline R (chain + CNN residual, the app)', 0.809, 0.644, 0.863, 'OPTIMISTIC: chosen after the outer scores were seen; no paired test'),
+    ('Deployed pipeline R (chain + CNN residual, the inference code)', 0.809, 0.644, 0.863, 'OPTIMISTIC: chosen after the outer scores were seen; no paired test'),
     ('CNN alone (mean of 3 single-seed scores)', 0.739, 0.574, 0.811, 'tie with chain v1'),
 ]
 # the candidates declared in Amendment 6 (primary files) and the post hoc variants added after outer results were seen
@@ -269,7 +269,7 @@ def main(argv=None):
     pj = g('ctl_dc_lr', '0')
     P('## 8. Honesty items\n')
     items = [
-        f'**Post hoc.** `{SHIPPED}` and `twin_gate_soft` were requested at 17:37 CT after the planner had read the outer twin_inverse and chain results; `flashgap_gate` at 17:15 CT after the planner read the FlashGap and OxyTrack outer results. '
+        f'**Post hoc.** `{SHIPPED}` and `twin_gate_soft` were requested at 17:37 CT after reading the outer twin_inverse and chain results; `flashgap_gate` at 17:15 CT after reading the FlashGap and OxyTrack outer results. '
         'The 10 dB threshold was fixed a priori and never tuned, but the decision to build a gate at all came from seeing that the physics path is flat under stress and the chain is not. None of these can be called a pre-registered win.',
         f'**Tie by construction at L0.** The shipped model equals chain_v1 on every clean window, so its L0 number carries no information beyond chain_v1\'s own and its interval is the chain\'s.',
         f'**A 3-number colour model is about as stress-robust as the physics path.** `ctl_dc_lr` (logistic regression on the three baseline-relative ln DC values) scores {f3(g("ctl_dc_lr", "3").tm_bacc)} at L3, {f3(g("ctl_dc_lr", "4").tm_bacc)} at L4, '
@@ -285,7 +285,7 @@ def main(argv=None):
         f'**Forced-decision TM is not the whole story.** At L4 and L5 the shipped model answers (almost) nothing, and the TM win there is for the forced decision at full coverage. Its best TM at the levels it wins (L3 to L5: {max(g(SHIPPED, lv).tm_bacc for lv in LEVELS[3:6]):.3f}) stays far below the clean {sg0.tm_bacc:.3f}.',
         '**Simulation.** The stress levels were built from a diffusion optics model with stated deviations (renderer sign of the image-source term, effective separation scale PATH_SCALE = 0.25 chosen from input-side SNR before any model was scored, quantisation 1/32 DN). The real iPhone behaviour is untested; no new phone was measured. FlashGap trained on the same simulator family.',
         '**Small sample.** Six people, 12 recordings, 462 distinct person resamples; intervals are wide, differences of 0.05 are not resolved, and 5/6 people better gives sign-test p = 0.109 (6/6: 0.016).',
-        '**Code notes.** `optics.py` summed the Farrell dipole terms with the wrong sign in the committed draft; FEAT-002 fixed it (now `logaddexp`). `stress.py` evaluated its own corrected sum, so the stress levels were unaffected.',
+        '**Code notes.** `optics.py` summed the Farrell dipole terms with the wrong sign in the committed draft; this was fixed (now `logaddexp`). `stress.py` evaluated its own corrected sum, so the stress levels were unaffected.',
     ]
     for i, s in enumerate(items, 1):
         P(f'{i}. {s}')
