@@ -128,7 +128,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
     o = sp.add_parser('oof'); o.add_argument('--runs', required=True); o.add_argument('--seeds', nargs='+', type=int, default=[0, 1, 2]); o.add_argument('--res', default='../results/ml')
-    b = sp.add_parser('build'); b.add_argument('--res', default='../results/ml'); b.add_argument('--out', default='../app/data/conformal.json'); b.add_argument('--hybrid', default='../app/data/hybrid_weights.json')
+    b = sp.add_parser('build'); b.add_argument('--res', default='../results/ml'); b.add_argument('--out', default='../models/conformal.json'); b.add_argument('--hybrid', default='../models/hybrid_weights.json')
     a = ap.parse_args(argv)
     if a.cmd == 'oof':
         oof_logits(a.runs.split(','), a.seeds, a.res)

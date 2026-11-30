@@ -421,7 +421,7 @@ def main(argv=None):
         LR.selection_sensitivity(nd).to_csv(os.path.join(a.out, 'nested_selection_sensitivity.csv'), index=False)
     print('wrote', os.path.join(a.out, 'ablation_core.csv'))
     bdir = a.baselines or a.out
-    cs = a.cache_scores or os.path.join(os.environ.get('OXY_CACHE', '/home/aravhawk/.t3/scratch/veritas/ml_cache'), 'baselines', 'scores')
+    cs = a.cache_scores or os.path.join(os.environ.get('OXY_CACHE', os.path.expanduser('~/.cache/oxydrop')), 'baselines', 'scores')
     pv = paired_vs_baselines(a.runs, a.headline, bdir, cs, a.B)
     pv.to_csv(os.path.join(a.out, 'cnn_vs_baselines_paired.csv'), index=False)
     print('wrote paired', len(pv))

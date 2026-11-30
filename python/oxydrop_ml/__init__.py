@@ -15,7 +15,7 @@ CTX = 150                    # warm-up context (5 s) before each window for the 
 BASE_SEC = 60                # label-free baseline span (first minute of a recording)
 
 # Cache root: shared, outside git. Override with OXY_CACHE.
-CACHE = os.environ.get('OXY_CACHE', '/home/aravhawk/.t3/scratch/veritas/ml_cache')
+CACHE = os.environ.get('OXY_CACHE', os.path.expanduser('~/.cache/oxydrop'))
 DATA_DIR = os.path.join(CACHE, 'data')
 
 DATASETS = ('hoffman', 'mths', 'butppg', 'openox')

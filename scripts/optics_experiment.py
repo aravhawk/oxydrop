@@ -1,6 +1,6 @@
 """OPTICS v2 experiment: does a physically motivated per-beat optics path beat the TINY chain on Hoffman (LOPO) ?
-Run: /home/aravhawk/.t3/scratch/veritas/oxy_push/.venv/bin/python -s scripts/optics_experiment.py
-Scratch/cache: /home/aravhawk/.t3/scratch/optics_tmp. Outputs: results/optics_experiment/*.csv (+ JSON weights only if a variant clearly wins).
+Run: python -s scripts/optics_experiment.py
+Scratch/cache: OXY_TMP (default ~/.cache/oxydrop/optics_tmp). Outputs: results/optics_experiment/*.csv (+ JSON weights only if a variant clearly wins).
 Protocol: person-level leave-one-person-out (both hands together); hyperparameters chosen by inner LOPO on the 5 training people;
 per-recording calibration = median of the first 60 s (gated windows); no elapsed-time input; windows 10 s / 2 s step; t >= 60 s evaluated.
 """
@@ -11,15 +11,17 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 warnings.filterwarnings('ignore')
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = '/home/aravhawk/.t3/scratch/veritas'
-SUB = ROOT + '/submission/oxydrop'
-sys.path.insert(0, HERE); sys.path.insert(0, SUB + '/python'); sys.path.insert(0, ROOT + '/pivot')
+SUB = os.path.dirname(HERE)
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(SUB, 'python'))
+if os.environ.get('OXY_PIVOT'):
+    sys.path.insert(0, os.environ['OXY_PIVOT'])
 import optics_feats as O
 import kit
 from oxydrop.hoffman import load
-OUT = SUB + '/results/optics_experiment'; TMP = '/home/aravhawk/.t3/scratch/optics_tmp'
+OUT = os.path.join(SUB, 'results', 'optics_experiment')
+TMP = os.environ.get('OXY_TMP', os.path.expanduser('~/.cache/oxydrop/optics_tmp'))
 os.makedirs(OUT, exist_ok=True); os.makedirs(TMP, exist_ok=True)
-SC = SUB + '/results/scores/'
+SC = os.path.join(SUB, 'results', 'scores') + '/'
 LOG = []
 
 

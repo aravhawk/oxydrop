@@ -1,9 +1,9 @@
 """MTHS SpO2 optics experiment: does the per-window red/green/blue ratio-of-ratios (plus per-person calibration and a small learned correction)
 predict pulse-oximeter SpO2 from phone fingertip video, validated person by person?
 
-Run: /home/aravhawk/.t3/scratch/veritas/oxy_push/.venv/bin/python -s scripts/mths_spo2.py
+Run: python scripts/mths_spo2.py
 Data: MTHS (Samavati et al. 2022, CC BY-NC-ND). 62 people, mean R,G,B per frame at 30 fps + 1 Hz reference HR/SpO2. Not redistributed here.
-Env overrides: OXY_MTHS (the MTHS Data dir), OXY_TMP (feature cache dir, default /home/aravhawk/.t3/scratch/optics_tmp, NOT the RAM-backed /tmp).
+Env overrides: OXY_MTHS (the MTHS Data dir), OXY_TMP (feature cache dir, default ~/.cache/oxydrop/optics_tmp).
 Outputs: results/mths_spo2/{summary.csv,per_person.csv,label_range.csv,README.md}.
 
 Protocol (fixed before looking at any model score)
@@ -28,8 +28,8 @@ warnings.filterwarnings('ignore')
 HERE = os.path.dirname(os.path.abspath(__file__)); SUB = os.path.dirname(HERE)
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(SUB, 'python'))
 import optics_feats as O          # same window features and HR lock as the Hoffman optics experiment
-MTHS = os.environ.get('OXY_MTHS', '/home/aravhawk/.t3/scratch/veritas/oxy_push/data/mths/repo/MTHS/Data')
-TMP = os.environ.get('OXY_TMP', '/home/aravhawk/.t3/scratch/optics_tmp') + '/mths_feats'
+MTHS = os.environ.get('OXY_MTHS', os.path.expanduser('~/.cache/oxydrop/raw/mths'))
+TMP = os.environ.get('OXY_TMP', os.path.expanduser('~/.cache/oxydrop/optics_tmp')) + '/mths_feats'
 OUT = os.path.join(SUB, 'results', 'mths_spo2')
 os.makedirs(TMP, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 T0 = time.time()

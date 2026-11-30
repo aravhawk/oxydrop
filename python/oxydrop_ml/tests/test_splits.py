@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -96,7 +97,7 @@ def test_pretrain_rule_excludes_test_subjects():
     assert ok.tolist() == [True, False, True]
 
 
-HOF = Path('/home/aravhawk/.t3/scratch/veritas/ml_cache/data/hoffman/meta.parquet')
+HOF = Path(os.environ.get('OXY_CACHE', os.path.expanduser('~/.cache/oxydrop'))) / 'data/hoffman/meta.parquet'
 
 
 @pytest.mark.skipif(not HOF.exists(), reason='Hoffman shard not built')

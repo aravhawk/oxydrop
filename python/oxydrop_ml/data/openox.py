@@ -31,10 +31,10 @@ import pandas as pd
 from .. import BASE_SEC, FS, HOP_S, WIN_S
 from .. import features as F
 from .. import windows as W
-from . import VERITAS, cli
+from . import OXY_DATA, cli
 
-RAW = os.environ.get('OXY_OPENOX', f'{VERITAS}/multi/raw/openox')
-ALIGN = os.environ.get('OXY_OPENOX_ALIGN', f'{VERITAS}/pivot/openox/results/align.csv')
+RAW = os.environ.get('OXY_OPENOX', f'{OXY_DATA}/openox')
+ALIGN = os.environ.get('OXY_OPENOX_ALIGN', f'{OXY_DATA}/openox_align.csv')
 MONK = {c: i + 1 for i, c in enumerate('ABCDEFGHIJ')}
 HAND_SITES = ['monk_fingernail', 'monk_dorsal', 'monk_palmar']
 LAG_GRID = np.arange(-10, 61, 1.0)

@@ -35,7 +35,7 @@ LO, HI = 40.0, 200.0
 TARGET_MAE, TARGET_DOUBLING = 3.0, 0.01
 VARIANTS = ['cnn', 'spec', 'acf', 'p2_final_rule', 'vote', 'vote+harmonic', 'vote+harmonic+octave', 'vote+harmonic+octave+median5']
 STEPS = {'vote': (False, False, False), 'vote+harmonic': (True, False, False), 'vote+harmonic+octave': (True, True, False), 'vote+harmonic+octave+median5': (True, True, True)}
-CACHE = os.environ.get('OXY_CACHE', '/home/aravhawk/.t3/scratch/veritas/ml_cache')
+CACHE = os.environ.get('OXY_CACHE', os.path.expanduser('~/.cache/oxydrop'))
 
 
 def tol(v):

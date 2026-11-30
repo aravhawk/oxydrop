@@ -12,4 +12,4 @@ Applies to `hybrid_R_s0.json`, `hybrid_R_s1.json`, `hybrid_R_s2.json` and `oxyne
 
 Credit MTHS and OpenOximetry whenever you use or redistribute these files. The weights contain no raw signal and no per-person record. Do not redistribute the MTHS or OpenOximetry data.
 
-The project owner approved shipping these weights on 2026-11-15; this is not a legal opinion and the data owners have not been asked to confirm it. Full details: `DATA_LICENSES.md` at the repository root. `weights.json` (the logistic fallback chain) is fit on Hoffman data (MIT) only.
+Full details: `DATA_LICENSES.md` at the repository root. `weights.json` (logistic chain) and `distill.json` (PhotonDistill2) are fit on Hoffman data (MIT) only.

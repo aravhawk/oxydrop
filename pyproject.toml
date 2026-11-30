@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oxydrop"
+version = "1.0.0"
+description = "Phone-camera hypoxemia screening under a distant flash: LOSO evaluation harness, diffusion-theory optical stress test, and distilled screening models."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Aarush Divakarla" },
+    { name = "Arav Jain" },
+    { name = "Heram Nagabhairu" },
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+ml = [
+    "torch>=2.1",
+    "xgboost>=2.0",
+    "lightgbm>=4.0",
+    "pyarrow>=14.0",
+]
+onnx = [
+    "onnx>=1.15",
+    "onnxruntime>=1.16",
+]
+dev = [
+    "pytest>=7.4",
+]
+
+[tool.setuptools.packages.find]
+where = ["python"]
+include = ["oxydrop*", "oxydrop_ml*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["python"]
+testpaths = ["python/oxydrop_ml/tests"]

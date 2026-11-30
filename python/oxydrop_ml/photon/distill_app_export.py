@@ -29,7 +29,7 @@ from . import flashgap as F
 
 REPO = F.REPO
 SRC = REPO / 'results' / 'photon' / 'distill_weights.json'
-OUT_APP = REPO / 'app' / 'data' / 'distill.json'
+OUT_APP = REPO / 'models' / 'distill.json'
 OUT_REF = REPO / 'tests' / 'fixtures' / 'ref_distill.json'
 FIX = REPO / 'tests' / 'fixtures'
 RECS = [('ppg-csv/Left/100001.csv', '100001L'), ('ppg-csv/Right/100004.csv', '100004R'), ('photon_L4_100001L.csv', '100001L_L4')]

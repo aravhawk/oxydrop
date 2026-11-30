@@ -288,7 +288,7 @@ def reference_combiner(doc, rows):
 
 def test_documented_combiner_reproduces_the_exported_fixture():
     root = Path(__file__).resolve().parents[3]
-    wp, fp = root / 'app/data/hybrid_weights.json', root / 'tests/fixtures/hybrid_ref.json'
+    wp, fp = root / 'models/hybrid_weights.json', root / 'tests/fixtures/hybrid_ref.json'
     if not (wp.exists() and fp.exists()):
         pytest.skip('hybrid export not generated')
     import json
@@ -297,7 +297,7 @@ def test_documented_combiner_reproduces_the_exported_fixture():
     assert np.allclose(out, fx['expected_logit'], atol=1e-6)
     assert doc['format'] == 'oxydrop-hybrid-v1' and doc['not_a_medical_device'] is True
     for m in doc['members']:
-        assert m['weights'] is not None and (root / 'app/data' / m['weights']).exists()
+        assert m['weights'] is not None and (root / 'models' / m['weights']).exists()
 
 
 def test_documented_combiner_matches_the_pipeline_with_calibration_and_aggregation():

@@ -688,12 +688,12 @@ def arch_distill2():
         r = _row(t, 'distill2', lv)
         if r is not None:
             res.append(f'{"L" + lv if lv != "X1" else "X1"} {r["diff_vs_chain_v1"]:+.3f} [{r["diff_lo"]:+.3f}, {r["diff_hi"]:+.3f}]')
-    d = Diagram('PhotonDistill v2 (shipped): one small trained network per seed, taught by two simple teachers',
+    d = Diagram('PhotonDistill2: distilled student ensemble trained from two fold-internal teachers',
                 f'Inference runs only the students: {len(st)} seeds, widths {widths}, {" / ".join(f"{n:,}" for n in npar)} parameters, ensemble mean, answer if abstain >= tau {w["tau"]:.3f}. '
                 'Teachers are training-only.',
                 figsize=(13.5, 7.4))
     yI, hI = 0.60, 0.25
-    d.tag(0.0, yI + hI + 0.02, 'Inference (in the browser, per 10 s window, 2 s hop; same front end as PhotonDistill)', GREY, fs=10)
+    d.tag(0.0, yI + hI + 0.02, 'Inference (per 10 s window, 2 s hop; same front end as PhotonDistill)', GREY, fs=10)
     d.box('rgb', 0.00, yI, 0.14, hI, 'Phone camera\nper-frame ROI mean\nR, G, B\n(30 Hz, flash on)', CREAM, ORANGE, fs=8.6)
     d.box('feat', 0.17, yI, 0.19, hI, f'{n_in} causal window features\nrelative to the person\'s own\nlabel-free first minute:\n19 chain deltas (HR, RoR,\npulse shape), 15 signal-\nquality, 5 respiratory', CREAM, ORANGE, fs=8.0)
     d.box('prep', 0.39, yI, 0.10, hI, 'impute,\nclip,\nstandardise\n(training\nstatistics)', '#F2F2F2', GREY, fs=8.0)

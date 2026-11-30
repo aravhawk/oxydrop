@@ -1,16 +1,15 @@
 # OxyDrop ML data pipeline
 
-Builds windowed, causal, label-aligned shards for every dataset into the cache directory (`OXY_CACHE`, default `/home/aravhawk/.t3/scratch/veritas/ml_cache/data/<dataset>/`).
-Nothing row-level is ever written inside the repository. Everything below runs from the repo root with the ML venv:
+Builds windowed, causal, label-aligned shards for every dataset into the cache directory (`OXY_CACHE`, default `~/.cache/oxydrop/data/<dataset>/`).
+Nothing row-level is ever written inside the repository. Everything below runs from the repo root:
 
 ```bash
-source scripts/ml_env.sh                       # TMPDIR on disk, venv on PATH
 cd python                                      # oxydrop_ml is imported from python/
 python -m oxydrop_ml.data.hoffman  --build --check     # 3 s
 python -m oxydrop_ml.data.mths     --build --check     # 3 s
 python -m oxydrop_ml.data.butppg   --build --check     # 25 s
 python -m oxydrop_ml.data.openox   --build --check     # 2 min, peak RAM < 1 GB
-python -m oxydrop_ml.data.pretrain --build --check     # 25 s, writes ml_cache/DATA_MANIFEST.md
+python -m oxydrop_ml.data.pretrain --build --check     # 25 s, writes DATA_MANIFEST.md
 python -m oxydrop_ml.data.pretrain --manifest          # rewrite only DATA_MANIFEST.md
 cd .. && python -m pytest python/oxydrop_ml/tests -q
 ```
