@@ -4,11 +4,11 @@
     python -m oxydrop_ml.export_conformal build --res ../results/ml --out ../models/conformal.json                # thresholds from that CSV (no run tables needed)
 
 Which pipeline. The one `export_hybrid.py` deploys (`models/hybrid_weights.json`: source, per-user calibration, k, meta-learner), chosen by the declared inner-fold rule on the six
-out-of-fold tables. Its decision logit z is what the inference code computes (z > 0 = possible low oxygen).
+out-of-fold tables. Its decision logit z is what the pipeline computes (z > 0 = possible low oxygen).
 Which scores. Out-of-fold logits of all six Hoffman people: every person's CNN logits come from the fits that exclude that person, and the meta-learner scoring a person is fit on the other
 five (leave-one-person-out), so no calibration window was scored by a model that saw its own label. Thresholds are the Mondrian (class-conditional) split-conformal quantiles of these pooled
 windows, in the logit domain (`conformal.thresholds`), for a few miscoverage levels alpha. Nested evaluation of the same procedure (thresholds fit without the evaluated person): `CONFORMAL.md`.
-The inference code rule, per window with logit z at the chosen alpha: contains0 = z <= t0, contains1 = z >= t1;
+The pipeline rule, per window with logit z at the chosen alpha: contains0 = z <= t0, contains1 = z >= t1;
   normal if contains0 and not contains1, possible low oxygen if contains1 and not contains0, otherwise unsure (re-measure).
 Not tuned to any phone: six people recorded with the Hoffman devices; other phones are untested and the report says so.
 """

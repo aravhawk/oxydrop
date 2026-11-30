@@ -43,7 +43,7 @@ clock-aligned recordings (93 people). Skin tone (Monk, Fitzpatrick, ITA) for all
 
 Frame timestamps: no phone dataset here ships per-frame times. The `dt` channel is therefore all zeros in the cached data; train with
 `windows.simulate_irregular` (jittered frames, drops, stalls, resampled to the grid exactly like real data) so the model sees the channel, and use `windows.resample_uniform`
-for real timestamps from the inference code.
+for real timestamps from the pipeline.
 
 ## Shard layout (see `python/oxydrop_ml/windows.py`)
 

@@ -264,7 +264,7 @@ def check_model_metadata():
 ALLOW_DECIMALS = {
     '5.00',          # Hoffman 2022 SpO2 MAE (literature)
     '0.5', '0.50', '0.7',    # design constants: fixed decision threshold, chance baseline, band-pass lower edge
-    '0.2', '1.1', '1.0', '2.0', '1.5', '0.9', '0.8', '1.4', '3.10',  # version strings, feature timing constants, band names
+    '0.2', '1.1', '1.0', '2.0', '1.5', '0.9', '0.8', '1.4', '3.12',  # version strings, feature timing constants, band names
     '4.0',           # CC BY 4.0 / CC BY-NC-ND 4.0 licence versions
     '0.10',          # declared conformal miscoverage level alpha (Amendment 5, before any result)
     '11.6',          # million multiply-adds per window (python/oxydrop_ml/MODEL_SPEC.md, measured by model.py)

@@ -52,8 +52,7 @@ training class balance excludes the held-out person, which pushes predictions th
 
 ## Model as run
 
-Input: the 39 FlashGap / distill window features (`flashgap.COLS`). These are the features `app/js/distill_features.js` computes, with 1e-12 parity per
-distill's export. They are winsorised and standardised with training-row statistics (`photonnet.Prep`).
+Input: the 39 FlashGap / distill window features (`flashgap.COLS`). They are winsorised and standardised with training-row statistics (`photonnet.Prep`).
 - Encoder 39 -> 96 -> 96 (tanh). Physical latents z = 2 P_SD tanh(W_z h) (d_sat, d_ln_fb, d_ln_alpha, d_ln_rho). Physiological embedding e = tanh(W_e h) [16],
   learned jointly.
 - Multi-task heads: SpO2 mu = 100 sat_b + beta 100 d_sat + w_r.e + b_r and sigma = softplus + 0.5 (Gaussian NLL). Hypoxia logit = w_y.[h, e] + b_y +
@@ -99,7 +98,7 @@ modal nested recipe: s0 and s1 use W_REC 3, W_PHYS 0, 200 steps; s2 uses W_REC 3
 - `results/photon/photonnet_xl_ref.json`: 2 windows (t = 60 s and 200 s of tests/fixtures/ppg-csv/Left/100001.csv, features from
   `results/photon/photonnet_ref_features.json`). Expected values: mu 97.21 / 94.39, score 0.0126 / 0.2310, conf 0.838 / 0.889.
 - Parity: torch vs numpy is asserted in the export. Running the exported graphs through `app/js/nn_runtime.js` (`loadNN`) in Node reproduces the Python
-  reference to 1.4e-16 (ad-hoc check, not committed as a test). Not done: wiring into app/ (not this task's files).
+  reference to 1.4e-16 (ad-hoc check, not committed as a test).
 - The LOSO numbers above are the ones to quote, not numbers from this all-people refit.
 
 ## Compute disclosure (ROUND3 rule 2)

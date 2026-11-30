@@ -109,7 +109,7 @@ input clip bounds and scaler, Linear weights, sat_b, psd, c*) and `results/photo
 answer of 2 windows, t = 60 s and 200 s, of tests/fixtures/ppg-csv/Left/100001.csv; mu 97.79 / 96.75, score 0.020 / 0.114). The torch and plain-numpy
 forwards agree (asserted in the export; checked again in the test). Inference is Linear + tanh + softplus + erf only; the PhotonTwin layer is a
 training-time head. Not done: the JS port. The network is about 40 lines of JS, but the 39-feature extractor (flashgap.rec_features: 15 quality and 5
-respiratory features beyond the chain deltas) has no JS implementation, and app/js/cnn.js does not apply (not OxyNet-shaped). The reference features
+respiratory features beyond the chain deltas) has no JS implementation. The reference features
 of the 2 windows were computed by `flashgap.rec_features` locally (results/photon/photonnet_ref_features.json).
 
 ## Bottom line

@@ -58,7 +58,7 @@ Published values of MODEL.md section 8.1 (1000 person resamples):
 |---|---|---|
 | Logistic chain v1 (shipped baseline) | 0.796 [0.635, 0.856] | best honest baseline |
 | Hybrid, per-person selected (nested) | 0.779 [0.638, 0.831] | tie with chain v1 (paired -0.017 [-0.103, 0.069]) |
-| Deployed pipeline R (chain + CNN residual, the inference code) | 0.809 [0.644, 0.863] | OPTIMISTIC: chosen after the outer scores were seen; no paired test |
+| Deployed pipeline R (chain + CNN residual) | 0.809 [0.644, 0.863] | OPTIMISTIC: chosen after the outer scores were seen; no paired test |
 | CNN alone (mean of 3 single-seed scores) | 0.739 [0.574, 0.811] | tie with chain v1 |
 
 The same models as scored by this harness (2000 resamples, same resamples for every model; paired difference to chain_v1 at the same level):
@@ -230,7 +230,6 @@ Hoffman has exactly one dark-skinned participant (person 100002, n = 1) and no s
 ## 10. Reproduce
 
 ```
-source scripts/ml_env.sh
 cd python && python -m oxydrop_ml.photon.evalkit && python -m oxydrop_ml.photon.winner
 cd .. && python scripts/make_photon_figs.py --winner twin_gate --mark-winner
 ```

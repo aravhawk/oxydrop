@@ -384,12 +384,11 @@ if k > 1:       f[i]  = mean(f[max(0, i - k + 1) .. i])            # causal, bas
 logit[i]  = intercept + sum_j coef[j] * (f[i][j] - mean[j]) / scale[j]       # > 0: possible low oxygen
 ```
 
-`tests/fixtures/hybrid_ref.json` holds one recording of feature rows with the expected logit for the combiner (the chain and the CNN have their own parity tests). Since the chain is only defined after the first minute, the inference code evaluates the chain on the stored calibration windows once the baseline exists (retroactively) before it applies calibration and aggregation.
+`tests/fixtures/hybrid_ref.json` holds one recording of feature rows with the expected logit for the combiner (the chain and the CNN have their own parity tests). Since the chain is only defined after the first minute, the pipeline evaluates the chain on the stored calibration windows once the baseline exists (retroactively) before it applies calibration and aggregation.
 
 ## Reproduce
 
 ```
-source scripts/ml_env.sh
 bash scripts/reproduce_ml.sh hybrid-test      # unit tests of the hybrid
 bash scripts/reproduce_ml.sh hybrid-fit       # 3 families x 3 seeds x 36 fits (about 1 minute per fit on one vCPU)
 bash scripts/reproduce_ml.sh hybrid-report    # hybrid_*.csv, scores/hybrid_final_*.csv, HYBRID.md

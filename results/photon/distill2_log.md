@@ -4,7 +4,7 @@ Code: `python/oxydrop_ml/photon/distill2.py` (imports `distill_student.py`, whic
 Evaluation: `python -m oxydrop_ml.photon.evalkit --only chain_v1,distill,distill2,distill2_s0,distill2_s1,distill2_s2,distill2_null,distill2_d1_null,distill2_d2_null --out results/photon/distill2_eval`
 (own output dir; the shared `results/photon/TABLE.*` was not rewritten). Paired differences vs `distill`: `python -m oxydrop_ml.photon.distill2 --compare` ->
 `results/photon/distill2_compare.csv` (evalkit's `Boot`, same 2000 resampled people for every model, so the differences are paired).
-Per-fold choices and full inner grids: `results/photon/distill2_fold_info.json`; remote run log: `results/photon/distill2_run.log`.
+Per-fold choices and full inner grids: `results/photon/distill2_fold_info.json`.
 Timeline: seeds launched 19:54 CT, L0 ensemble at 20:08 CT, nulls (3 draws) and all stress levels at 20:16 CT.
 
 ## Verdict

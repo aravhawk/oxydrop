@@ -165,7 +165,7 @@ def np_forward(g, x, domain, side, emb_base):
 def test_export_round_trip_numpy(kw):
     cfg = M.student_cfg(**kw)
     net = make(cfg)
-    g = json.loads(json.dumps(E.export_graph(net)))      # through JSON like the inference code does
+    g = json.loads(json.dumps(E.export_graph(net)))      # through JSON like the pipeline does
     x, dom, side, eb = batch(cfg, 3)
     with torch.no_grad():
         ref = net(x, dom, side, eb)

@@ -7,7 +7,7 @@ is exported through distill_app_export.py's graph) with stronger teachers and a 
 
 DEPLOYED MODEL: identical in form to distill_student.Student: flashgap.Prep (median impute, clip, standardise with training statistics) on the 39 causal
 features (flashgap.COLS), then Linear(H) -> ReLU -> Linear(H) -> ReLU -> Linear(3) (hyp logit, (SpO2 - 90) / 5, abstain logit); answer = sigmoid(abstain) >= tau.
-Depth is fixed at 2 hidden layers because the inference code export format (distill_app_export.graph) is a 2-hidden-layer graph; width H is nested.
+Depth is fixed at 2 hidden layers because the pipeline export format (distill_app_export.graph) is a 2-hidden-layer graph; width H is nested.
 No teacher, gate, or chain_v1 at inference.
 
 TEACHERS (refit inside every outer fold and every inner fold, on that fold's training people only):

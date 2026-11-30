@@ -1,6 +1,6 @@
 # multida (R3-MULTI): one network, Hoffman + MTHS + BUT PPG, domain adaptation
 
-**Licence notice.** multida was trained on MTHS (CC BY-NC-ND 4.0, non-commercial research only). Its weights (results/photon/multida_weights.json, results/photon/multida_app.json, ml_cache/photon_multida/) must carry the non-commercial notice (stored in both JSON files as `licence_notice`), are not shipped in the inference code, and are not committed. No raw MTHS or BUT PPG data is in the repo.
+**Licence notice.** multida was trained on MTHS (CC BY-NC-ND 4.0, non-commercial research only). Its weights (results/photon/multida_weights.json, results/photon/multida_app.json, ml_cache/photon_multida/) must carry the non-commercial notice (stored in both JSON files as `licence_notice`), are not shipped in the pipeline, and are not committed. No raw MTHS or BUT PPG data is in the repo.
 
 **Status.** Candidate only. ROUND3 lock (20:22 CT) picked distill2; multida L0 0.744 is reported as a candidate (it would not meet the replacement rule in any case). L0 + nulls landed 20:17 CT, stress 20:17 CT (2 min after the 20:15 L0 cutoff; disclosed). Training stopped; nothing running.
 
@@ -9,7 +9,7 @@ Run on Remote CPU sandbox R3M (2 CPU, 2 GiB, 1 GiB disk; numpy only), 20:03-20:1
 `python -m oxydrop_ml.photon.evalkit` (results/photon/TABLE.csv); paired differences vs `distill` with the same person bootstrap (winner2.Evaluator, B = 2000).
 
 ## Design (fixed before any multida score; designed after round-1/2 outer results, Amendment 8)
-- Front end: distill's 39 causal features (flashgap.rec_features), so the browser path is app/js/distill_features.js + nn_runtime.js.
+- Front end: distill's 39 causal features (flashgap.rec_features).
 - Data: Hoffman training people of the outer fold (clean + flashgap augmentation, seed = model seed); MTHS 1,141 windows (62 recordings, baseline = first
   30 s, windows t >= 30 s; SpO2 87.4-100, 19 windows < 90); BUT PPG 2,460 windows (38 subjects, motion-free clips concatenated per subject, baseline =
   first 6 clips, one window per clip, HR label). Aux rows enter every inner and outer fit; they contain no Hoffman person. OpenOximetry not used.
@@ -57,7 +57,7 @@ grid fixes weight decay at 1e-4 where distill searched {1e-4, 1e-2}.
 s0: lam 8, w_aux 1.0, 15 epochs, tau 0.922; s1: lam 8, w_aux 0.3, 30 epochs, tau 0.911; s2: lam 8, w_aux 1.0, 30 epochs, tau 0.945. Refit on all 6 Hoffman
 people + aux (on a remote machine). Exports: results/photon/multida_weights.json (distill_export format, works with `distill_app_export.py --src`) and
 results/photon/multida_app.json (nn-runtime-v1 graphs, model "multida"). Reference on the 2 fixture windows (100001L t = 60, 300 s): p = 0.0797, 0.1906;
-SpO2 96.8, 92.8; conf 0.9992, 0.9631; both answered. The export-schema round trip matches within 9.4e-09. app/ not modified.
+SpO2 96.8, 92.8; conf 0.9992, 0.9631; both answered. The export-schema round trip matches within 9.4e-09.
 
 ## Files
 Scores: results/photon/scores/multida__L0..L5,X1, multida_s{0,1,2}__*, multida_hofonly__*, multida_null__L0, multida_null_d1__L0, multida_null_d2__L0.

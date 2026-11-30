@@ -7,7 +7,7 @@ Env overrides: OXY_MTHS (the MTHS Data dir), OXY_TMP (feature cache dir, default
 Outputs: results/mths_spo2/{summary.csv,label_range.csv,README.md}.
 
 Protocol (fixed before looking at any model score)
-  * windows: 10 s, 2 s hop, same causal band-pass and the same robust-HR lock (hr.py) as the inference code (optics_feats.rec_optics).
+  * windows: 10 s, 2 s hop, same causal band-pass and the same robust-HR lock (hr.py) as the pipeline (optics_feats.rec_optics).
   * quality gate: pulse locked (hr.py valid), saturation <= 10 % of frames in the window (any channel), per-beat amplitude CV <= 0.60, >= 4 beats, HR 30-200.
   * per-person calibration (label free): median of the person's own gated windows that end within the first 30 s. Persons with < 3 such windows
     are not calibrated and are excluded from EVERY model and baseline (all rows share one evaluation set). Evaluation windows start at t >= 30 s.

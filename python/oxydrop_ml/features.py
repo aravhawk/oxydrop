@@ -7,7 +7,7 @@ INPUT BUFFER
   rgb30  [L, 3]   per-frame mean R,G,B resampled to the uniform 30 Hz grid, linear 0..255 scale (any positive scale works).
   dt     [L]      frame-time delta in seconds seen by the resampler at each grid sample (1/30 when frames arrive on time).
   L = CTX + WIN = 450: the last WIN = 300 samples (10 s) are the window, the first CTX = 150 samples (5 s) only warm up the
-  filters, so a stateless call reproduces what a streaming implementation holds. The inference code keeps the last 15 s and calls this
+  filters, so a stateless call reproduces what a streaming implementation holds. The pipeline keeps the last 15 s and calls this
   every 2 s. Windows that start inside the first 5 s of a recording are left-padded by odd reflection (windows.gather_windows).
 
 STEP 1  lrgb = ln(max(rgb, 1e-3) + 1)                                       (same transform as oxydrop.features.rec_feats)

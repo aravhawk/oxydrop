@@ -1,4 +1,4 @@
-"""Single source of numbers for README.md, MODEL.md and WHITEPAPER.md.
+"""Single source of numbers for README.md and MODEL.md.
 
 Every number that appears in those documents is resolved here from the CSV / JSON files under results/ml/ (produced by the
 committed scripts in python/oxydrop_ml/). The Markdown templates (docs/templates/*.md.in) contain tokens such as

@@ -28,4 +28,4 @@ SimCLR contrastive learning (Chen et al., ICML 2020); gradient-reversal domain a
 
 ## Reproduce
 
-`bash scripts/reproduce_ml.sh core-test | core-ssl | core-stageb | core-nested | core-loso | core-hybrid | core-report`. Compute: remote 4 vCPU sandbox (SSL 5.5 min per run, stage B 3.5 to 4.5 min, one fold 63 s with 4 parallel workers) plus the Surface host; `python scripts/ml_daytona.py` drives the sandbox. Checkpoints (outside git) with SHA-256 in `ssl_manifest.json`: `ssl_full.pt`, `ssl_noox.pt`, `stageB_full.pt`, `stageB_nossl.pt`, `student_v1.pt` (phone input scale folded in, so it consumes raw features; `export_js.py --ckpt` exports it).
+`bash scripts/reproduce_ml.sh core-test | core-ssl | core-stageb | core-nested | core-loso | core-hybrid | core-report`. Compute: remote 4 vCPU sandbox (SSL 5.5 min per run, stage B 3.5 to 4.5 min, one fold 63 s with 4 parallel workers) plus the Surface host. Checkpoints (outside git) with SHA-256 in `ssl_manifest.json`: `ssl_full.pt`, `ssl_noox.pt`, `stageB_full.pt`, `stageB_nossl.pt`, `student_v1.pt` (phone input scale folded in, so it consumes raw features; `export_js.py --ckpt` exports it).

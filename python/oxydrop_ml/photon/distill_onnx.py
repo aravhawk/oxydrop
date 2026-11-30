@@ -4,7 +4,7 @@
 
 Each student file `distill_student<k>.onnx` (opset 17, float32) takes the RAW 39 features [n, 39] (NaN / inf allowed) and contains the whole student:
 impute non-finite with the training median, clip to [lo, hi], standardise, Linear-ReLU-Linear-ReLU-Linear. Output `o` [n, 3] = (hyp logit, SpO2 head, abstain logit).
-Ensemble outside the graph, as in the inference code: p = mean sigmoid(o0), SpO2 = mean(90 + 5 o1), conf = mean sigmoid(o2), answer = conf >= tau (tau in distill_manifest.json).
+Ensemble outside the graph, as in the pipeline: p = mean sigmoid(o0), SpO2 = mean(90 + 5 o1), conf = mean sigmoid(o2), answer = conf >= tau (tau in distill_manifest.json).
 
 Parity check (written to results/photon/onnx/parity.json): the windows of tests/fixtures/ref_distill.json (3 fixture recordings, 1,190 windows) are run through
 (a) the torch module in float64 (the python reference, same weights), (b) the torch module in float32 (what the ONNX graph computes), (c) onnxruntime on the .onnx files.
@@ -103,7 +103,7 @@ def main(argv=None):
             o32.append(m32(torch.tensor(X, dtype=torch.float32)).numpy().astype(np.float64))
         sess = ort.InferenceSession(str(path), providers=['CPUExecutionProvider'])
         oort.append(sess.run(['o'], {'x': X.astype(np.float32)})[0].astype(np.float64))
-        # batch-size independence (the inference code feeds one window at a time)
+        # batch-size independence (the pipeline feeds one window at a time)
         one = np.concatenate([sess.run(['o'], {'x': X[i:i + 1].astype(np.float32)})[0] for i in range(0, len(X), 97)])
         assert np.max(np.abs(one - oort[-1][::97])) < 1e-6, 'batch-1 and batch-n outputs differ'
     # non-finite / out-of-range inputs (the fixtures have none): NaN, +-inf and a huge value in a copy of the first 200 windows
@@ -122,7 +122,7 @@ def main(argv=None):
     P64, S64, C64, A64 = ens(o64, tau)
     P32, S32, C32, A32 = ens(o32, tau)
     PO, SO, CO, AO = ens(oort, tau)
-    # the inference code's python reference (distill_app_export.forward over the exported JSON) as a second, independent float64 anchor
+    # the pipeline's python reference (distill_app_export.forward over the exported JSON) as a second, independent float64 anchor
     pref = np.concatenate([np.asarray(R['p']) for R in ref['recordings'].values()])
     aref = np.concatenate([np.asarray(R['answer']) for R in ref['recordings'].values()])
     e = lambda x, y: float(np.max(np.abs(x - y)))

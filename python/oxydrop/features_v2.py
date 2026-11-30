@@ -3,7 +3,7 @@
   * beat detection uses a minimum beat spacing derived from that HR (no double counting);
   * the best of the three colour channels is used if the default channel does not give a locked pulse;
   * every window gets a validity flag (pulse locked, spectral/autocorrelation agree, beat-HR agrees, channel not clipped).
-Invalid windows contribute NO features (they are NaN) and the inference code abstains on them.
+Invalid windows contribute NO features (they are NaN) and the pipeline abstains on them.
 """
 import numpy as np
 from scipy.signal import find_peaks

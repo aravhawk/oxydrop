@@ -1,4 +1,4 @@
-"""Figures for MODEL.md / WHITEPAPER.md / README.md, drawn only from results/ml/*.csv|json (and the model code for the parameter count).
+"""Figures for MODEL.md / README.md, drawn only from results/ml/*.csv|json (and the model code for the parameter count).
 
     python scripts/make_ml_figs.py            # all figures -> docs/figures/ml_*.png
     python scripts/make_ml_figs.py ablation   # a subset by name
@@ -109,7 +109,7 @@ def fig_flow():
         box(ax, x, 0.38, w, 0.40, t, fc=fc, ec=ec, fs=7.4)
         if i:
             arrow(ax, x - gap, 0.58, x, 0.58)
-    ax.text(0.0, 0.28, 'Also shown: heart rate and a quality score. The inference code never shows an SpO2 number: the absolute-SpO2 head is experimental,\nand its only supported test (OpenOximetry, a contact oximeter) is a different sensor.', fontsize=8.2, va='top')
+    ax.text(0.0, 0.28, 'Also shown: heart rate and a quality score. The pipeline never shows an SpO2 number: the absolute-SpO2 head is experimental,\nand its only supported test (OpenOximetry, a contact oximeter) is a different sensor.', fontsize=8.2, va='top')
     ax.text(0.0, 0.08, 'Unsure is the answer to bad placement, motion, no stable pulse, a poor calibration minute, a stall, or a score near the boundary.\n' + NOTE, fontsize=8.2, va='top')
     save(fig, 'ml_flow.png')
 

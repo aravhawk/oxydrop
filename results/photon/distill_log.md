@@ -93,7 +93,7 @@ Held-out people are degraded by stress.py only (seed 0, whole recording). The st
 
 Features: local, read from the existing caches (FlashGap clean/augmented; stress levels in `ml_cache/photon_distill/fg3_stdfd597b0`). The pack
 (`ml_cache/photon_distill/distill_pack.npz`, 13 MB; `--build-pack`) was built locally (430 MB RSS, 6 s). All training (v1, v2, ensemble, export refit) ran on
-Remote CPU sandbox tag D9 (4 vCPU, 4 GB, 3 GB disk; created with the new `scripts/ml_daytona_put.py uplite`, which skips the 228 MB data pack) from that pack,
+Remote CPU sandbox tag D9 (4 vCPU, 4 GB, 3 GB disk) from that pack,
 with 4 parallel 1-process jobs: about 25 s per outer fold in v1 and 45-65 s in v2. Sandbox deleted at 19:05 CT. Models: `ml_cache/photon_distill/models/`
 (v2) and `models_v1/`.
 

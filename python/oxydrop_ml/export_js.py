@@ -1,7 +1,7 @@
 """Export OxyNet to plain JSON and ONNX.
 
   * --weights (default: a temp file, oxynet_single_network_check.json) : architecture as an op list + BatchNorm-folded float32 tensors (base64), the oxynet-v1 format.
-    The inference code's shipped member files are models/hybrid_R_s*.json (export_hybrid.py); the old models/cnn_weights.json placeholder no longer exists.
+    the pipeline's shipped member files are models/hybrid_R_s*.json (export_hybrid.py); the old models/cnn_weights.json placeholder no longer exists.
   * models/oxynet.onnx      : the same eval-mode graph as ONNX (verified against torch with onnxruntime, 1e-5).
   * tests/fixtures/cnn_ref.json : random and real-looking inputs with torch outputs for every head.
 
@@ -229,7 +229,7 @@ def gather_buffer(lrgb, dt, te, L=450):
 
 
 def recorded_windows(rgb, dt=None, mask=None):
-    """Causal per-window tensors of one recording exactly as the inference code builds them: windows end at te = 300, 360, ...; windows ending within
+    """Causal per-window tensors of one recording exactly as the pipeline builds them: windows end at te = 300, 360, ...; windows ending within
     the first 60 s only collect baseline statistics (built with no baseline), later ones use the baseline from those windows."""
     rgb = np.asarray(rgb, dtype=np.float64)
     mask = None if mask is None else np.asarray(mask, bool)[None]

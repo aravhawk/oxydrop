@@ -2,7 +2,7 @@
 tests/fixtures/ref_distill.json (39 features and model outputs of every window of the fixture recordings, computed by the Python reference).
 
     cd python && python -m oxydrop_ml.photon.distill_app_export [--src results/photon/<model>_weights.json] [--engine-id ID]
-    (--src: weights file in the distill_export.py format, same 39-feature front end; default results/photon/distill_weights.json. scripts/swap_engine_model.sh wraps this.)
+    (--src: weights file in the distill_export.py format, same 39-feature front end; default results/photon/distill_weights.json.)
 
 Source of the weights: results/photon/distill_weights.json, written by distill_export.py: the 3 students refit on all 6 Hoffman people with the modal
 nested recipe (teachers refit on all 6 as well). The numbers quoted for this model are the leave-one-person-out ones (results/photon/distill_log.md),

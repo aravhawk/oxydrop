@@ -44,7 +44,7 @@ All results are leave-one-person-out on the six hypoxic participants of the UW H
 
 ## Quick Start
 
-Install the Python package (Python 3.10+):
+Install the Python package (Python 3.12+):
 
 ```bash
 pip install -e ".[dev]"          # core evaluation, figures, and tests

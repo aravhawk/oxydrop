@@ -27,7 +27,7 @@ SHIPPED = 'twin_gate'
 MODEL_MD = [
     ('Logistic chain v1 (shipped baseline)', 0.796, 0.635, 0.856, 'best honest baseline'),
     ('Hybrid, per-person selected (nested)', 0.779, 0.638, 0.831, 'tie with chain v1 (paired -0.017 [-0.103, 0.069])'),
-    ('Deployed pipeline R (chain + CNN residual, the inference code)', 0.809, 0.644, 0.863, 'OPTIMISTIC: chosen after the outer scores were seen; no paired test'),
+    ('Deployed pipeline R (chain + CNN residual)', 0.809, 0.644, 0.863, 'OPTIMISTIC: chosen after the outer scores were seen; no paired test'),
     ('CNN alone (mean of 3 single-seed scores)', 0.739, 0.574, 0.811, 'tie with chain v1'),
 ]
 # the candidates declared in Amendment 6 (primary files) and the post hoc variants added after outer results were seen
@@ -294,7 +294,7 @@ def main(argv=None):
     P('Hoffman has exactly one dark-skinned participant (person 100002, n = 1) and no skin-tone group has >= 5 people. **No skin-tone claim is made.** The optional OpenOximetry skin-group step was not run (cut for time), so there is no group-wise number. '
       f'Per-person TM of person 100002 at L0: chain_v1 {f3(ref.tm_100002)}, {SHIPPED} {f3(sg0.tm_100002)} (identical), twin_inverse {f3(g("twin_inverse", "0").tm_100002)}, oxytrack {f3(g("oxytrack", "0").tm_100002)}; this is one person and is not a subgroup estimate.\n')
     P('## 10. Reproduce\n')
-    P('```\nsource scripts/ml_env.sh\ncd python && python -m oxydrop_ml.photon.evalkit && python -m oxydrop_ml.photon.winner\ncd .. && python scripts/make_photon_figs.py --winner twin_gate --mark-winner\n```\n')
+    P('```\ncd python && python -m oxydrop_ml.photon.evalkit && python -m oxydrop_ml.photon.winner\ncd .. && python scripts/make_photon_figs.py --winner twin_gate --mark-winner\n```\n')
     (RES / 'WINNER.md').write_text('\n'.join(L), encoding='utf-8')
     print('wrote', RES / 'WINNER.md', 'and', RES / 'NULLS.csv')
 

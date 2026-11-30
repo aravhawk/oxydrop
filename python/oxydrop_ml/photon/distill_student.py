@@ -114,7 +114,7 @@ def pack_conds(seeds=(0, 1, 2), levels=LEVELS):
 
 
 def build_pack(path, seeds=(0, 1, 2), levels=LEVELS, log=print):
-    """Compact float32 pack of every feature matrix this candidate needs (for remote training on a remote machine without the raw recordings or the legacy
+    """Compact float32 pack of every feature matrix this candidate needs (for training on a remote machine without the raw recordings or the legacy
     `oxydrop` package). The augmentation / stress disjointness is asserted here, on the box that has the stress module and the draws."""
     conds = pack_conds(seeds, levels)
     Xd, params = features(conds, jobs=1, log=log)
