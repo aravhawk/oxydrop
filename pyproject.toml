@@ -10,9 +10,9 @@ readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 authors = [
-    { name = "Aarush Divakarla" },
     { name = "Arav Jain" },
     { name = "Heram Nagabhairu" },
+    { name = "Aarush Divakarla" },
 ]
 dependencies = [
     "numpy>=1.24",
