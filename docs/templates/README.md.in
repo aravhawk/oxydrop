@@ -3,7 +3,7 @@
 
 **Phone-Camera Hypoxemia Screening Under a Distant Flash: A Leave-One-Person-Out Evaluation With a Simulated Stress Test**
 
-Aarush Divakarla, Arav Jain, Heram Nagabhairu (Bentonville High School)
+Arav Jain, Heram Nagabhairu, Aarush Divakarla (Bentonville High School)
 
 **Paper:** [paper/OxyDrop_paper.pdf](paper/OxyDrop_paper.pdf) | **Model Card:** [MODEL.md](MODEL.md) | **Data & Weights Licences:** [DATA_LICENSES.md](DATA_LICENSES.md)
 
@@ -110,9 +110,9 @@ The logistic chain (`models/weights.json`) and PhotonDistill2 (`models/distill.j
 If you use this code, evaluation harness, or paper, please cite:
 
 ```bibtex
-@misc{divakarla2026oxydrop,
+@misc{jain2026oxydrop,
   title  = {Phone-Camera Hypoxemia Screening Under a Distant Flash: A Leave-One-Person-Out Evaluation With a Simulated Stress Test},
-  author = {Divakarla, Aarush and Jain, Arav and Nagabhairu, Heram},
+  author = {Jain, Arav and Nagabhairu, Heram and Divakarla, Aarush},
   year   = {2026},
   url    = {https://github.com/aravhawk/oxydrop}
 }
