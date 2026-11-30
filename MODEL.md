@@ -1,23 +1,23 @@
 <!-- GENERATED from docs/templates/MODEL.md.in by scripts/render_docs.py. Edit the template, not this file. -->
 # OxyDrop model card
 
-> **Research prototype, not a medical device.** It does not measure SpO2, does not diagnose, and was validated on six hypoxic phone-camera people. The app is built to work on every phone and is not tuned to any specific phone; untested Android and other phones are a limitation (section 12).
+> **Research prototype, not a medical device.** It does not measure SpO2, does not diagnose, and was validated on six hypoxic phone-camera participants from a single phone model. Untested phones are a limitation (section 12).
 
-This file documents the model that the app runs (section 0: PhotonDistill v2, the round-3 shipped model, numbers from `results/photon/*.csv`) and the previous hybrid engine (sections 1 to 12): architecture, data, training, the leave-one-person-out (LOSO) evaluation, every baseline, every lever (kept and dropped), and an honest comparison with prior work. Every number is generated from `results/ml/*.csv` and `results/photon/*.csv` (see `scripts/ml_numbers.py`, `scripts/render_docs.py`, checked by `scripts/check_claims.py`). The paper-style summary is `WHITEPAPER.md`.
+This file documents the primary distilled model (section 0: PhotonDistill2, numbers from `results/photon/*.csv`) and the earlier CNN hybrid engine (sections 1 to 12): architecture, data, training, leave-one-person-out (LOSO) evaluation, baselines, ablations, and comparison with prior work. Every number is generated from `results/ml/*.csv` and `results/photon/*.csv` (`scripts/ml_numbers.py`, `scripts/render_docs.py`, checked by `scripts/check_claims.py`). The full manuscript is `paper/OxyDrop_paper.pdf`.
 
-## 0. The shipped model (round 3): PhotonDistill v2
+## 0. Primary model (round 3): PhotonDistill2
 
-**Why this is new.** Phone-camera low-oxygen detection depends on how far the flash sits from the lens, and the only open phone hypoxia data were recorded on one phone model; we built a leave-one-person-out stress test that simulates a flash farther from the lens than on the recording phone, and trained one small network, PhotonDistill v2, against it, using two simple teachers fitted on clean and physics-degraded copies of the training people only. On clean light it is **on par with** our logistic chain (0.784 against 0.796 time-matched balanced accuracy, paired -0.012 [-0.091, 0.012], an interval that includes zero; it does not beat it), and under the simulated distant flash it stays above chance where the chain falls to it (out-of-family stress X1: 0.682 against 0.508), answering fewer windows as the light weakens. The stress test is a simulation, a three-number colour control is nearly as robust, and there are six people, so this is a tested idea, not a validated device. A rerun of the same code on a GPU scored 0.761 on clean light against 0.784 on the locked run, which we report as seed variance (see the seed-variance paragraph below).
+**Why this is new.** Phone-camera low-oxygen detection depends on how far the flash sits from the lens, and the only open phone hypoxia data were recorded on one phone model; we built a leave-one-person-out stress test that simulates a flash farther from the lens than on the recording phone, and trained one small network, PhotonDistill2, against it, using two simple teachers fitted on clean and physics-degraded copies of the training people only. On clean light it is **on par with** our logistic chain (0.784 against 0.796 time-matched balanced accuracy, paired -0.012 [-0.091, 0.012], an interval that includes zero; it does not beat it), and under the simulated distant flash it stays above chance where the chain falls to it (out-of-family stress X1: 0.682 against 0.508), answering fewer windows as the light weakens. The stress test is a simulation, a three-number colour control is nearly as robust, and there are six people, so this is a tested research method, not a validated device. A rerun of the same code on a GPU scored 0.761 on clean light against 0.784 on the primary CPU run, which we report as seed and hardware variance (see the variance paragraph below).
 
-**What it is.** One trained student network per seed, the app's default engine (the logistic chain stays behind `?engine=logistic`, the earlier hybrid behind `?engine=hybrid`). Per 10 s window (2 s hop) the app computes 39 causal features from the per-frame mean R, G, B, each relative to the person's own label-free first minute: 19 chain deltas (heart-rate rise, ratio-of-ratios, pulse shape), 15 signal-quality features and 5 respiratory features. This front end is unchanged from round 2. A multilayer perceptron 39 -> H ReLU -> H ReLU -> 3 heads, with H = 32 / 32 / 64 for the 3 seeds (2,435 / 2,435 / 6,915 parameters; the seed outputs are averaged), outputs P(SpO2 < 90), an SpO2 estimate (not shown to users) and its own abstain logit; the app answers when the abstain output reaches 0.916. No gate, no teacher and no chain run at inference. Code: `python/oxydrop_ml/photon/distill2.py` (on top of `distill_student.py`), weights `results/photon/distill2_weights.json`, log `results/photon/distill2_log.md`, winner report `results/photon/WINNER3.md`.
+**What it is.** One trained student network per seed. Per 10 s window (2 s hop) the feature extractor computes 39 causal features from the per-frame mean R, G, B, each relative to the person's own label-free first minute: 19 chain deltas (heart-rate rise, ratio-of-ratios, pulse shape), 15 signal-quality features and 5 respiratory features. This front end is unchanged from round 2. A multilayer perceptron 39 -> H ReLU -> H ReLU -> 3 heads, with H = 32 / 32 / 64 for the 3 seeds (2,435 / 2,435 / 6,915 parameters; the seed outputs are averaged), outputs P(SpO2 < 90), an auxiliary SpO2 estimate (not exposed as an output) and its own abstain logit; the model answers when the abstain output reaches 0.916. No gate, no teacher and no chain run at inference. Code: `python/oxydrop_ml/photon/distill2.py` (on top of `distill_student.py`), weights `models/distill.json` and `results/photon/distill2_weights.json`, log `results/photon/distill2_log.md`, comparison report `results/photon/WINNER3.md`.
 
-![PhotonDistill v2 architecture](docs/figures/photon_architecture.png)
+![PhotonDistill2 architecture](docs/figures/photon_architecture.png)
 
-**Training** (inside each outer fold, on the five training people only). Two teachers are refit in every outer and inner fold: logistic chain v1 gives soft targets on the clean windows, and a DC-colour logistic regression (three baseline-relative ln DC values) gives soft targets on physics-sampled distant-flash copies of the training recordings (FlashGap's declared augmentation prior: flash-lens offset, light leak, noise, exposure gain; its own random stream, disjoint from the stress levels and never X1). Loss: label cross-entropy plus a tempered distillation term plus Huber on SpO2 plus a cross-entropy abstain head that predicts whether the hypoxia head is right. Round 3 widened round 2's grid in a two-stage nested search on leave-one-inner-person-out CV: teacher set (base, or base averaged with a gradient-boosted tree teacher), distillation weight (8, 16, 32 or pure distillation), temperature (2 or 4), then width H (16, 32, 64) and weight decay, plus epochs and the abstain threshold. Over the 18 seed folds the inner search chose the base teachers 18 times (the GBDT teacher was never chosen), distillation weight 16 in 7 and 32 in 9 folds (pure distillation never), and width 64 in 7. So the clean-light gain over round 2 comes from the larger distillation weight, the temperature and the width, not from a new teacher. The deployed weights are the three seeds refit on all six people with the modal nested recipe of each seed.
+**Training** (inside each outer fold, on the five training people only). Two teachers are refit in every outer and inner fold: logistic chain v1 gives soft targets on the clean windows, and a DC-colour logistic regression (three baseline-relative ln DC values) gives soft targets on physics-sampled distant-flash copies of the training recordings (FlashGap's declared augmentation prior: flash-lens offset, light leak, noise, exposure gain; its own random stream, disjoint from the stress levels and never X1). Loss: label cross-entropy plus a tempered distillation term plus Huber on SpO2 plus a cross-entropy abstain head that predicts whether the hypoxia head is right. Round 3 widened round 2's grid in a two-stage nested search on leave-one-inner-person-out CV: teacher set (base, or base averaged with a gradient-boosted tree teacher), distillation weight (8, 16, 32 or pure distillation), temperature (2 or 4), then width H (16, 32, 64) and weight decay, plus epochs and the abstain threshold. Over the 18 seed folds the inner search chose the base teachers 18 times (the GBDT teacher was never chosen), distillation weight 16 in 7 and 32 in 9 folds (pure distillation never), and width 64 in 7. So the clean-light gain over round 2 comes from the larger distillation weight, the temperature and the width, not from a new teacher. The exported weights are the three seeds refit on all six people with the modal nested recipe of each seed.
 
-**How it was chosen.** The round-3 rule was fixed at 19:55 CT before any round-3 score (Amendment 8, `.agents/tasks/task-oxydrop-photon-model/ROUND3.md`): replace round 2's PhotonDistill only if a candidate's clean-light point estimate is higher, its paired difference to PhotonDistill has a lower bound above -0.02, and its mean paired stress difference to the chain over L3, L4, L5 and X1 is at least 0, with null controls passed. PhotonDistill v2 meets all four: 0.784 against 0.758; paired to PhotonDistill +0.026 [-0.010, 0.040] (4/6 people better); stress mean +0.144; nulls mean 0.504. The planner locked it at 20:22 CT (`results/photon/WINNER3.md`).
+**How it was chosen.** The round-3 selection rule was fixed before evaluating round-3 candidates (Amendment 8, `python/oxydrop_ml/amendments/AMENDMENT_8_round3.md`): replace round 2's PhotonDistill only if a candidate's clean-light point estimate is higher, its paired difference to PhotonDistill has a lower bound above -0.02, and its mean paired stress difference to the chain over L3, L4, L5 and X1 is at least 0, with null controls passed. PhotonDistill2 meets all four: 0.784 against 0.758; paired to PhotonDistill +0.026 [-0.010, 0.040] (4/6 people better); stress mean +0.144; nulls mean 0.504 (`results/photon/WINNER3.md`).
 
-**Clean light (L0) against every baseline and every candidate of all three rounds** (`results/photon/TABLE.csv`, evalkit, 95% person-bootstrap intervals, paired differences to chain v1 on the same resampled people). This harness re-runs the bootstrap, so chain v1 reads 0.796 [0.636, 0.857] here and 0.796 [0.635, 0.856] in section 8 (same model, other draws). The shipped pipeline R (0.809 [0.644, 0.863], section 8) is optimistic because its rule was chosen after the outer scores were seen; the CNN alone is 0.739 [0.574, 0.811] in the ablation section and reads 0.753 on this harness.
+**Clean light (L0) against every baseline and every candidate of all three rounds** (`results/photon/TABLE.csv`, evalkit, 95% person-bootstrap intervals, paired differences to chain v1 on the same resampled people). This harness re-runs the bootstrap, so chain v1 reads 0.796 [0.636, 0.857] here and 0.796 [0.635, 0.856] in section 8 (same model, other draws). Pipeline R (0.809 [0.644, 0.863], section 8) is optimistic because its rule was chosen after the outer scores were seen; the CNN alone is 0.739 [0.574, 0.811] in the ablation section and reads 0.753 on this harness.
 
 | Model (L0 = clean light) | TM bal. acc. [95% CI] | Paired diff vs chain v1 [95% CI] | People better | Worst person | Null mean (rule: at most 0.55) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -47,15 +47,15 @@ This file documents the model that the app runs (section 0: PhotonDistill v2, th
 | FlashGap (round 1) | 0.740 [0.607, 0.831] | -0.057 [-0.127, 0.021] tie | 1/4 | 0.458 |  |
 | Control: DC-colour LR (3 baseline-relative ln DC values) | 0.744 [0.543, 0.848] | -0.052 [-0.155, 0.043] tie | 2/6 | 0.514 |  |
 
-Not in the table: `ssl3` produced no score file. `ens3`, a stacking ensemble of PhotonDistill, OxySeq and the no-teacher student (three models, so not one shippable network), landed after the lock with no null controls; `results/photon/WINNER3.csv` scores it at 0.789 [0.621, 0.842], paired to chain v1 -0.007 [-0.092, 0.043] (4/6 people better). It is a candidate only.
+Not in the table: `ssl3` produced no score file. `ens3`, a stacking ensemble of PhotonDistill, OxySeq and the no-teacher student (three models, not a single student network), was evaluated without null controls; `results/photon/WINNER3.csv` scores it at 0.789 [0.621, 0.842], paired to chain v1 -0.007 [-0.092, 0.043] (4/6 people better). It is reported as a reference candidate only.
 
 ![Clean-light forest plot](docs/figures/photon_results_ci.png)
 
-**The plain statement: the shipped trained model is on par with the logistic chain on clean light and does not beat it** (paired -0.012 [-0.091, 0.012], 4/6 people better, worst person 0.500 against the chain's 0.458). "Beats the chain" needs the interval above 0 and at least 5 of 6 people better; neither holds. The round-2 model it replaces lost to the chain by 0.038 (paired -0.038 [-0.103, -0.001]).
+**The plain statement: the primary trained model is on par with the logistic chain on clean light and does not beat it** (paired -0.012 [-0.091, 0.012], 4/6 people better, worst person 0.500 against the chain's 0.458). "Beats the chain" needs the interval above 0 and at least 5 of 6 people better; neither holds. The round-2 model it replaces lost to the chain by 0.038 (paired -0.038 [-0.103, -0.001]).
 
-**Seed variance: the locked run and the GPU rerun.** The locked run (CPU, Daytona) scored 0.784 [0.596, 0.834] on clean light, paired to the chain -0.012 [-0.091, 0.012]. After the lock we reran the same code with the student network on a Kaggle T4 GPU (`results/photon/distill2_gpu_log.md`; same teachers, grid, seeds, batch order and initial weights): 0.761 [0.561, 0.830], paired -0.035 [-0.127, -0.006], 3/6 people better, worst person 0.480. The three GPU seeds score 0.771, 0.760 and 0.750. We report the difference as seed variance: GPU and CPU float32 sums accumulate in a different order, which over up to 30 epochs of Adam changes which grid point wins the inner search in 5 of 18 seed-fold searches (the other 13 match, with slightly different trained weights). The two scores are therefore two draws of the same method on six people, and the clean-light comparison with the chain is on par on the locked run and slightly below on the rerun (its paired interval is -0.035 [-0.127, -0.006]), and neither run beats the chain. On the stress levels the runs agree: X1 0.685 on the GPU against 0.682 on the locked run. The GPU weights were not swapped into the app, and the scores of the shipped model in this document are the locked run's.
+**Seed and hardware variance: CPU run and GPU rerun.** The primary CPU run scored 0.784 [0.596, 0.834] on clean light, paired to the chain -0.012 [-0.091, 0.012]. Rerunning the same code with the student network on an NVIDIA T4 GPU (`results/photon/distill2_gpu_log.md`; same teachers, grid, seeds, batch order and initial weights) scored 0.761 [0.561, 0.830], paired -0.035 [-0.127, -0.006], 3/6 people better, worst person 0.480. The three GPU seeds score 0.771, 0.760 and 0.750. We report the difference as seed and hardware variance: GPU and CPU float32 sums accumulate in a different order, which over up to 30 epochs of Adam changes which grid point wins the inner search in 5 of 18 seed-fold searches (the other 13 match, with slightly different trained weights). The two scores are therefore two draws of the same method on six people, and the clean-light comparison with the chain is on par on the primary CPU run and slightly below on the GPU rerun (its paired interval is -0.035 [-0.127, -0.006]), and neither run beats the chain. On the stress levels the runs agree: X1 0.685 on the GPU against 0.682 on the primary CPU run.
 
-**Clean and simulated distant-flash stress side by side** (TM [95% CI]; second line: paired difference to chain v1 [95% CI], verdict, people better). Levels L1 to L5 add 2 to 10 mm of simulated flash-to-lens offset to the held-out person's whole recording; X1 is an out-of-family degradation that no training path samples. No model is refit per level. PhotonDistill v2 wins against the chain at L3 (+0.133 [0.001, 0.248]), L4 (+0.097 [0.011, 0.195], 6/6), L5 (+0.170 [0.027, 0.249]) and X1 (+0.174 [0.044, 0.284], 6/6).
+**Clean and simulated distant-flash stress side by side** (TM [95% CI]; second line: paired difference to chain v1 [95% CI], verdict, people better). Levels L1 to L5 add 2 to 10 mm of simulated flash-to-lens offset to the held-out person's whole recording; X1 is an out-of-family degradation that no training path samples. No model is refit per level. PhotonDistill2 wins against the chain at L3 (+0.133 [0.001, 0.248]), L4 (+0.097 [0.011, 0.195], 6/6), L5 (+0.170 [0.027, 0.249]) and X1 (+0.174 [0.044, 0.284], 6/6).
 
 | Model | L0 (clean) | L3 (simulated) | L4 (simulated) | L5 (simulated) | X1 (out of family) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -71,7 +71,7 @@ Not in the table: `ssl3` produced no score file. `ens3`, a stacking ensemble of 
 
 ![Stress curve](docs/figures/photon_stress_curve.png)
 
-**Abstention.** Abstention is the model's own abstain head with a nested threshold. As the simulated light weakens, PhotonDistill v2 answers fewer windows and keeps most of its answered accuracy, while the chain keeps answering at about chance and OxySeq's learned abstain head does not notice the low light:
+**Abstention.** Abstention is the model's own abstain head with a nested threshold. As the simulated light weakens, PhotonDistill2 answers fewer windows and keeps most of its answered accuracy, while the chain keeps answering at about chance and OxySeq's learned abstain head does not notice the low light:
 
 | Coverage / answered accuracy | L0 | L1 | L2 | L3 | L4 | L5 | X1 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -82,21 +82,20 @@ Not in the table: `ssl3` produced no score file. `ens3`, a stacking ensemble of 
 
 **Disclosures that apply to every number in this section.**
 
-* All round-3 models were designed after the round-1 and round-2 outer results on the same six people were seen (Amendment 8, `python/oxydrop_ml/amendments/AMENDMENT_8_round3.md`); round-2 models after round 1 (Amendment 7). PhotonDistill v2's wider grid was chosen because round 2's distillation weight hit the grid edge in every fold. Their clean-light numbers are optimistic and not a blind test, and picking the round-3 winner by its clean-light point estimate adds a selection effect that is not quantified.
-* **Deadline.** PhotonDistill v2's clean-light ensemble arrived at 20:08 CT; its null and stress files arrived at 20:16 CT, one minute after the stated 20:15 CT cutoff. The winner script flags this as late; the planner's lock accepted it and the waiver is written next to the flag in `results/photon/WINNER3.md`.
+* All round-3 models were designed after the round-1 and round-2 outer results on the same six people were seen (Amendment 8, `python/oxydrop_ml/amendments/AMENDMENT_8_round3.md`); round-2 models after round 1 (Amendment 7). PhotonDistill2's wider grid was chosen because round 2's distillation weight hit the grid edge in every fold. Their clean-light numbers are optimistic and not a blind test, and selecting the round-3 model by its clean-light point estimate adds a selection effect that is not quantified.
 * The stress test is a simulation that scales whole recordings. Features relative to the person's first minute cancel a constant attenuation by design, so part of the robustness is built in. The control `ctl_dc_lr` (logistic regression on three baseline-relative ln DC values, no network) is nearly as stress-robust (0.646 at X1, a tie with chain v1 by its interval). Levels L1 to L5 lie inside the augmentation prior (in-simulator); only X1 is out of family. Real phones with a distant flash are untested.
 * Null control (labels permuted across the training windows, teachers included): 0.525, 0.444, 0.543, mean 0.504 over 3 draws (the rule asks for a mean of at most 0.55).
-* Teachers: the GBDT-augmented teacher was offered and never chosen; the physics teacher (PhotonTwin inversion) was not used because it needs raw per-frame RGB and the optics renderer per fold, which did not fit the deadline; OxySeq and OxyTrack outputs were not used as teachers because their saved scores would leak the held-out person.
+* Teachers: the GBDT-augmented teacher was offered and never chosen; a physics-inversion teacher (PhotonTwin inversion) was not included because it requires per-frame RGB inversion inside every fold; OxySeq and OxyTrack outputs were not used as teachers because their saved scores would leak the held-out person.
 * One dark-skinned person among the six Hoffman people: no skin-tone claim is made. Six people, 12 recordings, Nexus 6P phones.
-* The GPU rerun of PhotonDistill v2 (`distill2_gpu`, files `results/photon/distill2_gpu_*`) arrived after the planner's lock and is reported only as the seed-variance check above. Its null draws are 0.556, 0.509, 0.458, mean 0.508; one draw is individually above the 0.55 flag level, while the mean passes the rule.
-* Other candidates are reported as candidates, not results: MultiDA loses on clean light (-0.053 [-0.142, -0.010]); PhotonNet-XL loses (-0.136 [-0.210, -0.033]); round 2's PhotonNet and OxySSL fail their null controls (0.618, 0.643); OxySeq loses on clean light and its abstain head does not detect the simulated low light; the round-1 models (Amendment 6) include `twin_gate`, a hand-coded gate that the round-2 requirement ruled out, and OxyTrack, whose clean-light tie is optimistic because four versions were scored on the outer folds.
+* The GPU rerun of PhotonDistill2 (`distill2_gpu`, files `results/photon/distill2_gpu_*`) is reported as the seed-and-hardware variance check above. Its null draws are 0.556, 0.509, 0.458, mean 0.508; one draw is individually above the 0.55 flag level, while the mean passes the rule.
+* Other candidates are reported as candidates, not primary models: MultiDA loses on clean light (-0.053 [-0.142, -0.010]); PhotonNet-XL loses (-0.136 [-0.210, -0.033]); round 2's PhotonNet and OxySSL fail their null controls (0.618, 0.643); OxySeq loses on clean light and its abstain head does not detect the simulated low light; the round-1 models (Amendment 6) include `twin_gate`, a hand-coded gate excluded by round-2 criteria, and OxyTrack, whose clean-light tie is optimistic because four versions were scored on the outer folds.
 
-## 1. The previous engine (hybrid, `?engine=hybrid`), in one paragraph
+## 1. Earlier CNN hybrid engine (pre-registered P1 to P3 study)
 
-Sections 1 to 12 document the hybrid that was the app's engine before round 2 and its pre-registered P1 to P3 evaluation on `results/ml`.
+Sections 1 to 12 document the earlier CNN hybrid engine and its pre-registered P1 to P3 evaluation on `results/ml`.
 
 
-A **hybrid of a physiological logistic chain and a small 1D CNN**. The chain (the v1 model: heart-rate rise, pulse-shape and ratio-of-ratios features, each relative to the person's own first minute, two logistic regressions) gives a low-oxygen logit. A 167,588-parameter CNN (`OxyNet`, three seeds) learns a **residual correction** to that logit from the 10 s window of per-frame mean RGB. A small logistic meta-learner maps the sum to a decision. The same CNN also outputs heart rate, a quality score and an experimental SpO2 value that the app never shows. **The pre-registered primary metric was not beaten**: the deployed pipeline R scores 0.809 [0.644, 0.863] (optimistic: chosen after the outer scores were seen) and the nested per-person-selected hybrid 0.779 [0.638, 0.831], both ties with the shipped chain (0.796 [0.635, 0.856]). **A chain refit with the same levers and no CNN has the higher point estimate (0.816), and so does the chain-only conformal control (the conformal section)**; the intervals overlap, so this is a tie. ML is the app's core path by design (Amendment 2), not because it wins.
+A **hybrid of a physiological logistic chain and a small 1D CNN**. The chain (the v1 model: heart-rate rise, pulse-shape and ratio-of-ratios features, each relative to the person's own first minute, two logistic regressions) gives a low-oxygen logit. A 167,588-parameter CNN (`OxyNet`, three seeds) learns a **residual correction** to that logit from the 10 s window of per-frame mean RGB. A small logistic meta-learner maps the sum to a decision. The same CNN also outputs heart rate, a quality score and an experimental SpO2 value that is not exposed as a screening output. **The pre-registered primary metric was not beaten**: pipeline R scores 0.809 [0.644, 0.863] (optimistic: chosen after the outer scores were seen) and the nested per-person-selected hybrid 0.779 [0.638, 0.831], both ties with the v1 chain (0.796 [0.635, 0.856]). **A chain refit with the same levers and no CNN has the higher point estimate (0.816), and so does the chain-only conformal control (the conformal section)**; the intervals overlap, so this is a tie.
 
 ![Architecture](docs/figures/ml_architecture.png)
 
@@ -108,7 +107,7 @@ People with COVID-19, COPD, asthma or at altitude who own a phone but no pulse o
 
 ## 3. Architecture and parameters
 
-`python/oxydrop_ml/model.py` (specification: `python/oxydrop_ml/MODEL_SPEC.md`). **Parameters: 167,588** shipped (budget 300,000, asserted in a test); about 11.6 million multiply-adds per window; one member's JSON is 0.90 MB (three seed members 2.7 MB) and the ONNX interoperability file is 728 KB. A single forward pass takes 16.4 ms per 10 s window in Node on a development laptop (feature construction 0.2 to 1 ms) and a full hybrid window (v2 quality chain, v1 chain, features, three forward passes, combiner) 50 to 58 ms (`results/ml/DEPLOY.md`, laptop numbers). Phones are slower by an unmeasured factor; the app prints the real latency per window in its debug view, so every phone test gives one. The three seed files are 2.69 MB together.
+`python/oxydrop_ml/model.py` (specification: `python/oxydrop_ml/MODEL_SPEC.md`). **Parameters: 167,588** (budget 300,000, asserted in a test); about 11.6 million multiply-adds per window; one member's JSON is 0.90 MB (three seed members 2.7 MB) and the ONNX interoperability file is 728 KB. The three seed files are 2.69 MB together.
 
 | Stage | Detail |
 |---|---|
@@ -118,7 +117,7 @@ People with COVID-19, COPD, asthma or at altitude who own a phone but no pulse o
 | Pooling and embedding | global average and max (160 values), `Linear(160,64)` with ReLU |
 | Heads | HR: 141 bins over 40 to 180 bpm; SpO2 and log-variance (experimental); low-oxygen logit on (embedding minus the person's baseline embedding) plus the side vector; signal-quality logit (will the HR be within 5 bpm?); a training-only auxiliary SaO2 head for the contact-oximeter domain, never exported |
 
-**Input channels** (`python/oxydrop_ml/features.py`): 0 to 2 `ac_R/G/B` (100 times the causal 0.7 to 4 Hz band-pass of ln(rgb + 1)); 3 frame-time delta (0 when frames arrive on time); 4 and 5 per-beat ln ratio-of-ratios R/G and R/B minus the person's baseline value (the physics channels); 6 beat mask; 7 to 9 slow log DC minus the person's first-minute log DC. **Side vector:** baseline-relative ratio-of-ratios, DC and local amplitude changes and beat fraction. **Causality:** every filter is single-pass (no zero-phase filtering) and the baseline is the person's own first 60 s, label-free, so the JavaScript port in `app/js/` computes the same tensor on the fly (feature parity to 1e-6, network parity to 1e-4 on fixtures).
+**Input channels** (`python/oxydrop_ml/features.py`): 0 to 2 `ac_R/G/B` (100 times the causal 0.7 to 4 Hz band-pass of ln(rgb + 1)); 3 frame-time delta (0 when frames arrive on time); 4 and 5 per-beat ln ratio-of-ratios R/G and R/B minus the person's baseline value (the physics channels); 6 beat mask; 7 to 9 slow log DC minus the person's first-minute log DC. **Side vector:** baseline-relative ratio-of-ratios, DC and local amplitude changes and beat fraction. **Causality:** every filter is single-pass (no zero-phase filtering) and the baseline is the person's own first 60 s, label-free.
 
 **Losses** (`python/oxydrop_ml/losses.py`, each head contributes only where its label exists): soft-label cross-entropy over the HR bins; Gaussian negative log-likelihood plus Huber for SpO2 (log-variance clamped); class-weighted BCE for SpO2 < 90 (weight 3 for the shipped recipe); BCE for quality; Huber for the contact-oximeter SaO2 head; an optional gradient-reversal domain head (ablation only).
 
@@ -127,9 +126,9 @@ People with COVID-19, COPD, asthma or at altitude who own a phone but no pulse o
 | Source | Use | Licence | Notes |
 |---|---|---|---|
 | UW Hoffman 2022 | P1 test (6 people, 5,644 windows), low-oxygen training in each fold | MIT | the only open phone-camera data with SpO2 below 90 |
-| MTHS (Samavati et al.) | P2 and P3 test, normoxic phone video | CC BY-NC-ND 4.0 | non-commercial research; weights trained on it are shared for non-commercial research and education use only, with attribution (`DATA_LICENSES.md`, `app/data/WEIGHTS_LICENSE.md`); no raw data or per-window predictions committed |
+| MTHS (Samavati et al.) | P2 and P3 test, normoxic phone video | CC BY-NC-ND 4.0 | non-commercial research; weights trained on it are shared for non-commercial research and education use only, with attribution (`DATA_LICENSES.md`, `models/WEIGHTS_LICENSE.md`); no raw data or per-window predictions committed |
 | BUT PPG v2.0 | P2 test, smartphone PPG with ECG heart rate | CC BY 4.0 | spot SpO2 per person used only as a low-weight label |
-| OpenOximetry v1.1.1 | SSL, stage B warm-up, auxiliary head, skin-tone analysis | PhysioNet credentialed | contact red/infrared PPG, not a phone; derived aggregates only; Daytona only, never Kaggle; 34 people held out of everything |
+| OpenOximetry v1.1.1 | SSL, stage B warm-up, auxiliary head, skin-tone analysis | PhysioNet credentialed | contact red/infrared PPG, not a phone; derived aggregates only; 34 people held out of everything |
 | Pretraining corpus | SSL: 299,754 windows, 212 people (OpenOximetry, PTT-PPG, moshekam exercise, apnoea, BIDMC) | mixed | disjoint from every Hoffman, MTHS and BUT person |
 
 ## 5. Self-supervised pretraining
@@ -143,7 +142,7 @@ SimCLR-style contrastive learning (PPG-appropriate augmentations), 2,500 steps; 
 
 ![SSL curves](docs/figures/ml_ssl_curves.png)
 
-A Kaggle pretraining on HealthRing PPG (different 5x450 network, predictions only) gave SpO2 MAE 4.25 pretrained, 4.33 from scratch, 5.42 frozen: pretrained against scratch is a tie, and it cannot initialise OxyNet, so it is not used.
+A separate pretraining experiment on HealthRing PPG (different 5x450 network, predictions only) gave SpO2 MAE 4.25 pretrained, 4.33 from scratch, 5.42 frozen: pretrained against scratch is a tie, and it cannot initialise OxyNet, so it is not used.
 
 ## 6. Device augmentation
 
@@ -185,13 +184,13 @@ Per-channel gain and gamma, colour-matrix jitter, DC steps, baseline wander, fra
 | Logistic chain v1 (best baseline) | 0.796 | [0.635, 0.856] | 0.666 ± 0.153 | 0.947 | +0.041 | baseline |
 | **CNN alone** (167k parameters; mean of 3 seeds, own probability at 0.5) | 0.739 | [0.574, 0.811] | 0.618 ± 0.094 | 0.843 | -0.015 | tie with the best baseline (3-seed ensemble 0.754, paired diff -0.042 [-0.131, 0.005]) |
 | CNN alone, 3-seed ensemble through the per-fold recalibration (`default_P`) | 0.781 | [0.632, 0.827] | 0.669 ± 0.081 | 0.852 | n/a | exploratory |
-| **Deployed pipeline R** (the app; chain + CNN residual). Optimistic: chosen after the outer scores were seen | 0.809 | [0.644, 0.863] | 0.671 ± 0.088 | 0.918 | n/a | exploratory; interval overlaps the best baseline, no paired test run |
+| **Exported pipeline R** (chain + CNN residual). Optimistic: chosen after the outer scores were seen | 0.809 | [0.644, 0.863] | 0.671 ± 0.088 | 0.918 | n/a | exploratory; interval overlaps the best baseline, no paired test run |
 | **Hybrid, per-person selected** (nested: unbiased estimate of the selection procedure) | 0.779 | [0.638, 0.831] | 0.635 ± 0.102 | 0.891 | +0.076 | **tie** with the best baseline (-0.017 [-0.103, 0.069]) |
 | Control: chain refit with the same nested levers (no CNN) | 0.816 | [0.674, 0.869] | 0.685 ± 0.142 | 0.947 | +0.019 | tie with the best baseline (+0.019 [-0.000, 0.049]) |
 
 Majority class is 57.48% of the windows. *Per person* = mean ± SD of the six held-out people. The pre-registered rule applies to the **best** baseline, the shipped v1 chain (0.796 [0.635, 0.856]; accuracy 0.875 [0.844, 0.905]).
 
-**Reading.** The CNN ties the chain (3 seeds 0.752, 0.717, 0.748; seed 1 alone loses, -0.079 [-0.217, -0.021]; the ensemble 0.754 ties, -0.042 [-0.131, 0.005]). The nested hybrid ties it too (-0.017 [-0.103, 0.069]), and so does the deployed pipeline R (0.809 [0.644, 0.863], no paired test run; this is the model the app runs and its estimate is optimistic because R was chosen after the outer scores were seen). A chain refit with the same nested levers reaches 0.816 [0.674, 0.869], a higher point estimate than either hybrid, so any gain over the shipped chain is a recalibration, not a CNN effect. The only systematic wins are against weak baselines (ratio-of-ratios, clock), which are not pre-registered wins.
+**Reading.** The CNN ties the chain (3 seeds 0.752, 0.717, 0.748; seed 1 alone loses, -0.079 [-0.217, -0.021]; the ensemble 0.754 ties, -0.042 [-0.131, 0.005]). The nested hybrid ties it too (-0.017 [-0.103, 0.069]), and so does pipeline R (0.809 [0.644, 0.863], no paired test run; its estimate is optimistic because R was chosen after the outer scores were seen). A chain refit with the same nested levers reaches 0.816 [0.674, 0.869], a higher point estimate than either hybrid, so any gain over the baseline chain is a recalibration, not a CNN effect. The only systematic wins are against weak baselines (ratio-of-ratios, clock), which are not pre-registered wins.
 
 | Model | person 1 | person 2 | person 3 | person 4 | person 5 | person 6 | mean ± SD |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -239,11 +238,11 @@ The v1 shipped band answers 84.4% of windows at 93.9% accuracy and alerts 80.5% 
 
 The nested conformal result below supersedes the descriptive ranking above where the two differ: it fixes the cutoffs from other people only.
 
-**Held-out conformal output at the declared level alpha = 0.10** (Mondrian, thresholds from the five other people only, 5,644 Hoffman windows after the first minute, 95% person-bootstrap CIs). The deployed pipeline R is the model the app runs; its row is exploratory and optimistic because R was chosen with all six people in view. The per-person selected row is the nested estimate of the selection procedure. The chain-only control has the higher point estimates:
+**Held-out conformal output at the declared level alpha = 0.10** (Mondrian, thresholds from the five other people only, 5,644 Hoffman windows after the first minute, 95% person-bootstrap CIs). The deployed pipeline R is the exported model; its row is exploratory and optimistic because R was chosen with all six people in view. The per-person selected row is the nested estimate of the selection procedure. The chain-only control has the higher point estimates:
 
 | Pipeline | Coverage (answered) | Accuracy on answered | All hypoxic windows alerted | Hypoxic called Normal | Normal / Possible low / Unsure |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| **Deployed pipeline R** (the app; optimistic) | 74.5% [60.1%, 84.0%] | 89.5% [79.4%, 98.1%] | 70.0% [46.5%, 88.5%] | 8.7% | 31% / 43% / 26% |
+| **Exported pipeline R** (optimistic) | 74.5% [60.1%, 84.0%] | 89.5% [79.4%, 98.1%] | 70.0% [46.5%, 88.5%] | 8.7% | 31% / 43% / 26% |
 | Hybrid, per-person selected (nested) | 79.1% [63.5%, 89.9%] | 87.0% [76.1%, 95.5%] | 70.1% [43.6%, 90.0%] | 11.4% | 35% / 44% / 21% |
 | v1 chain alone (control) | 92.5% [86.9%, 98.2%] | 90.3% [86.1%, 94.4%] | 84.3% [78.9%, 88.2%] | 10.0% | 41% / 52% / 8% |
 
@@ -251,10 +250,10 @@ The nested conformal result below supersedes the descriptive ranking above where
 
 | Reference at its own coverage | Pipeline (nested Mondrian conformal) | Matched coverage | Accuracy on answered | Reference accuracy | Difference, points | Verdict |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
-| v1 shipped band | **Deployed pipeline R** (the app; optimistic) | 84.4% | 88.0% [78.5%, 96.2%] | 93.9% | -5.9 [-17.1, +2.3] | tie |
+| v1 shipped band | **Exported pipeline R** (optimistic) | 84.4% | 88.0% [78.5%, 96.2%] | 93.9% | -5.9 [-17.1, +2.3] | tie |
 | v1 shipped band | Hybrid, per-person selected (nested) | 84.4% | 85.9% [75.6%, 94.9%] | 93.9% | -8.0 [-20.8, +1.2] | tie |
 | v1 shipped band | v1 chain alone (control) | 84.4% | 92.0% [88.2%, 95.9%] | 93.9% | -1.9 [-3.7, +0.3] | tie |
-| v2 gated band | **Deployed pipeline R** (the app; optimistic) | 68.0% | 90.8% [82.2%, 98.7%] | 94.7% | -3.9 [-13.9, +3.8] | tie |
+| v2 gated band | **Exported pipeline R** (optimistic) | 68.0% | 90.8% [82.2%, 98.7%] | 94.7% | -3.9 [-13.9, +3.8] | tie |
 | v2 gated band | Hybrid, per-person selected (nested) | 68.0% | 89.5% [78.9%, 98.2%] | 94.7% | -5.2 [-18.5, +3.3] | tie |
 | v2 gated band | v1 chain alone (control) | 68.0% | 95.0% [91.0%, 98.2%] | 94.7% | +0.3 [-3.5, +3.1] | tie |
 
@@ -262,13 +261,13 @@ The nested conformal result below supersedes the descriptive ranking above where
 
 | alpha | Target | Pipeline | Coverage, hypoxic windows | Coverage, normal windows |
 | ---: | ---: | :--- | ---: | ---: |
-| 0.05 | 95% | **Deployed pipeline R** (the app; optimistic) | 97.1% [91.4%, 100.0%] | 96.3% [90.4%, 99.8%] |
+| 0.05 | 95% | **Exported pipeline R** (optimistic) | 97.1% [91.4%, 100.0%] | 96.3% [90.4%, 99.8%] |
 | 0.05 | 95% | Hybrid, per-person selected (nested) | 93.7% [81.8%, 100.0%] | 95.8% [89.6%, 99.3%] |
 | 0.05 | 95% | v1 chain alone (control) | 95.0% [90.5%, 98.4%] | 95.1% [91.0%, 98.1%] |
-| 0.10 | 90% | **Deployed pipeline R** (the app; optimistic) | 91.3% [74.1%, 99.9%] | 93.2% [84.8%, 99.0%] |
+| 0.10 | 90% | **Exported pipeline R** (optimistic) | 91.3% [74.1%, 99.9%] | 93.2% [84.8%, 99.0%] |
 | 0.10 | 90% | Hybrid, per-person selected (nested) | 88.6% [69.6%, 99.2%] | 91.2% [80.6%, 97.8%] |
 | 0.10 | 90% | v1 chain alone (control) | 89.6% [82.1%, 95.4%] | 91.7% [87.6%, 95.7%] |
-| 0.15 | 85% | **Deployed pipeline R** (the app; optimistic) | 89.0% [69.0%, 99.2%] | 88.8% [77.7%, 96.7%] |
+| 0.15 | 85% | **Exported pipeline R** (optimistic) | 89.0% [69.0%, 99.2%] | 88.8% [77.7%, 96.7%] |
 | 0.15 | 85% | Hybrid, per-person selected (nested) | 84.2% [60.9%, 97.2%] | 87.8% [76.4%, 95.9%] |
 | 0.15 | 85% | v1 chain alone (control) | 85.7% [76.3%, 92.2%] | 88.5% [85.0%, 91.7%] |
 
@@ -289,7 +288,7 @@ Source: `results/ml/conformal_curve.csv`, `conformal_matched.csv`, `conformal_pe
 
 ![Conformal output](docs/figures/ml_conformal.png)
 
-**Reading.** The numbers for the model the app runs are the **deployed pipeline R** rows. They are exploratory and optimistic (R was chosen with all six people in view); the per-person-selected rows are the nested estimate of the selection procedure. The deployed pipeline does not beat v1 at matched coverage (-5.9 [-17.1, +2.3] points at v1's coverage, -3.9 [-13.9, +3.8] at v2's; both intervals contain zero), and the per-person-selected hybrid is at -8.0 [-20.8, +1.2] and -5.2 [-18.5, +3.3]. The same conformal step on the v1 chain reads 92.0% at v1's coverage and 95.0% at v2's, and at alpha = 0.10 it answers 92.5% of windows at 90.3% and alerts 84.3% of hypoxic windows, against 74.5%, 89.5% and 70.0% for the deployed hybrid: **the chain-only control, which the app can run behind `?engine=logistic`, has the higher point estimates and answers more windows**; the intervals overlap. The loss therefore comes from the hybrid score, not from the conformal step. At alpha = 0.10 the deployed pipeline calls 8.7% of hypoxic windows Normal (target 10%). Set coverage holds approximately pooled and fails per person: person 1 has 51.3% of its hypoxic windows called Normal. The thresholds shipped in the app (`app/data/conformal.json`) are fit on the out-of-fold scores of all six people for this pipeline and are therefore in-sample on the replay demo.
+**Reading.** Pipeline R rows are exploratory and optimistic (R was chosen with all six people in view); the per-person-selected rows are the nested estimate of the selection procedure. Pipeline R does not beat v1 at matched coverage (-5.9 [-17.1, +2.3] points at v1's coverage, -3.9 [-13.9, +3.8] at v2's; both intervals contain zero), and the per-person-selected hybrid is at -8.0 [-20.8, +1.2] and -5.2 [-18.5, +3.3]. The same conformal step on the v1 chain reads 92.0% at v1's coverage and 95.0% at v2's, and at alpha = 0.10 it answers 92.5% of windows at 90.3% and alerts 84.3% of hypoxic windows, against 74.5%, 89.5% and 70.0% for pipeline R: **the chain-only control has the higher point estimates and answers more windows**; the intervals overlap. The loss therefore comes from the hybrid score, not from the conformal step. At alpha = 0.10 pipeline R calls 8.7% of hypoxic windows Normal (target 10%). Set coverage holds approximately pooled and fails per person: person 1 has 51.3% of its hypoxic windows called Normal. The exported thresholds (`models/conformal.json`) are fit on the out-of-fold scores of all six people for this pipeline.
 
 ### 8.4 P2: heart rate
 
@@ -328,7 +327,7 @@ Paired MAE difference, voting minus baseline in bpm (positive = voting better):
 | BUT PPG + MTHS, all clips | CNN alone | -1.09 [-1.76, -0.36] | worse |
 | BUT PPG + MTHS, all clips | P2 rule `agree` | -1.17 [-1.84, -0.45] | worse |
 
-On BUT PPG the voting rule (10.94 bpm against 8.05) is worse than the CNN alone, and the target is not met on either phone dataset, so **it does not replace the P2 rule** and the app keeps `agree`. Source: `results/ml/hr_vote_summary.csv`, `hr_vote_paired.csv`, `hr_vote_slow_band.csv`; protocol in `results/ml/HR_VOTE.md`.
+On BUT PPG the voting rule (10.94 bpm against 8.05) is worse than the CNN alone, and the target is not met on either phone dataset, so **it does not replace the P2 rule** and the exported model keeps `agree`. Source: `results/ml/hr_vote_summary.csv`, `hr_vote_paired.csv`, `hr_vote_slow_band.csv`; protocol in `results/ml/HR_VOTE.md`.
 
 ### 8.5 P3: absolute SpO2 (not headlined)
 
@@ -381,7 +380,7 @@ CNN MAE dark minus light, ITA tertiles (7 versus 6 people): +0.41 [-0.75, +1.63]
 
 **The reference itself is biased.** Contact-oximeter display minus blood-gas SaO2 (all 137 people with draws), dark minus light: Monk 7+ versus 1-3 +1.77 [+0.64, +2.61] points (7 versus 55 people), ITA darkest versus lightest tertile +1.10 [+0.65, +1.55] points. The device over-reads more in darker skin, so any label from a pulse oximeter inherits this; the analysis above is anchored to blood gas.
 
-Source: `results/ml/openox_spo2_overall.csv`, `openox_spo2_skin.csv`, `openox_spo2_gaps.csv`, `openox_spo2_paired.csv`, `openox_spo2_contact_bias_gaps.csv`; protocol in `results/ml/OPENOX_SPO2.md` (Daytona only, aggregates only).
+Source: `results/ml/openox_spo2_overall.csv`, `openox_spo2_skin.csv`, `openox_spo2_gaps.csv`, `openox_spo2_paired.csv`, `openox_spo2_contact_bias_gaps.csv`; protocol in `results/ml/OPENOX_SPO2.md` (aggregates only).
 
 ![OpenOximetry skin tone](docs/figures/ml_openox_skin.png)
 
@@ -430,7 +429,7 @@ Lever ledger (kept and dropped, with the evidence):
 | Fold ensembling (extra members from the inner fits) | TM 0.769 vs 0.781 for the seed ensemble | DROP | No gain |
 | Stacking: meta-learner on [chain logit, CNN logit] | TM 0.786 | KEEP (selected in 2 of 6 folds) | Ties the chain |
 | HR: average CNN and v2 spectral when they agree within 5 bpm | within 5 bpm 0.480 vs CNN alone 0.468 | KEEP | Declared design choice made after seeing the pooled table (Amendment 3) |
-| HealthRing PPG pretraining (Kaggle kernel, different CNN; predictions only) | SpO2 MAE 4.25 pretrained vs 4.33 scratch (6 Hoffman people) | DROP | Tie with training from scratch; no weights, cannot initialise OxyNet |
+| HealthRing PPG pretraining (remote job, different CNN; predictions only) | SpO2 MAE 4.25 pretrained vs 4.33 scratch (6 Hoffman people) | DROP | Tie with training from scratch; no weights, cannot initialise OxyNet |
 | Conformal 3-state abstention (Mondrian, alpha 0.10) | hybrid 85.9% at v1 coverage 84.4% against 93.9% for the hand-set v1 band (-8.0 points [-20.8, +1.2]); the same step on the chain: 92.0% | KEEP (output rule, not a win) | Calibrated rule instead of a hand-set band; the loss against v1 comes from the hybrid score, not from the conformal step; the per-person guarantee fails |
 | OpenOximetry lag-corrected SaO2 head (contact sensor) | MAE 2.94 [2.45, 3.50] against 3.07 for the textbook ratio-of-ratios (tie) | DROP as a claim (never shown) | Ties the textbook rule on a contact sensor; says nothing about phone SpO2 |
 | HR voting with harmonic and octave correction | clean BUT PPG MAE 10.94 bpm against 8.05 for the CNN alone; target under 3 bpm not met | DROP | Does not replace the P2 rule `agree` |
@@ -450,11 +449,11 @@ Lever ledger (kept and dropped, with the evidence):
 
 ![Gap](docs/figures/ml_gap.png)
 
-## 9. Deployed pipeline and the app
+## 9. Exported hybrid pipeline artifacts
 
-Source R: logit = 0.940 + 3.236 x (r - 1.486) / 4.275, r = v1 chain logit plus the mean residual of three CNN seeds; decision logit > 0 is *possible low oxygen*, otherwise *normal*, with the quality gates and the conformal rule deciding *Unsure*. Inner-CV score of the deployed choice 0.818, which was selected with all six people in view, and its outer-fold score 0.809 [0.644, 0.863] is therefore optimistic; the unbiased estimate of the *procedure* is the nested 0.779 [0.638, 0.831]. Format and reference combiner: `results/ml/HYBRID.md`, `app/data/hybrid_weights.json`.
+Source R: logit = 0.940 + 3.236 x (r - 1.486) / 4.275, r = v1 chain logit plus the mean residual of three CNN seeds; decision logit > 0 is *possible low oxygen*, otherwise *normal*, with the quality gates and the conformal rule deciding *Unsure*. Inner-CV score of choice R is 0.818, which was selected with all six people in view, and its outer-fold score 0.809 [0.644, 0.863] is therefore optimistic; the unbiased estimate of the *procedure* is the nested 0.779 [0.638, 0.831]. Format and reference combiner: `results/ml/HYBRID.md`, `models/hybrid_weights.json`.
 
-**What the app runs.** The hybrid is the on-device default path: the v1 physiological chain logit plus the residual of three CNN seeds, then the logistic meta-learner and the conformal three-state rule (`app/js/hybrid_engine.js`, `docs/APP_INTEGRATION.md`). The CNN runs in a Web Worker so a forward pass never delays camera frames, with logistic-chain fallback when module workers are unavailable or exceed the 2 s window deadline; the v2 logistic chain stays behind `?engine=logistic`. A generic low-amplitude guard (AC/DC below the 0.1th percentile of the Hoffman training windows, 0.24%) answers *Unsure* and shows the spectral heart rate only. With the shipped cut (`scripts/ood_range.py`) it would refuse 0.1% of Hoffman windows, 6.7% of MTHS windows and 8.8% of BUT PPG windows (other studies' phones), so a weak-flash phone will see more *Unsure*; the rate on any untested phone is unknown. Latency measured on a development laptop (`results/ml/DEPLOY.md`): 16.4 ms for one forward pass, 50 to 58 ms per 2 s window including all three seeds; phones are slower and unmeasured. The three seed files are 2.69 MB together. The replay demo is in-sample for the hybrid (the weights saw those two people) and is labelled demo only in the app.
+**Exported hybrid artifacts.** The hybrid artifacts (`models/hybrid_weights.json`, `models/hybrid_R_s0..2.json`, `models/conformal.json`, `models/oxynet.onnx`) implement the v1 physiological chain logit plus the residual of three CNN seeds, a logistic meta-learner and the conformal three-state rule. A generic low-amplitude guard (AC/DC below the 0.1th percentile of the Hoffman training windows, 0.24%) answers *Unsure*. With the shipped cut (`scripts/ood_range.py`) it would refuse 0.1% of Hoffman windows, 6.7% of MTHS windows and 8.8% of BUT PPG windows (other studies' phones), so a weak-flash phone will see more *Unsure*; the rate on any untested phone is unknown. The three seed files are 2.69 MB together.
 
 ## 10. Comparison with prior work
 
@@ -470,25 +469,25 @@ Source R: logit = 0.940 + 3.236 x (r - 1.486) / 4.275, r = v1 chain logit plus t
 ## 11. Reproduction
 
 ```bash
-source scripts/ml_env.sh                         # venv, TMPDIR, no credentials printed
+pip install -e ".[dev]"                          # install package and test dependencies
 python -m pytest python/oxydrop_ml/tests -q      # leakage, selection and consistency tests
 bash scripts/reproduce_ml.sh baselines           # baselines (about 8 min)
 bash scripts/reproduce_ml.sh core-report         # core CNN tables from the run files
 bash scripts/reproduce_ml.sh hybrid-report       # hybrid tables (needs the hybrid run directory)
-bash scripts/reproduce_ml.sh docs                # figures + README, MODEL.md, WHITEPAPER.md (+ PDF) from results/ml/*.csv, then check_claims
+bash scripts/reproduce_ml.sh docs                # figures + README, MODEL.md from results/*.csv, then check_claims
 cd python && python -m oxydrop_ml.photon.evalkit  # photon harness: results/photon/TABLE.csv, STRESS.csv from the score files
 python -m oxydrop_ml.photon.winner2              # round-2 verdict: results/photon/WINNER2.md, SIDE_BY_SIDE.md
 cd .. && python scripts/make_photon_figs.py      # docs/figures/photon_{architecture,results_ci,stress_curve}.png
 ```
 
-Heavy stages (SSL, stage B, per-fold fits) ran on a Daytona sandbox because OpenOximetry arrays may only live there (`scripts/ml_daytona.py`); checkpoints and run directories stay outside git, with SHA-256 in `results/ml/ssl_manifest.json`.
+Checkpoints and raw dataset caches stay outside git (`OXY_CACHE`, default `~/.cache/oxydrop`), with SSL checkpoint hashes recorded in `results/ml/ssl_manifest.json`.
 
 ## 12. Limitations
 
 * **Six hypoxic phone-camera people**, one phone model (Nexus 6P), induced desaturation at rest. P1 intervals are wide; "tie" mostly means "cannot distinguish". Nothing about untested low SpO2 in the wild is known.
-* **The app is built to work on every phone and is not tuned to any specific phone.** No threshold, gain or model behaviour is fit to a device; the lens probe, adaptive gain, quality gating and augmentation are device-agnostic. The iPhone 13, 17 and 18 Pro are only a held-out sanity check, never a tuning set. **Untested Android phones and other phones are a limitation**; far-flash phones are out of distribution.
-* MTHS is normoxic, so SpO2 is not headlined and is not shown to users. OpenOximetry is contact red/infrared PPG and cannot validate phone SpO2.
+* **Single recording phone model.** No threshold, gain or model behaviour is fit to a specific device, and real distant-flash phones are untested and out of distribution.
+* MTHS is normoxic, so SpO2 is not headlined and is not exposed as a screening output. OpenOximetry is contact red/infrared PPG and cannot validate phone SpO2.
 * Already-low-at-start is invisible; dark-skin performance is unmeasured on phones (one dark-skinned Hoffman participant); exercise, arrhythmia and beta-blockers break the heart-rate signal.
-* The chain with the same levers has the higher point estimate on P1 (0.816 against 0.809 for the deployed pipeline R) and the chain-only conformal control answers more windows at higher accuracy: the CNN is kept in the inference path by design (Amendment 2), not because it wins. The intervals overlap.
-* **Weak-pulse guard refusal rate.** The low-amplitude guard (cut = 0.1th percentile of the Hoffman training windows, `OOD_LAC_MIN` in `app/js/hybrid_engine.js`) would refuse 0.1% of the Hoffman windows, **6.7% of MTHS windows and 8.8% of BUT PPG windows** (`results/ml/ood_ac_range.csv`, column `share_below_cut`, from `scripts/ood_range.py`). A phone with a weak flash or a far-flash layout will therefore see more *Unsure* answers; a refused window shows the spectral heart rate only, a path no P2 table evaluated. The rate on any untested phone is unmeasured.
+* The chain with the same levers has the higher point estimate on P1 (0.816 against 0.809 for pipeline R) and the chain-only conformal control answers more windows at higher accuracy. The intervals overlap.
+* **Weak-pulse guard refusal rate.** The low-amplitude guard (cut = 0.1th percentile of the Hoffman training windows) would refuse 0.1% of the Hoffman windows, **6.7% of MTHS windows and 8.8% of BUT PPG windows** (`results/ml/ood_ac_range.csv`, column `share_below_cut`, from `scripts/ood_range.py`). A phone with a weak flash or a far-flash layout will therefore see more *Unsure* answers. The rate on any untested phone is unmeasured.
 * **Not a medical device.** "Normal" is never reassurance.

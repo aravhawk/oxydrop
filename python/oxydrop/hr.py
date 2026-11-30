@@ -5,7 +5,7 @@ Per trailing window of a causal band-passed PPG channel:
   2. Harmonic-sum score S(f) = P(f) + 0.7 P(2f) over F_LO-3.0 Hz: prefers the FUNDAMENTAL over its 2nd harmonic.
   3. Autocorrelation: smallest-lag peak that is >= 0.85 of the strongest peak (again the fundamental).
   4. Valid only if the two estimates agree within AGREE (15 %), the spectral concentration (SQI) and the autocorrelation peak are strong.
-Anything else is reported as 'not locked' so the app abstains instead of printing a wrong number.
+Anything else is reported as 'not locked' so the pipeline abstains instead of printing a wrong number.
 """
 import numpy as np
 

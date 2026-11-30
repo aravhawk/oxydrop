@@ -1,4 +1,4 @@
-"""Figures for MODEL.md / WHITEPAPER.md / README.md, drawn only from results/ml/*.csv|json (and the model code for the parameter count).
+"""Figures for MODEL.md / README.md, drawn only from results/ml/*.csv|json (and the model code for the parameter count).
 
     python scripts/make_ml_figs.py            # all figures -> docs/figures/ml_*.png
     python scripts/make_ml_figs.py ablation   # a subset by name
@@ -61,7 +61,7 @@ def fig_architecture():
     params = N.CUSTOM['params']()
     fig, ax = plt.subplots(figsize=(12, 6.2))
     blank(ax)
-    ax.text(0.0, 0.995, f'OxyNet student: {params} parameters, 10 s window in, four heads out (shipped as dependency-free JavaScript)', fontsize=11.5, fontweight='bold', va='top')
+    ax.text(0.0, 0.995, f'OxyNet student: {params} parameters, 10 s window in, four heads out', fontsize=11.5, fontweight='bold', va='top')
     w, g, y0, h = 0.108, 0.0165, 0.62, 0.24
     items = [('Input x\n10 x 300\n(10 s, 30 Hz)\nac R,G,B, dt,\nratio-of-ratios x2,\nbeat mask,\nbaseline-relative\nlog DC x3', '#FFF6E5', ORANGE),
              ('Shared stem\nConv1d(1,8,k5)\non R, G, B\n+ 7 aux channels\nConv1d(31,24,k5)\n+ domain emb.', '#EEF4FA', BLUE)]
@@ -109,7 +109,7 @@ def fig_flow():
         box(ax, x, 0.38, w, 0.40, t, fc=fc, ec=ec, fs=7.4)
         if i:
             arrow(ax, x - gap, 0.58, x, 0.58)
-    ax.text(0.0, 0.28, 'Also shown: heart rate and a quality score. The app never shows an SpO2 number: the absolute-SpO2 head is experimental,\nand its only supported test (OpenOximetry, a contact oximeter) is a different sensor.', fontsize=8.2, va='top')
+    ax.text(0.0, 0.28, 'Also shown: heart rate and a quality score. The pipeline never shows an SpO2 number: the absolute-SpO2 head is experimental,\nand its only supported test (OpenOximetry, a contact oximeter) is a different sensor.', fontsize=8.2, va='top')
     ax.text(0.0, 0.08, 'Unsure is the answer to bad placement, motion, no stable pulse, a poor calibration minute, a stall, or a score near the boundary.\n' + NOTE, fontsize=8.2, va='top')
     save(fig, 'ml_flow.png')
 
@@ -196,7 +196,7 @@ def fig_coverage():
     save(fig, 'ml_coverage_accuracy.png')
 
 
-# ----------------------------------------------------------------------------------------------------------------------- 6/9. FEAT-007 figures
+# ----------------------------------------------------------------------------------------------------------------------- 6/9. conformal, OpenOximetry and HR-vote figures
 def _pending_fig(name, title, lines):
     fig, ax = plt.subplots(figsize=(8.5, 3.4))
     blank(ax)

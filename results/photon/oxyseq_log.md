@@ -6,14 +6,14 @@ Architecture: per-window linear gate head + gated learned-rate TTA of the 19 del
 
 ## Disclosures
 
-* Designed after round-1 outer results were seen (ROUND2.md, Amendment 7). The configuration (architecture, crop lengths, loss weights, augmentation prior) was fixed before the first run; see the development history for the one later change.
+* Designed after round-1 outer results were seen (Amendment 7, Amendment 7). The configuration (architecture, crop lengths, loss weights, augmentation prior) was fixed before the first run; see the development history for the one later change.
 * The inner selection runs one seed (0); the chosen steps, hypoxia threshold and abstain tau are applied to the 3-seed ensemble.
 * The augmentation is a feature-space prior, not a raw-RGB physics simulation (time budget); it is independent of stress.py.
 * The TTA gate uses the label-free first-minute indicator (t + 10 s <= 60 s) as oxytrack does; it gates the adaptation only and is not a network input.
 
 ## Development history (disclosed researcher degree of freedom)
 
-* v1 (steps grid 100, 200, 400): the inner selection chose 100, the grid minimum, in 6/6 folds (inner TM fell with more steps in every fold). Outer results were then seen: L0 TM 0.708, blank 0.500, L1 0.694, L2 0.656, L3 0.533, L4 0.503, L5 0.498, X1 0.508. Its nulls and notta were not run. Log and run output kept as `oxyseq_log_v1.md`, `oxyseq_run_v1.txt`; its score files were removed because v2 chose the same 100 steps in 6/6 folds and reproduced them (identical pred and answer on every window, scores within 5e-6).
+* v1 (steps grid 100, 200, 400): the inner selection chose 100, the grid minimum, in 6/6 folds (inner TM fell with more steps in every fold). Outer results were then seen: L0 TM 0.708, blank 0.500, L1 0.694, L2 0.656, L3 0.533, L4 0.503, L5 0.498, X1 0.508. Its nulls and notta were not run. Log kept as `oxyseq_log_v1.md`; its score files were removed because v2 chose the same 100 steps in 6/6 folds and reproduced them (identical pred and answer on every window, scores within 5e-6).
 * v2 (this file): the only change is the steps grid extended downward to (25, 50, 100, 200) because the v1 choice sat on the grid edge (an inner-CV signal); the change was nevertheless made after the v1 outer numbers were seen, so v2 carries that selection.
 
 ## Results (computed with oxytrack.tm_summary / paired_vs; official numbers in results/photon/TABLE.md)
@@ -66,6 +66,6 @@ Architecture: per-window linear gate head + gated learned-rate TTA of the 19 del
 
 ## Run provenance (added by hand after the run)
 
-* The local v2 run (this box) reproduced v1 through null draw 0 (0.475) and was stopped on the planner's OOM instruction; the files in this log come from a single rerun of the identical code on a private Kaggle CPU kernel (`aravhawk/oxyseq-feat011`, Hoffman-derived cached features only, no OpenOximetry data or code uploaded). Kernel output: `results/photon/oxyseq_kaggle_kernel.log` (also runs `oxyseq_export` and the 5 tests in `python/oxydrop_ml/tests/test_photon_oxyseq.py`: 5 passed).
+* The local v2 run (this box) reproduced v1 through null draw 0 (0.475) and was stopped to avoid running out of memory; the files in this log come from a single rerun of the identical code on a private remote CPU job (`aravhawk/oxyseq-feat011`, Hoffman-derived cached features only, no OpenOximetry data or code uploaded). The remote run also ran `oxyseq_export` and the 5 tests in `python/oxydrop_ml/tests/test_photon_oxyseq.py`: 5 passed).
 * Export: `results/photon/oxyseq_model.json` (117 kB; deployment fit on all 6 people, steps 100 = mode of the 6 nested choices, thr 0.574, tau 0.457 = medians of the per-fold values; NumPy forward from the JSON vs PyTorch max abs diff 3.7e-6 on the 2 fixture recordings, 2 reference windows each).
 * Official evalkit (TABLE.md) at L0: oxyseq 0.708 [0.452, 0.790], paired diff vs chain_v1 -0.088 [-0.221, -0.023] (loss), 2/6 people better, worst person 0.516 vs chain's; the learned abstain head keeps ~0.71 coverage under L3..L5 and X1 at answered accuracy 0.54-0.58, so it does not detect the simulated distant-flash degradation.

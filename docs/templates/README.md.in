@@ -1,202 +1,119 @@
 <!-- GENERATED from docs/templates/README.md.in by scripts/render_docs.py. Edit the template, not this file. -->
 # OxyDrop
 
-**Paper:** [paper/OxyDrop_paper.pdf](paper/OxyDrop_paper.pdf) (IEEE conference format, [view on GitHub](https://github.com/aravhawk/oxydrop/blob/main/paper/OxyDrop_paper.pdf))
+**Phone-Camera Hypoxemia Screening Under a Distant Flash: A Leave-One-Person-Out Evaluation With a Simulated Stress Test**
 
-OxyDrop checks, with a phone camera, whether your blood oxygen has dropped from your own baseline. It needs no extra hardware and no install, and no video leaves the phone. OxyDrop is a research prototype, not a medical device.
+Aarush Divakarla, Arav Jain, Heram Nagabhairu (Bentonville High School)
 
-**Code:** [github.com/aravhawk/oxydrop](https://github.com/aravhawk/oxydrop) · **Video figures:** [docs/video/](docs/video/) · **Paper:** [paper/OxyDrop_paper.pdf](paper/OxyDrop_paper.pdf) · **Model card:** [MODEL.md](MODEL.md)
+**Paper:** [paper/OxyDrop_paper.pdf](paper/OxyDrop_paper.pdf) | **Model Card:** [MODEL.md](MODEL.md) | **Data & Weights Licences:** [DATA_LICENSES.md](DATA_LICENSES.md)
 
-## One-page write-up
+> **Research prototype, not a medical device.** OxyDrop does not measure SpO2, does not diagnose, and is evaluated on six induced-hypoxemia participants from a single phone model. Never use it in place of a pulse oximeter or clinical care.
 
-**Problem.** Low blood oxygen often causes no symptoms, and many of the people at risk (COVID-19, COPD or asthma at home, people at altitude, low-resource clinics) have a phone but no pulse oximeter. Phone-camera oximetry already exists ([Hoffman et al., 2022](https://www.nature.com/articles/s41746-022-00665-y)). The open question we studied is whether a small model running in the browser can flag a drop below SpO2 90 on people it has never seen, and say "unsure" when it cannot tell.
+## Overview
 
-**Approach.** The user covers the rear camera and flash with a fingertip. The phone reduces each frame of the colour video to mean R, G and B, computes features for each 2 s window relative to the person's first minute, and runs a small network that outputs one of three states: *Low* ("Possible low oxygen: re-check with a pulse oximeter"), *Normal* ("Normal vs your baseline") or *Unsure* ("Unsure, re-measure"). The shipped network is PhotonDistill v2 ({{phw2:seeds}} seeds of widths {{phw2:hidden}}, {{phw2:params}} parameters). In each leave-one-person-out fold it is distilled from two teachers fitted on the training people only: the logistic chain on clean windows and a DC-colour regression on physics-simulated distant-flash copies. Every score comes from a person the model never saw, with nested tuning inside the training people, 95% person-bootstrap intervals and null-label controls.
+OxyDrop is a reproducible evaluation harness, optical stress-test simulator, and lightweight screening model for detecting a drop below SpO2 90% from smartphone fingertip PPG relative to a person's own 60-second baseline.
 
-**Results** (six hypoxic people from the Hoffman data, time-matched balanced accuracy, 95% person-bootstrap CI):
+- **Evaluation harness (`python/oxydrop_ml/photon/`):** strict leave-one-person-out (LOSO) cross-validation with nested inner-fold selection, time-matched balanced accuracy (TM) that neutralises the elapsed-time shortcut of staircase protocols (clock-only scores 0.50), 2,000-draw person-bootstrap 95% intervals with paired differences against a fixed baseline, and label-permutation null controls.
+- **Simulated distant-flash stress test (`PhotonTwin`):** band-integrated diffusion-theory forward model (Farrell et al., 1992; Prahl, 1998; Jacques, 1998; Jiang et al., 2013) modelling flash-to-lens separation across five in-family levels (L1 to L5) and one out-of-family level (X1) excluded from all training priors.
+- **Models (`python/oxydrop_ml/`, `models/`):**
+  - **PhotonDistill2** (primary distilled model): 3-seed MLP ensemble (widths {{phw2:hidden}}, {{phw2:params}} parameters) on {{phw2:n_in}} causal baseline-relative window features, distilled fold-internally from the logistic chain on clean windows and a 3-feature DC-colour regression on simulated distant-flash copies, with a learned abstention head (JSON and ONNX exports).
+  - **Logistic chain v1/v2** (`python/oxydrop/`): 19-feature physiological baseline (62 parameters).
+  - **OxyNet + Hybrid** (`python/oxydrop_ml/model.py`): 167,588-parameter self-supervised 1D residual CNN and Mondrian conformal abstention experiments.
 
-| Model | Clean light | Paired difference to the chain |
-|---|---|---|
-| Logistic chain (chain_v1, baseline) | {{ph:chain_v1:0|full}} | reference |
-| PhotonDistill v2 (distill2, shipped) | {{ph:distill2:0|full}} | {{ph:distill2:0|d}} |
-| PhotonDistill v2, GPU rerun of the same code | {{ph:distill2_gpu:0|full}} | {{ph:distill2_gpu:0|d}} |
+![PhotonDistill2 architecture](docs/figures/photon_architecture.png)
 
-On clean light PhotonDistill v2 is on par with the chain. It does not beat it: the paired interval includes zero and {{ph:distill2:0|nb}} people score better. A GPU rerun of the same code scored lower, and its paired interval excludes zero, so that run loses to the chain. We report the gap between the two runs as seed variance. Under a *simulated* distant flash, the gain of PhotonDistill v2 over the chain is {{ph:distill2:4|d}} at stress level L4, {{ph:distill2:5|d}} at L5 and {{ph:distill2:X1|d}} at the out-of-family level X1.
+## Headline Results
 
-**Limits and disclosures.**
+All results are leave-one-person-out on the six hypoxic participants of the UW Hoffman dataset (12 recordings, 5,644 scored windows), reporting time-matched balanced accuracy (TM) with 95% person-bootstrap intervals and paired differences against the logistic chain baseline (`results/photon/TABLE.csv`):
 
-* The key result rests on 6 people, of whom 1 is dark-skinned, recorded on 1 phone model. Intervals are wide, and skin-tone fairness on phones cannot be assessed.
-* The stress test is simulated: it models a flash-to-lens offset, and behaviour on real phones with a distant flash is untested.
-* A three-number DC-colour control is nearly as robust under stress as PhotonDistill v2.
-* The round-3 models were designed post hoc, after the earlier held-out results had been seen (Amendments 6 to 8 of the pre-registration). The last round-3 score files arrived one minute after the stated cutoff.
-* The app never shows an SpO2 value, and it cannot tell whether you were already low during the first minute.
-* [Experimental in-browser capture demo](https://aravhawk.github.io/oxydrop/). Real-phone capture is unreliable on current iPhones, where the flash sits far from the lenses, so results here come from recorded datasets, not live capture.
+| Model | Clean light (L0) | Paired diff vs chain (L0) | Simulated stress L4 (diff vs chain) | Simulated stress X1, out-of-family (diff vs chain) |
+| :--- | ---: | ---: | ---: | ---: |
+| Logistic chain v1 (baseline) | {{ph:chain_v1:0|full}} | reference | {{ph:chain_v1:4}} | {{ph:chain_v1:X1}} |
+| DC-colour LR (3 features, no network) | {{ph:ctl_dc_lr:0|full}} | {{ph:ctl_dc_lr:0|d}} | {{ph:ctl_dc_lr:4}} ({{ph:ctl_dc_lr:4|d}}) | {{ph:ctl_dc_lr:X1}} ({{ph:ctl_dc_lr:X1|d}}) |
+| **PhotonDistill2 (primary, CPU)** | **{{ph:distill2:0|full}}** | **{{ph:distill2:0|d}}** | **{{ph:distill2:4}} ({{ph:distill2:4|d}})** | **{{ph:distill2:X1}} ({{ph:distill2:X1|d}})** |
+| PhotonDistill2 (NVIDIA T4 GPU rerun) | {{ph:distill2_gpu:0|full}} | {{ph:distill2_gpu:0|d}} | {{ph:distill2_gpu:4}} ({{ph:distill2_gpu:4|d}}) | {{ph:distill2_gpu:X1}} ({{ph:distill2_gpu:X1|d}}) |
 
-## How to run
+**Key findings and negative results:**
 
-* **Locally:** `npm run serve`, then open http://localhost:8080 (the camera needs HTTPS or localhost). The app is static files in `app/` with no build step.
-* **Tests:** `npm test` runs the decision, parity, capture and docs checks. `npm run test:docs` checks every number in the generated docs against the results files.
-* **Reproduce the results:** `bash scripts/reproduce_ml.sh <stage>` (see [Reproduce](#reproduce)); the photon harness is `python -m oxydrop_ml.photon.evalkit`.
+- **No model beats the logistic chain on clean light.** PhotonDistill2 is on par with the chain (paired {{ph:distill2:0|d}}, {{ph:distill2:0|nb}} people better). A GPU rerun of the same code scored lower ({{ph:distill2_gpu:0|full}}, paired {{ph:distill2_gpu:0|d}}) due to float32 summation order altering inner-fold selection in 5 of 18 seed folds; we report the gap as seed and hardware variance.
+- **Simulated distant-flash robustness.** Under simulated distant flash, PhotonDistill2 outperforms the chain by {{ph:distill2:4|d}} at L4, {{ph:distill2:5|d}} at L5, and {{ph:distill2:X1|d}} at out-of-family X1 (6/6 people better at L4 and X1), while abstaining more as signal quality drops. However, a 3-feature DC-colour logistic regression explains most of this robustness without a neural network.
+- **Earlier CNN and conformal experiments (`MODEL.md`):** On the pre-registered P1 task, the nested hybrid ({{hy:HYBRID_FINAL:tm_bacc|full}}, paired {{pd1:HYBRID_FINAL/chain_v1|d}}) and OxyNet CNN alone ({{ab:full/p23:p1_tm_bacc|full}}, 3-seed ensemble {{cp:P1/-1/chain_v1|cnn}}) tie the logistic chain ({{b1:chain_v1:tm_bacc|full}}); a chain refit with the same nested levers scores {{hy:CHAIN_SAME_LEVERS:tm_bacc}}. OpenOximetry warm-up is the primary driver of CNN skill ({{ab:full/p23:p1_tm_bacc}} vs {{ab:no_openox/p23k:p1_tm_bacc}} without it). Split conformal coverage holds roughly pooled but fails per person.
+- **Limitations:** The low-oxygen dataset has 6 people (1 dark-skinned) on 1 phone model; the stress test is a simulation and real distant-flash phones are untested; round-2 and round-3 models were designed after earlier held-out results had been seen (Amendments 6 to 8); baseline-relative scoring cannot detect hypoxemia already present during the first minute; exercise causes high false-positive rates.
 
-## Credits
+![Simulated distant-flash stress curve](docs/figures/photon_stress_curve.png)
 
-**Datasets** (licences and use in [DATA_LICENSES.md](DATA_LICENSES.md)):
+## Quick Start
 
-* Hoffman et al., "Smartphone camera oximetry in an induced hypoxemia study", npj Digital Medicine 2022 ([paper](https://www.nature.com/articles/s41746-022-00665-y), [data](https://github.com/ubicomplab/oximetry-phone-cam-data), MIT). The only open phone-camera data with SpO2 below 90.
-* MTHS, Samavati et al. ([arXiv:2204.08989](https://arxiv.org/abs/2204.08989), [code and data](https://github.com/MahdiFarvardin/MEDVSE), CC BY-NC-ND 4.0, non-commercial research).
-* BUT PPG v2.0, Brno University of Technology ([PhysioNet](https://physionet.org/content/butppg/2.0.0/), CC BY 4.0).
-* OpenOximetry ([PhysioNet](https://physionet.org/content/openox-repo/1.1.1/), credentialed access; derived aggregates only, never redistributed).
-* PhysioNet PTT-PPG ([PhysioNet](https://physionet.org/content/pulse-transit-time-ppg/1.1.0/)), BIDMC ([PhysioNet](https://physionet.org/content/bidmc/1.0.0/)) and the apnoea neck-oximeter PPG data: unlabeled windows for self-supervised pretraining only.
-* moshekam PPG-during-exercise data (MIT, evaluation only), HealthRing (Zenodo, CC BY, a dropped experiment) and an altitude-chamber pilot (figshare, not relied on); details in [DATA_LICENSES.md](DATA_LICENSES.md).
-
-**Optical constants** (PhotonTwin forward model, [sources](python/oxydrop_ml/optics_data/SOURCES.md)): haemoglobin extinction from S. Prahl, Oregon Medical Laser Center ([OMLC](https://omlc.org/spectra/hemoglobin/summary.html)); melanin absorption and skin scattering from S. L. Jacques, "Skin Optics" ([OMLC](https://omlc.org/news/jan98/skinoptics.html)); camera sensitivity initialised from Jiang et al., WACV 2013.
-
-**Pretrained models and tutorials:** none from third parties. The CNN of the previous engine was pretrained by us, self-supervised, on the datasets above.
-
-**AI tools and compute:**
-
-* [Kiro](https://kiro.dev) with [Claude](https://www.anthropic.com/claude) Opus 5.5 and Sonnet 5.5 (Anthropic): code, analysis and drafting.
-* [T3 Code](https://github.com/pingdotgg/t3code) and Hark: agent tools used during development.
-* [Kaggle](https://www.kaggle.com): GPU kernels.
-* [Daytona](https://www.daytona.io): sandboxes for heavy training.
-* Libraries: numpy, scipy, scikit-learn, PyTorch, XGBoost, LightGBM, matplotlib, Node.js.
-
-The team reviewed the AI-assisted work and can explain every component.
-
-## References
-
-IEEE style; the full list (34 entries) is in [paper/oxydrop_ieee_refs.bib](paper/oxydrop_ieee_refs.bib).
-
-**Datasets**
-
-1. J. S. Hoffman *et al.*, "Smartphone camera oximetry in an induced hypoxemia study," *npj Digital Medicine*, vol. 5, no. 1, p. 146, 2022. <https://doi.org/10.1038/s41746-022-00665-y>
-2. T. Samavati, M. Farvardin, and A. Ghaffari, "Efficient deep learning-based estimation of the vital signs on smartphones" (MTHS dataset), arXiv, 2022. <https://arxiv.org/abs/2204.08989>
-3. A. Nemcova *et al.*, "Brno University of Technology smartphone PPG database (BUT PPG)," PhysioNet, 2024. <https://doi.org/10.13026/tn53-8153>
-4. N. Fong *et al.*, "Open access dataset and common data model for pulse oximeter performance data," *Scientific Data*, vol. 12, p. 570, 2025. <https://doi.org/10.1038/s41597-025-04870-8>
-5. N. Fong, M. Lipnick, P. Bickler, J. Feiner, and T. Law, "OpenOximetry repository," PhysioNet, 2025. <https://doi.org/10.13026/be2e-cn29>
-6. P. Mehrgardt, M. Khushi, S. Poon, and A. Withana, "Pulse transit time PPG dataset," PhysioNet, 2022. <https://doi.org/10.13026/jpan-6n92>
-7. M. Pimentel *et al.*, "BIDMC PPG and respiration dataset," PhysioNet, 2018. <https://doi.org/10.13026/C2208R>
-8. A. L. Goldberger *et al.*, "PhysioBank, PhysioToolkit, and PhysioNet," *Circulation*, vol. 101, no. 23, pp. e215–e220, 2000. <https://doi.org/10.1161/01.CIR.101.23.e215>
-
-**Key papers**
-
-9. P. E. Bickler, J. R. Feiner, and J. W. Severinghaus, "Effects of skin pigmentation on pulse oximeter accuracy at low saturation," *Anesthesiology*, vol. 102, no. 4, pp. 715–719, 2005. <https://doi.org/10.1097/00000542-200504000-00004>
-10. M. W. Sjoding, R. P. Dickson, T. J. Iwashyna, S. E. Gay, and T. S. Valley, "Racial bias in pulse oximetry measurement," *New England Journal of Medicine*, vol. 383, no. 25, pp. 2477–2478, 2020. <https://doi.org/10.1056/NEJMc2029240>
-11. T. J. Farrell, M. S. Patterson, and B. Wilson, "A diffusion theory model of spatially resolved, steady-state diffuse reflectance for the noninvasive determination of tissue optical properties in vivo," *Medical Physics*, vol. 19, no. 4, pp. 879–888, 1992. <https://doi.org/10.1118/1.596777>
-12. S. Prahl, "Tabulated molar extinction coefficient for hemoglobin in water," Oregon Medical Laser Center, 1998. <https://omlc.org/spectra/hemoglobin/summary.html>
-13. S. L. Jacques, "Skin optics," Oregon Medical Laser Center News, Jan. 1998. <https://omlc.org/news/jan98/skinoptics.html>
-14. J. Jiang, D. Liu, J. Gu, and S. Süsstrunk, "What is the space of spectral sensitivity functions for digital color cameras?" in *Proc. IEEE WACV*, 2013, pp. 168–179. <https://doi.org/10.1109/WACV.2013.6475015>
-15. G. Hinton, O. Vinyals, and J. Dean, "Distilling the knowledge in a neural network," arXiv, 2015. <https://arxiv.org/abs/1503.02531>
-16. A. N. Angelopoulos and S. Bates, "Conformal prediction: a gentle introduction," *Foundations and Trends in Machine Learning*, vol. 16, no. 4, pp. 494–591, 2023. <https://doi.org/10.1561/2200000101>
-17. W. Verkruysse, L. O. Svaasand, and J. S. Nelson, "Remote plethysmographic imaging using ambient light," *Optics Express*, vol. 16, no. 26, pp. 21434–21445, 2008. <https://doi.org/10.1364/OE.16.021434>
-
-**Tools**
-
-18. F. Pedregosa *et al.*, "Scikit-learn: machine learning in Python," *Journal of Machine Learning Research*, vol. 12, pp. 2825–2830, 2011. <https://www.jmlr.org/papers/v12/pedregosa11a.html>
-19. A. Paszke *et al.*, "PyTorch: an imperative style, high-performance deep learning library," arXiv, 2019. <https://arxiv.org/abs/1912.01703>
-
-## Full details
-
-> **Earlier rounds. The pre-registered primary metric (P1, detecting SpO2 below 90 on six held-out people) was not beaten.** The previous engine (now behind `?engine=hybrid`), the fixed hybrid pipeline R, scores {{hy:default_R:tm_bacc|full}} against {{b1:chain_v1:tm_bacc|full}} for the best baseline, the shipped logistic chain (a tie). That {{hy:default_R:tm_bacc}} is **optimistic**: pipeline R was chosen after its outer-fold scores had been seen. The unbiased estimate for the whole selection procedure is the nested {{hy:HYBRID_FINAL:tm_bacc|full}}. **The simpler chain has the higher point estimates**: a chain refit with the same levers and no CNN scores {{hy:CHAIN_SAME_LEVERS:tm_bacc}}, and at the same conformal level the chain-only control answers {{cf:chain_v1/0.1:coverage|pct}} of windows at {{cf:chain_v1/0.1:acc|pct}} accuracy against {{cf:deployed_R/0.1:coverage|pct}} at {{cf:deployed_R/0.1:acc|pct}} for the deployed hybrid. All of these intervals overlap, so it is a tie, and the CNN alone ties as well. What held: the CNN beating the weaker baselines (clock, ratio-of-ratios), a calibrated three-state hybrid that runs on the device (ML is the app's core path by design, not because it wins), an open pre-registered leave-one-person-out audit, and an exploratory heart-rate gain (P2, within 5 bpm {{hp:all/HYBRID_agree:within5_full}} against {{hp:all/v2_spectral_acf__forced:within5_full}}) that is **post hoc and comes from BUT PPG**, not a clean win (see below).
-
-> **Round 3, the model the app runs now: PhotonDistill v2, one small trained network. It is on par with the logistic chain on clean light and does not beat it** ({{ph:distill2:0|full}} against {{ph:chain_v1:0|full}} on the photon harness, paired {{ph:distill2:0|d}}, an interval that includes zero, {{ph:distill2:0|nb}} people better) and is more robust under a *simulated* distant flash (out-of-family stress X1: {{ph:distill2:X1}} against {{ph:chain_v1:X1}}, paired {{ph:distill2:X1|d}}). It replaced round 2's PhotonDistill ({{ph:distill:0}}, which lost to the chain) under a rule fixed before any round-3 score; round-3 models were designed after the earlier results were seen, its last files arrived one minute after the stated cutoff, and a three-number colour control is nearly as robust. A rerun of the same code on a GPU scored {{ph:distill2_gpu:0|full}} on clean light (paired {{ph:distill2_gpu:0|d}}) against {{ph:distill2:0}} on the locked run; we report that gap as seed variance. Details and every disclosure: [MODEL.md](MODEL.md) section 0.
-
-> **This project is a prototype and is not medical advice.** It does not measure SpO2, is not a medical device, and the key low-oxygen result rests on only six people. Never use it instead of a pulse oximeter or a clinician. Built for the Veritas AI International High School Hackathon 2026, Health track.
-
-## Who it is for, and input to output
-
-**For** people with COVID-19, COPD, asthma or at altitude who own a phone but no pulse oximeter, and for low-resource clinics. **Input:** a fingertip over the rear camera and flash for 30 to 60 s, reduced on the phone to per-frame mean R, G, B and frame timestamps. **Output:** after a 60 s calibration of *your own* normal (first answer at 70 s), every 2 s one of three results, with exactly these words:
-
-| State | Text on screen | Meaning |
-|---|---|---|
-| Normal | **Normal vs your baseline** | Heart-rate, pulse-shape and light-absorption changes from your own first minute look like the normal group. It cannot tell whether you were already low during that first minute (**oxygen status at start unknown**) |
-| Possible low oxygen | **Possible low oxygen: re-check with a pulse oximeter** | Looks like the low-oxygen group (SpO2 < 90% in the study). Not a diagnosis |
-| Unsure | **Unsure, re-measure** | Bad placement, motion, no stable pulse, a poor calibration, or a score near the boundary. No number is shown |
-
-The app never shows an SpO2 value. It also shows heart rate and a quality score.
-
-![From fingertip video to three states](docs/figures/ml_flow.png)
-
-## The model in one paragraph
-
-**Default engine (round 3): PhotonDistill v2.** A multilayer perceptron ({{phw2:seeds}} seeds of widths {{phw2:hidden}}, {{phw2:params}} parameters) on {{phw2:n_in}} causal window features relative to the person's own first minute, with heads for P(SpO2 < 90), SpO2 (not shown) and its own abstain output. It was trained in each fold from two teachers fitted on the training people only (the logistic chain on clean windows, a DC-colour regression on physics-simulated distant-flash copies). Only the student runs in the app. See [MODEL.md](MODEL.md) section 0 and `docs/figures/photon_architecture.png`.
-
-**Previous engine (`?engine=hybrid`).** A **hybrid**: a physiological logistic chain (heart-rate rise, pulse shape and ratio-of-ratios features, each relative to the person's own first minute) gives a low-oxygen logit, and a **{{v:params}}-parameter 1D CNN** (`OxyNet`, three seeds, dependency-free JavaScript) learns a residual correction to it, with heart-rate, quality and experimental SpO2 heads. The network was pretrained self-supervised and warmed up on contact-oximeter data (OpenOximetry) before fine-tuning on phone video. Details: [MODEL.md](MODEL.md).
-
-![Architecture](docs/figures/ml_architecture.png)
-
-## Results (leave-one-person-out, nested selection, 95% person-bootstrap intervals)
-
-The evaluation protocol was **pre-registered** (commit `{{v:prereg_commit}}`, [PREREGISTRATION.md](python/oxydrop_ml/PREREGISTRATION.md)) before any CNN result existed. A win needs the paired interval of the difference to the **best** honest baseline to exclude zero.
-
-**P1 (primary, pre-registered): detect SpO2 < 90 on the six people of the UW Hoffman data, time-matched balanced accuracy.**
-
-{{@p1_main}}
-
-**The primary metric was not beaten.** The deployed pipeline R ({{hy:default_R:tm_bacc|full}}, optimistic because it was chosen after the outer scores were seen) and the nested per-person-selected hybrid ({{hy:HYBRID_FINAL:tm_bacc|full}}, the unbiased estimate of the selection procedure) both tie the shipped chain ({{b1:chain_v1:tm_bacc|full}}). The CNN alone ties it, and a chain refit with the same levers and no CNN has the higher point estimate, {{hy:CHAIN_SAME_LEVERS:tm_bacc|full}}. The CNN beats only weak baselines (ratio-of-ratios, clock), which is not a pre-registered win. One of three CNN seeds loses to the chain by itself.
-
-**P2 (pre-registered metric, post hoc rule, exploratory): heart rate within 5 bpm, BUT PPG plus MTHS, 100 people.** Hybrid rule {{hp:all/HYBRID_agree:within5_full|full}} against {{hp:all/v2_spectral_acf__forced:within5_full|full}} for the v2 spectral estimator: paired difference {{hpd:all/v2_spectral_acf__forced|d}}. This is **not a clean win**: the rule was chosen after the pooled table had been seen (Amendment 3), and the gain comes from BUT PPG ({{hpd:butppg/v2_spectral_acf__forced|d}}). On MTHS the spectral estimator is nominally better ({{hp:mths/v2_spectral_acf__forced:within5_full}} against {{hp:mths/HYBRID_agree:within5_full}} for the rule, difference {{hpd:mths/v2_spectral_acf__forced|d}}), and on the Hoffman inner folds (the pooled out-of-fold windows of the six Hoffman people that were used to select the rule, not an outer-fold test result) the spectral estimator alone scores {{hr:spec:within5_full}} against {{hr:agree:within5_full}} for the rule that ships. Do not read this as a heart-rate improvement in general.
-
-**P3 (pre-registered): absolute SpO2 on MTHS, MAE.** CNN {{ab:full/p23:p3_mae}} against {{b3:train_mean:mae}} for predicting the training mean: no skill. MTHS is normoxic, so SpO2 is not headlined and not shown to users.
-
-What the experiments say about the network: **the OpenOximetry warm-up is the main source of its skill** (P1 {{ab:full/p23:p1_tm_bacc}} with it, {{ab:no_openox/p23k:p1_tm_bacc}} without); a device-agnostic-augmentation benefit is **not supported**; physics channels change nothing measurable; test-time BatchNorm adaptation hurts. Every lever, kept or dropped, is in the ledger in [MODEL.md](MODEL.md) and the [paper](paper/OxyDrop_paper.pdf).
-
-**Conformal three-state output (secondary, exploratory).** For the **deployed pipeline R** (the model the app runs; nested over people, thresholds from the five other people only) the declared level alpha = 0.10 gives {{cf:deployed_R/0.1:coverage|pct}} answered windows at {{cf:deployed_R/0.1:acc|pct}} accuracy, {{cf:deployed_R/0.1:alert_share_all|pct}} of all hypoxic windows alerted and {{cf:deployed_R/0.1:confident_miss|pct}} called Normal (target 10%). These rows are optimistic, because R was chosen with all six people in view; the nested per-person-selected hybrid gives {{cf:final/0.1:coverage|pct}}, {{cf:final/0.1:acc|pct}} and {{cf:final/0.1:alert_share_all|pct}}. **The chain-only control has the higher point estimates**: {{cf:chain_v1/0.1:coverage|pct}} answered at {{cf:chain_v1/0.1:acc|pct}} accuracy, {{cf:chain_v1/0.1:alert_share_all|pct}} alerted. At the coverage of the v1 band ({{v:v1_cov}}) the deployed pipeline scores {{cm:deployed_R/v1/conformal_mondrian:acc|pct}} against {{cm:deployed_R/v1/conformal_mondrian:reference_acc|pct}} ({{cm:deployed_R/v1/conformal_mondrian|d}} points, a tie by interval, not a win) and the chain control {{cm:chain_v1/v1/conformal_mondrian:acc|pct}}. The coverage guarantee holds roughly pooled and fails per person (person 1: {{cpp:deployed_R/0.1/hof_100001:confident_miss|pct}} of hypoxic windows called Normal).
-
-**SpO2 on a contact oximeter, by skin tone (secondary, not a phone test).** On {{oxc:heldout_people}} held-out OpenOximetry people ({{oxc:heldout_people_with_sao2}} with blood-gas SaO2 labels) the CNN has MAE {{ox:lag_star/R:mae|full}} against {{ox:lag_star/ror_textbook:mae|full}} for the textbook ratio-of-ratios (tie, difference {{oxp:lag_star/R/ror_textbook|d}}) and {{ox:lag_star/train_mean:mae}} for the training mean; the learned label lag is {{oxl:ppg}} s {{oxl:ppg|ci}}. The dark-minus-light MAE gap by ITA tertile is {{oxg:ita/R/mae|d}} ({{oxg:ita/R/mae|n}} people); the Monk 7+ group has too few held-out people to estimate. The contact oximeter itself reads higher in darker skin: dark minus light {{oxb:monk|d}} points by Monk group and {{oxb:ita|d}} by ITA tertile. No SpO2 number is shown to users.
-
-**Heart-rate voting (negative result).** A voting rule over autocorrelation, spectral and CNN estimates gives a clean-clip MAE of {{hv:butppg/vote+harmonic+octave+median5/clean:mae}} bpm on BUT PPG and {{hv:mths/vote+harmonic+octave+median5/clean:mae}} on MTHS (target under 3 bpm not met), is worse than the CNN alone on BUT PPG, and does not replace the P2 rule. For a resting pulse near 48 bpm the 51 bpm spectral floor gives MAE {{hvs:hof_100004/spec_band51:mae}} bpm and a 40 bpm floor {{hvs:hof_100004/spec_band40:mae}}; the CNN does not track that person.
-
-{{@app_state}}
-
-![Ablation](docs/figures/ml_ablation.png)
-
-![Conformal output and OpenOximetry skin-tone test](docs/figures/ml_conformal.png)
-
-![OpenOximetry SaO2 by skin tone](docs/figures/ml_openox_skin.png)
-
-## Where it fails
-
-* **Only six hypoxic phone-camera people exist in open data**, one phone model, induced desaturation at rest: wide intervals, and "tie" mostly means "cannot distinguish". Nothing is known about low oxygen in the wild.
-* **Person-level instability:** the chain is far better on person 1 and the CNN on person 6; no combiner learned from five people exploits it (per-person table in [MODEL.md](MODEL.md)).
-* **Motion, cold fingers, saturated red channel, far-flash phones:** the app answers *Unsure* rather than guess ([figure](docs/figures/ml_failure_modes.png)). The generic low-amplitude guard (cut from the Hoffman training windows only) would have refused {{v:guard_mths}} of MTHS windows and {{v:guard_but}} of BUT PPG windows, against {{v:guard_hof}} of the Hoffman windows it was derived from, so a phone with a weak flash will see more *Unsure* (refused windows still show a spectral heart rate). The rate on any untested phone is unmeasured.
-* **Dark skin:** pulse-oximeter references are biased in darker skin at low saturation (Bickler 2005, Sjoding 2020). Phone-camera fairness cannot be assessed (one dark-skinned participant); the contact-oximeter analysis is in the whitepaper.
-* **Already low at the start**, exercise, arrhythmia and a resting pulse under 51 bpm break the signal.
-* **Every phone:** the app is built to work on every phone and is **not tuned to any specific phone**. The iPhone 13, 17 and 18 Pro the team owns are only a held-out sanity check, never a tuning set. **Untested Android phones and other phones are a limitation.** The per-phone test checklist for the pull request is [docs/PHONE_CHECKLIST.md](docs/PHONE_CHECKLIST.md).
-
-![Failure modes](docs/figures/ml_failure_modes.png)
-
-## Prior work: what is and is not new
-
-Phone-camera low-oxygen detection is **not new**: [Hoffman et al., 2022](https://www.nature.com/articles/s41746-022-00665-y) (81% sensitivity and 79% specificity below 90% SpO2, 5.00 SpO2 MAE; a different protocol, so not a head-to-head comparison), [MTHS (Samavati et al., 2022)](https://arxiv.org/abs/2204.08989), [Sun et al., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7984770/), [Tian et al., 2022](https://doi.org/10.1109/JSTSP.2022.3152352). **What this project adds is limited to** a personalised chain-plus-residual-CNN hybrid on the device with abstention, an open pre-registered leave-one-person-out audit that reports ties and losses, and OpenOximetry-based pretraining and fairness analysis. It is not a first detector, not a new sensing principle and not evidence of superiority.
-
-## Quick start
+Install the Python package (Python 3.12+):
 
 ```bash
-npm run serve            # http://localhost:8080 (camera needs HTTPS or localhost)
-npm test                 # decision logic, JS-vs-Python parity, HR parity, capture simulation, stall, lens probe, CNN parity
-python scripts/check_claims.py   # every number in README, MODEL.md and WHITEPAPER.md against results/ml/*.csv
+pip install -e ".[dev]"          # core evaluation, figures, and tests
+pip install -e ".[ml,onnx,dev]"  # full training (PyTorch, XGBoost, LightGBM, ONNX)
 ```
 
-## Repository map
+Verify documentation claims against the committed result tables:
 
-```
-app/        static PWA, no build step: hybrid_engine.js + hybrid_worker.js (default path), engine.js (v2 quality chain), engine_v1.js (v1 chain), cnn.js + cnn_features.js (CNN), data/ (hybrid members, conformal.json, weights), sw.js
-python/     oxydrop/ (chain, HR, evaluation kit) and oxydrop_ml/ (data, CNN, SSL, training, baselines, hybrid, tests, PREREGISTRATION.md and amendments)
-results/    ml/ (all CSVs behind every number, scores/, CORE_RESULTS.md, BASELINES.md, HYBRID.md), older chain tables
-scripts/    reproduce_ml.sh (stages), ml_numbers.py, render_docs.py, make_ml_figs.py, check_claims.py, build_whitepaper_pdf.sh
-docs/       figures/, templates/ (sources of the generated docs), APP_INTEGRATION.md, PHONE_CHECKLIST.md, ENGINEERED_CHAIN.md (the v1/v2 chain, camera flow, older audit), WRITEUP.md, HR_VALIDATION.md, SPO2_OPTICS.md, PHONE_RETEST.md, REVIEW_RESPONSE.md
-tests/      JS parity, flow and e2e tests; docs_claims.mjs guards wording
+```bash
+python scripts/render_docs.py --check
+python scripts/check_claims.py
 ```
 
-## Reproduce
+Run the unit tests:
 
-`bash scripts/reproduce_ml.sh <stage>` (stages in the script header: `baselines`, `core-*`, `hybrid-*`, `docs`). The README, MODEL.md and WHITEPAPER.md are generated from `results/ml/*.csv` with one command: `bash scripts/reproduce_ml.sh docs` (figures, templates, PDF, then `check_claims.py`). Heavy training ran on a Daytona sandbox; checkpoints stay outside git (SHA-256 in `results/ml/ssl_manifest.json`).
+```bash
+pytest python/oxydrop_ml/tests -q
+```
 
-## Data and licences
+Reproduce the evaluation harness, figures, and paper:
 
-Hoffman (MIT), BUT PPG (CC BY 4.0), MTHS (CC BY-NC-ND 4.0, non-commercial research), OpenOximetry (PhysioNet credentialed, **aggregates only**, never redistributed), plus pretraining sources. **The shipped CNN weights (`app/data/hybrid_R_s*.json`, `oxynet.onnx`) are derived models trained on MTHS and OpenOximetry data. They are NOT under the MIT licence: they are shared for non-commercial, research and education use only, with attribution to MTHS (Samavati et al., CC BY-NC-ND 4.0) and OpenOximetry (PhysioNet)**, under the owner's decision of 2026-11-15, which is not a legal opinion and is not confirmed in writing by the data owners (see [DATA_LICENSES.md](DATA_LICENSES.md) and `app/data/WEIGHTS_LICENSE.md`). No data from users is stored. Code is MIT; the CNN weight files are not (see above). AI tools (Claude) assisted with code, analysis and writing; the team reviewed and can explain every component.
+```bash
+# Regenerate paper figures from committed results
+python scripts/make_photon_figs.py
+python scripts/make_ml_figs.py
 
-## Older documentation
+# Rebuild the paper PDF (requires LaTeX / latexmk)
+cd paper && latexmk -pdf OxyDrop_paper.tex
 
-The v1/v2 logistic chain, the heart-rate validation, the camera flow with its lens probe, the leakage audit and the untested-phone table are in [docs/ENGINEERED_CHAIN.md](docs/ENGINEERED_CHAIN.md). The independent reviews and how each item was handled: [docs/REVIEW_RESPONSE.md](docs/REVIEW_RESPONSE.md) (first review, PR #3) and [docs/REVIEW_RESPONSE_ML.md](docs/REVIEW_RESPONSE_ML.md) (semantic review of the ML branch).
+# Re-run full training stages (requires downloaded datasets; see python/oxydrop_ml/data/README.md)
+bash scripts/reproduce_ml.sh <stage>
+```
+
+## Repository Structure
+
+```
+paper/          LaTeX source (OxyDrop_paper.tex), BibTeX (oxydrop_ieee_refs.bib), generated tables, and compiled PDF
+python/         oxydrop/ (signal processing, HR estimation, logistic chain v1/v2) and oxydrop_ml/ (data pipeline,
+                OxyNet CNN, PhotonTwin forward model, PhotonDistill2, LOSO harness, pre-registration and amendments)
+models/         Exported model weights (distill.json, weights.json, conformal.json, hybrid_weights.json,
+                hybrid_R_s0..2.json, oxynet.onnx) and WEIGHTS_LICENSE.md
+results/        Committed evaluation tables and per-window out-of-fold score CSVs (results/photon/, results/ml/)
+scripts/        Reproducibility pipelines, figure generators, template renderer, and claim verification
+docs/           Figures, templates (README.md.in, MODEL.md.in), and technical notes (ENGINEERED_CHAIN.md,
+                HR_VALIDATION.md, SPO2_OPTICS.md)
+tests/fixtures/ Reference fixtures and two MIT-licensed Hoffman sample recordings for numerical parity tests
+```
+
+## Datasets and Licensing
+
+Code in this repository is licensed under the [MIT License](LICENSE). Raw datasets are not redistributed; full provenance, access requirements, and usage constraints are documented in [DATA_LICENSES.md](DATA_LICENSES.md):
+
+- **UW Hoffman et al. (2022)** (MIT): 6 participants, 12 fingertip recordings, pulse-oximeter SpO2 reference.
+- **BUT PPG v2.0** (CC BY 4.0): 3,840 smartphone PPG clips from 38 participants with ECG reference for heart-rate validation.
+- **MTHS** (CC BY-NC-ND 4.0, non-commercial research): 62 participants, normoxic fingertip video; aggregates only.
+- **OpenOximetry** (PhysioNet credentialed): contact red/IR PPG with arterial SaO2 and skin-tone metadata; used for CNN pretraining and held-out skin-tone analysis; aggregates only.
+- **PhysioNet PTT-PPG, BIDMC, apnoea neck PPG, and moshekam exercise PPG** (MIT): unlabeled pretraining windows and exercise false-alarm evaluation.
+
+The logistic chain (`models/weights.json`) and PhotonDistill2 (`models/distill.json`, `results/photon/distill2_weights.json`) are fit on Hoffman data (MIT) only. The earlier CNN weights (`models/hybrid_R_s*.json`, `models/oxynet.onnx`) were trained on MTHS and OpenOximetry and are **not** under the MIT license; they are shared for non-commercial research and education use only with attribution (see [models/WEIGHTS_LICENSE.md](models/WEIGHTS_LICENSE.md) and [DATA_LICENSES.md](DATA_LICENSES.md)).
+
+## Citation
+
+If you use this code, evaluation harness, or paper, please cite:
+
+```bibtex
+@misc{divakarla2026oxydrop,
+  title  = {Phone-Camera Hypoxemia Screening Under a Distant Flash: A Leave-One-Person-Out Evaluation With a Simulated Stress Test},
+  author = {Divakarla, Aarush and Jain, Arav and Nagabhairu, Heram},
+  year   = {2026},
+  url    = {https://github.com/aravhawk/oxydrop}
+}
+```

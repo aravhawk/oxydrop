@@ -1,8 +1,8 @@
-# OxyNet specification (the graph FEAT-006 trains and FEAT-009 ships)
+# OxyNet specification 
 
-Code: `python/oxydrop_ml/model.py` (torch), `python/oxydrop_ml/export_js.py` (BatchNorm folding, ONNX, fixtures), `app/js/cnn.js` (browser forward pass), `app/js/cnn_features.js` (streaming input builder). Input construction is defined by `python/oxydrop_ml/features.py` (`windows_to_tensor`, FEAT-003); the JS port follows it step for step.
+Code: `python/oxydrop_ml/model.py` (torch), `python/oxydrop_ml/export_js.py` (BatchNorm folding, ONNX, fixtures). Input construction is defined by `python/oxydrop_ml/features.py` (`windows_to_tensor`); the JS port follows it step for step.
 
-This is a research prototype, not a medical device. The shipped weights are the three residual-CNN seeds of the final hybrid (`app/data/hybrid_R_s{0,1,2}.json`, see `results/ml/HYBRID.md`); `app/data/oxynet.onnx` is the ONNX export of seed 0 and `tests/fixtures/cnn_ref.json` its PyTorch reference.
+This is a research prototype, not a medical device. The shipped weights are the three residual-CNN seeds of the final hybrid (`models/hybrid_R_s{0,1,2}.json`, see `results/ml/HYBRID.md`); `models/oxynet.onnx` is the ONNX export of seed 0 and `tests/fixtures/cnn_ref.json` its PyTorch reference.
 
 ## Input
 
@@ -45,20 +45,20 @@ Teacher (`teacher_cfg()`): slot width 16, stem 64, widths 64/128/192/256, depths
 
 ### Baseline subtraction
 
-The low-oxygen head sees `emb - emb_base`, where `emb_base` is the **mean of `emb` over the person's own calibration windows** (the windows ending in the first 60 s, label free; on device: run `forward` on each calibration window, keep `out.emb`, average with `meanEmbedding`). During training use the same recipe per recording (detach it or not, a FEAT-006 choice; the exporter does not care). With `emb_base = 0` the head sees the raw embedding. `side` carries the same baseline-relative idea for scalar physics features. The baseline never uses labels.
+The low-oxygen head sees `emb - emb_base`, where `emb_base` is the **mean of `emb` over the person's own calibration windows** (the windows ending in the first 60 s, label free; on device: run `forward` on each calibration window, keep `out.emb`, average with `meanEmbedding`). During training use the same recipe per recording (detach it or not, a training choice; the exporter does not care). With `emb_base = 0` the head sees the raw embedding. `side` carries the same baseline-relative idea for scalar physics features. The baseline never uses labels.
 
 ## Sizes (this repo state)
 
-Student 167,588 parameters without the training-only head (167,653 with it), 11.6 M multiply-adds per window, JSON 874 KB (base64 float32), ONNX 711 KB. Teacher about 1.9 M parameters. JS forward about 17 ms median per window on the development laptop (Node 26, one thread).
+Student 167,588 parameters without the training-only head (167,653 with it), 11.6 M multiply-adds per window, JSON 874 KB (base64 float32), ONNX 711 KB. Teacher about 1.9 M parameters.
 
 ## Files and how they agree
 
-- `app/data/hybrid_R_s{0,1,2}.json` (one file per seed, exported by `export_js.py`/`export_hybrid.py`): `{format:'oxynet-v1', config, input, hr, outputs, params, tensors{name:{shape,b64}}, ops[]}`. BN is folded in float64 and stored as float32.
-- `app/data/oxynet.onnx`: eval-mode graph, inputs `x, domain, side, emb_base`, outputs `hr_logits, spo2, spo2_logvar, lowox_logit, sqi_logit, emb`. `onnxruntime` agrees with torch to 1e-5 absolute plus 1e-6 relative (float32 spacing at spo2 near 93 is 7.6e-6).
-- `tests/fixtures/cnn_ref.json`: random, contact-domain and recorded (Hoffman 100001L) inputs with torch outputs for every head, plus streaming feature checks (uniform dt, irregular dt, noise, contact mask). `cnn_parity.mjs` requires JS to match torch to 1e-4 (measured about 1e-5 or better).
-- Regenerate everything from the repo root with `ml_venv/bin/python python/oxydrop_ml/export_js.py` (random init) or `--ckpt model.pt` (a `{cfg, state}` dict from `train.py`). The feature part of the fixture records the sha256 of `features.py` it was built from.
+- `models/hybrid_R_s{0,1,2}.json` (one file per seed, exported by `export_js.py`/`export_hybrid.py`): `{format:'oxynet-v1', config, input, hr, outputs, params, tensors{name:{shape,b64}}, ops[]}`. BN is folded in float64 and stored as float32.
+- `models/oxynet.onnx`: eval-mode graph, inputs `x, domain, side, emb_base`, outputs `hr_logits, spo2, spo2_logvar, lowox_logit, sqi_logit, emb`. `onnxruntime` agrees with torch to 1e-5 absolute plus 1e-6 relative (float32 spacing at spo2 near 93 is 7.6e-6).
+- `tests/fixtures/cnn_ref.json`: random, contact-domain and recorded (Hoffman 100001L) inputs with torch outputs for every head, plus streaming feature checks (uniform dt, irregular dt, noise, contact mask).
+- Regenerate everything from the repo root with `python python/oxydrop_ml/export_js.py` (random init) or `--ckpt model.pt` (a `{cfg, state}` dict from `train.py`). The feature part of the fixture records the sha256 of `features.py` it was built from.
 
-## Notes for training (FEAT-006)
+## Notes for training
 
 - Build `OxyNet(OxyCfg(**cfg))`, call `net(x, domain, side, emb_base, with_aux=True)` in training. Loss terms: soft-label CE on `hr_logits`, Gaussian NLL on `spo2/spo2_logvar` (clamp the log-variance in the loss), BCE on `lowox_logit` and `sqi_logit`, MSE or Huber on `aux_spo2` for domain-1 batches only.
 - Checkpoints for the exporter: `torch.save({'cfg': net.cfg.to_dict(), 'state': net.state_dict()}, path)`. `export_js.py` rebuilds the net from `cfg` and loads `state`. The exporter drops `aux_spo2.*` weights automatically.

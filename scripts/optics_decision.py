@@ -5,15 +5,17 @@
 
 Inputs: the nested-LOPO optics scores written by scripts/optics_experiment.py (scores.pkl in OXY_TMP) and results/loPO_v2_windows.csv
 (shipped TINY v2 LOPO probabilities + lock flag). Compared on the SAME windows: evaluated (t >= 60 s), optics gate passed, v2 pulse locked.
-Run: /home/aravhawk/.t3/scratch/veritas/oxy_push/.venv/bin/python -s scripts/optics_decision.py
+Run: python -s scripts/optics_decision.py
 Writes results/optics_experiment/decision_rule.csv
 """
 import os, sys, pickle
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); SUB = os.path.dirname(HERE)
-sys.path.insert(0, HERE); sys.path.insert(0, '/home/aravhawk/.t3/scratch/veritas/pivot')
+sys.path.insert(0, HERE)
+if os.environ.get('OXY_PIVOT'):
+    sys.path.insert(0, os.environ['OXY_PIVOT'])
 import kit
-TMP = os.environ.get('OXY_TMP', '/home/aravhawk/.t3/scratch/optics_tmp')
+TMP = os.environ.get('OXY_TMP', os.path.expanduser('~/.cache/oxydrop/optics_tmp'))
 S = pickle.load(open(TMP + '/scores.pkl', 'rb')); SC, gate = S['SCORES'], S['gate']
 V2 = pd.read_csv(SUB + '/results/loPO_v2_windows.csv')
 F = kit.df[['rec', 't']].merge(V2[['rec', 't', 'p', 'valid']], on=['rec', 't'], how='left')

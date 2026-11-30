@@ -1,6 +1,6 @@
-"""Conformal 3-state output (Normal / Possible low oxygen / Unsure) on the final hybrid score (FEAT-007, python/oxydrop_ml/amendments/AMENDMENT_5_conformal_openox.md).
+"""Conformal 3-state output (Normal / Possible low oxygen / Unsure) on the final hybrid score (python/oxydrop_ml/amendments/AMENDMENT_5_conformal_openox.md).
 
-    python -m oxydrop_ml.conformal calib  --runs RUNS/hyb_A --seeds 0 1 2 --res ../results/ml      # scores/conformal_inputs_hoffman.csv (host, needs the FEAT-008 run tables)
+    python -m oxydrop_ml.conformal calib  --runs RUNS/hyb_A --seeds 0 1 2 --res ../results/ml      # scores/conformal_inputs_hoffman.csv (host, needs the run tables)
     python -m oxydrop_ml.conformal run    --res ../results/ml                                                                           # all CSVs of the nested evaluation (score CSVs only)
     python -m oxydrop_ml.conformal report --res ../results/ml                                                                           # CONFORMAL.md from the CSVs
 
@@ -230,10 +230,10 @@ def band_from_decisions(dec, y):
     return float(a.mean()), float((dec[a] == y[a]).mean()), float(((dec == 1) & (y == 1)).sum() / max((y == 1).sum(), 1))
 
 
-# ------------------------------------------------------------------------------------------------ nested calibration scores (needs the FEAT-008 run tables)
+# ------------------------------------------------------------------------------------------------ nested calibration scores (needs the run tables)
 SYSTEMS = ('final', 'deployed_R', 'chain_v1')
 SYSTEM_TEXT = {'final': 'HYBRID_FINAL: pipeline selected per outer person by the inner folds (Amendment 2), the confirmatory headline',
-               'deployed_R': 'deployed pipeline R fixed for every person (source R, no per-user calibration, k = 1, what the app runs); exploratory, R was chosen on all six people',
+               'deployed_R': 'deployed pipeline R fixed for every person (source R, no per-user calibration, k = 1, what the pipeline runs); exploratory, R was chosen on all six people',
                'chain_v1': 'v1 chain logit alone (control; the same procedure on the incumbent)'}
 
 

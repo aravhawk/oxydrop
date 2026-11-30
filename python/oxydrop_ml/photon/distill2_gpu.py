@@ -5,7 +5,7 @@ Only change vs distill2: distill2.train is replaced by `train` below, which move
 torch.cuda.is_available()). Batch order (CPU torch.Generator) and initialisation (torch.manual_seed on CPU before .to(device)) match the CPU code, so
 the only differences are floating-point (cuDNN/cuBLAS) ones. Teachers (sklearn) stay on CPU, as in distill2.
 
-Run on a Kaggle GPU kernel (kaggle/distill2_gpu/ in this repo is the kernel script):
+Run on a GPU:
     DISTILL_PACK=.../distill_pack.npz python -m oxydrop_ml.photon.distill2_gpu --model distill2_gpu_s0 --fold 0
     DISTILL_PACK=... python -m oxydrop_ml.photon.distill2_gpu --collect          # score files distill2_gpu*__L*.csv + distill2_gpu_fold_info.json
     DISTILL_PACK=... DISTILL_FIXTURE=... python -m oxydrop_ml.photon.distill2_gpu --export   # results/photon/distill2_gpu_weights.json

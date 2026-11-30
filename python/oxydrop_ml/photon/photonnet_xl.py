@@ -8,7 +8,7 @@
 
 Imports photonnet.py (data bundle, labels, Prep, PhotonTwin Decoder); photonnet.py itself is unchanged.
 
-INFERENCE NETWORK (plain ops on the 39 FlashGap / distill window features, flashgap.COLS, the same features app/js/distill_features.js computes):
+INFERENCE NETWORK (plain ops on the 39 FlashGap / distill window features, flashgap.COLS):
   x_std = (clip(x, lo, hi) - m) / s                          training-row winsorisation + scaler (photonnet.Prep)
   h = tanh(W2 tanh(W1 x_std + b1) + b2)                      encoder 39 -> 96 -> 96
   z = 2 P_SD tanh(W_z h)                                     4 physical latents (d_sat, d_ln_fb, d_ln_alpha, d_ln_rho) vs the first minute

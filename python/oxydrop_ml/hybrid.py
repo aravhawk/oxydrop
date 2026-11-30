@@ -1,4 +1,4 @@
-"""Hybrid (physics chain + CNN) P1 pipeline of FEAT-008: candidates, inner-fold selection, outer scoring, tables.
+"""Hybrid (physics chain + CNN) P1 pipeline of candidates, inner-fold selection, outer scoring, tables.
 
 Protocol, declared in amendments/AMENDMENT_2_hybrid.md BEFORE any hybrid outer score existed:
   per outer person o (leave-one-person-out over the 6 Hoffman people)

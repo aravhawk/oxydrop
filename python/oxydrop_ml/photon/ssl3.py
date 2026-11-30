@@ -1,9 +1,9 @@
 """SSL3 (round-3 candidate R3-SSL): OxyNet encoder pretrained self-supervised (contrastive NT-Xent + masked reconstruction) on public,
 non-OpenOx, non-MIMIC PPG, then fine-tuned END TO END (encoder unfrozen, small LR) leave-one-person-out on Hoffman with freshly initialised
 multi-task heads (hypoxia, SpO2 + log-variance, HR, quality/abstain) and the FlashGap distant-flash augmentation prior. The deployed model is ONE
-OxyNet (the architecture app/js/cnn.js runs); see ssl3_export.py.
+OxyNet; see ssl3_export.py.
 
-    python -m oxydrop_ml.photon.ssl3 bundle                 # local, light: write the public pretraining subset for the Kaggle dataset
+    python -m oxydrop_ml.photon.ssl3 bundle                 # local, light: write the public pretraining subset for remote training
     python -m oxydrop_ml.photon.ssl3 pretrain --sec 600     # GPU: SSL pretraining -> CACHE/ssl3/ssl3_pre.pt
     python -m oxydrop_ml.photon.ssl3 prep                   # OxyNet tensors of every Hoffman recording version (clean, aug<k>, L1..L5, X1)
     python -m oxydrop_ml.photon.ssl3 fit --variant s0       # nested LOSO fine-tuning; s<k> = seed k, n<d> = null draw d (labels permuted)
@@ -16,13 +16,13 @@ kept from pretraining as part of the encoder.
 
 Pretraining corpus (provenance: data/pretrain.py, data/butppg, data/mths): PhysioNet PTT-PPG, moshekam exercise PPG, the apnoea neck oximeter (contact
 PPG, band-passed AC, [300, 2]), BUT PPG and MTHS smartphone PPG (ready OxyNet tensors [10, 300], phone domain). OpenOximetry and BIDMC (a MIMIC-II
-derivative) are excluded, so the corpus may run on Kaggle. assert_pretrain_disjoint checks that no pretraining subject is a Hoffman person.
+derivative) are excluded, so the corpus may run on a public compute host. assert_pretrain_disjoint checks that no pretraining subject is a Hoffman person.
 Objectives: two GPU-augmented views of each window (amplitude / per-channel gain, circular time shift, white noise, baseline wander, one span masked to 0,
 slot dropout, aux-channel jitter); NT-Xent (temperature 0.2) on the projected fc_emb embedding + masked reconstruction (a small conv decoder on the
 last encoder feature map rebuilds the standardised waveform slots of the masked span of view 1). Contact windows are shown half as contact (domain 1)
 and half as phone-like (domain 0, third slot = random mix of the two wavelengths), as in ssl_pretrain.py.
 
-Fine-tuning protocol (ROUND2.md / ROUND3.md):
+Fine-tuning protocol (Amendment 7 / Amendment 8):
   * LOSO by person, 6 outer folds. Per outer fold, inner leave-one-person-out over the 5 training people selects the number of epochs
     (EPOCH_GRID, checkpoints of one run) on 0.5 TM(clean inner OOF) + 0.5 TM(augmented inner OOF), ties to fewer epochs, and the abstain threshold
     on sigmoid(quality) (inner-OOF quantile in Q_GRID with the best answered bal. acc., ties to higher coverage). The held-out person is never used.

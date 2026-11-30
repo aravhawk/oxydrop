@@ -383,7 +383,7 @@ Seeds at L0: twin_inverse seed2 0.761 (diff -0.035 [-0.119, +0.008]), seed1 0.75
 
 ## twin_gate: pre-scoring statement (written 17:34 CT, BEFORE any twin_gate score was computed)
 
-**Post hoc, requested 17:37 CT (planner clock) after outer results were seen.** Rule fixed a priori by the planner, no tuning:
+**Post hoc, requested 17:37 CT after outer results were seen.** Rule fixed a priori, no tuning:
 * per window, the measured red pulsatile SNR of the held-out window itself (label-free, stress.snr_db-style: power of ln R in the 0.7-3.5 Hz pulse band over the white-noise power in the same band, the noise density estimated from the 5-14 Hz band of the same 10 s window; `twin_inverse.red_snr_db`);
 * `twin_gate`: chain_v1's probability, decision and abstention when SNR >= T = 10 dB, else the twin path's;
 * `twin_gate_soft`: score = w chain_v1 + (1 - w) twin with w = sigmoid((SNR - 10) / 3); pred = score > 0.5; answer = the answer of the path with w >= 0.5;

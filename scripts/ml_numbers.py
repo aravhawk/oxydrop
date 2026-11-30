@@ -1,4 +1,4 @@
-"""Single source of numbers for README.md, MODEL.md and WHITEPAPER.md.
+"""Single source of numbers for README.md and MODEL.md.
 
 Every number that appears in those documents is resolved here from the CSV / JSON files under results/ml/ (produced by the
 committed scripts in python/oxydrop_ml/). The Markdown templates (docs/templates/*.md.in) contain tokens such as
@@ -10,7 +10,7 @@ committed scripts in python/oxydrop_ml/). The Markdown templates (docs/templates
 
 and scripts/render_docs.py replaces them. Nothing numeric is typed by hand in a template (scripts/check_claims.py enforces that).
 Sections that depend on results that do not exist yet (conformal output, OpenOximetry SpO2 by skin tone, HR voting, written by
-the FEAT-007 branch) render a clearly marked PENDING block and render fully once their CSV files exist.
+the branch) render a clearly marked PENDING block and render fully once their CSV files exist.
 
 Run `python scripts/ml_numbers.py` to print the token catalogue sizes, or import `resolve(token)` / `block(name)`.
 """
@@ -351,7 +351,7 @@ def _ns_hgrid(args, mod):
 
 
 def _ns_bn(args, mod):
-    """bn:<candidate>:<col> from hybrid_p1.csv (FEAT-006 stack / BatchNorm adaptation, seed 0)"""
+    """bn:<candidate>:<col> from hybrid_p1.csv (stack / BatchNorm adaptation, seed 0)"""
     r = _row(rd('hybrid_p1.csv'), candidate=args[0])
     col = args[1]
     if mod == 'ci':
@@ -683,15 +683,6 @@ def _found(kind: str) -> list[str]:
     return sorted(set(out))
 
 
-def _app_state() -> dict:
-    """What the app in this tree actually runs (generator detects it; docs never assert more than the tree shows)."""
-    app_js = os.path.join(ROOT, 'app/js/app.js')
-    txt = open(app_js).read() if os.path.exists(app_js) else ''
-    hybrid_file = os.path.exists(os.path.join(ROOT, 'app/js/hybrid_engine.js')) or os.path.exists(os.path.join(ROOT, 'app/js/cnn_engine.js'))
-    wired = bool(re.search(r'(hybrid_engine|cnn_engine|HybridEngine|CnnEngine)', txt))
-    return {'wired': hybrid_file and wired, 'weights_exported': os.path.exists(os.path.join(ROOT, 'app/data/hybrid_weights.json'))}
-
-
 CUSTOM = {
     'params': _params,
     'prereg_commit': _prereg_commit,
@@ -720,19 +711,15 @@ CUSTOM = {
     'sel_R': lambda: str(_sel_counts().get('R', 0)),
     'sel_cp': lambda: str(_sel_counts().get('c+p', 0)),
     'sel_P': lambda: str(_sel_counts().get('P', 0)),
-    'deploy_inner_cv': lambda: f(rj('../../app/data/hybrid_weights.json')['pipeline']['inner_cv_tm_bacc']) if False else f(
-        json.load(open(os.path.join(ROOT, 'app/data/hybrid_weights.json')))['pipeline']['inner_cv_tm_bacc']),
-    'deploy_coef': lambda: f(json.load(open(os.path.join(ROOT, 'app/data/hybrid_weights.json')))['pipeline']['meta']['coef'][0]),
-    'deploy_intercept': lambda: f(json.load(open(os.path.join(ROOT, 'app/data/hybrid_weights.json')))['pipeline']['meta']['intercept']),
-    'deploy_mean': lambda: f(json.load(open(os.path.join(ROOT, 'app/data/hybrid_weights.json')))['pipeline']['meta']['mean'][0]),
-    'deploy_scale': lambda: f(json.load(open(os.path.join(ROOT, 'app/data/hybrid_weights.json')))['pipeline']['meta']['scale'][0]),
-    'member_kb': lambda: f"{os.path.getsize(os.path.join(ROOT, 'app/data/hybrid_R_s0.json')) / 1e6:.2f} MB",
-    'members_mb': lambda: f"{sum(os.path.getsize(os.path.join(ROOT, f'app/data/hybrid_R_s{i}.json')) for i in range(3)) / 1e6:.1f} MB",
-    'onnx_kb': lambda: f"{os.path.getsize(os.path.join(ROOT, 'app/data/oxynet.onnx')) / 1e3:.0f} KB",
-    'deploy_fwd_ms': lambda: _deploy_value(r'one OxyNet forward pass[^|]*\|\s*([\d.]+) ms'),
-    'deploy_win_ms': lambda: _deploy_value(r'full hybrid window[^|]*\|\s*([\d]+ to [\d]+ ms)'),
-    'deploy_mb': lambda: f"{sum(os.path.getsize(os.path.join(ROOT, f'app/data/hybrid_R_s{i}.json')) for i in range(3)) / 1e6:.2f} MB",
-    'app_state': lambda: 'wired' if _app_state()['wired'] else 'not-wired',
+    'deploy_inner_cv': lambda: f(json.load(open(os.path.join(ROOT, 'models/hybrid_weights.json')))['pipeline']['inner_cv_tm_bacc']),
+    'deploy_coef': lambda: f(json.load(open(os.path.join(ROOT, 'models/hybrid_weights.json')))['pipeline']['meta']['coef'][0]),
+    'deploy_intercept': lambda: f(json.load(open(os.path.join(ROOT, 'models/hybrid_weights.json')))['pipeline']['meta']['intercept']),
+    'deploy_mean': lambda: f(json.load(open(os.path.join(ROOT, 'models/hybrid_weights.json')))['pipeline']['meta']['mean'][0]),
+    'deploy_scale': lambda: f(json.load(open(os.path.join(ROOT, 'models/hybrid_weights.json')))['pipeline']['meta']['scale'][0]),
+    'member_kb': lambda: f"{os.path.getsize(os.path.join(ROOT, 'models/hybrid_R_s0.json')) / 1e6:.2f} MB",
+    'members_mb': lambda: f"{sum(os.path.getsize(os.path.join(ROOT, f'models/hybrid_R_s{i}.json')) for i in range(3)) / 1e6:.1f} MB",
+    'onnx_kb': lambda: f"{os.path.getsize(os.path.join(ROOT, 'models/oxynet.onnx')) / 1e3:.0f} KB",
+    'deploy_mb': lambda: f"{sum(os.path.getsize(os.path.join(ROOT, f'models/hybrid_R_s{i}.json')) for i in range(3)) / 1e6:.2f} MB",
     'guard_hof': lambda: pct(_row(rd('ood_ac_range.csv'), dataset='hoffman', percentile=0.1).share_below_cut),
     'guard_mths': lambda: pct(_row(rd('ood_ac_range.csv'), dataset='mths', percentile=0.1).share_below_cut),
     'guard_but': lambda: pct(_row(rd('ood_ac_range.csv'), dataset='butppg', percentile=0.1).share_below_cut),
@@ -859,7 +846,7 @@ def block_p1_main(short=True) -> str:
     rows.append(['CNN alone, 3-seed ensemble through the per-fold recalibration (`default_P`)', f(dp.tm_bacc), ci(dp.ci_lo, dp.ci_hi), pm(dp.fold_mean, dp.fold_sd), f(dp.auroc), 'n/a',
                  'exploratory'])
     dr = _row(rd('hybrid_p1_final.csv'), model='default_R')
-    rows.append(['**Deployed pipeline R** (the app; chain + CNN residual). Optimistic: chosen after the outer scores were seen', f(dr.tm_bacc), ci(dr.ci_lo, dr.ci_hi),
+    rows.append(['**Exported pipeline R** (chain + CNN residual). Optimistic: chosen after the outer scores were seen', f(dr.tm_bacc), ci(dr.ci_lo, dr.ci_hi),
                  pm(dr.fold_mean, dr.fold_sd), f(dr.auroc), 'n/a', 'exploratory; interval overlaps the best baseline, no paired test run'])
     h = _row(rd('hybrid_p1_final.csv'), model='HYBRID_FINAL')
     g = _row(rd('hybrid_p1_final_gap.csv'), model='HYBRID_FINAL')
@@ -1021,7 +1008,7 @@ def block_levers(short: bool = False) -> str:
     hc = _row(rd('hybrid_p2.csv'), scope='all', model='cnn_alone')
     rows.append(['HR: average CNN and v2 spectral when they agree within 5 bpm', f'within 5 bpm {f(hr.within5_full)} vs CNN alone {f(hc.within5_full)}', 'KEEP', 'Declared design choice made after seeing the pooled table (Amendment 3)'])
     hp = healthring_row()
-    rows.append(['HealthRing PPG pretraining (Kaggle kernel, different CNN; predictions only)', hp, 'DROP', 'Tie with training from scratch; no weights, cannot initialise OxyNet'])
+    rows.append(['HealthRing PPG pretraining (remote job, different CNN; predictions only)', hp, 'DROP', 'Tie with training from scratch; no weights, cannot initialise OxyNet'])
     cmv = _row(rd('conformal_matched.csv'), system='final', reference='v1', variant='conformal_mondrian')
     cmc = _row(rd('conformal_matched.csv'), system='chain_v1', reference='v1', variant='conformal_mondrian')
     rows.append(['Conformal 3-state abstention (Mondrian, alpha 0.10)', f'hybrid {pct(cmv.acc)} at v1 coverage {pct(cmv.coverage)} against {pct(cmv.reference_acc)} for the hand-set v1 band ({100 * cmv.diff_acc:+.1f} points [{100 * cmv.diff_lo:+.1f}, {100 * cmv.diff_hi:+.1f}]); the same step on the chain: {pct(cmc.acc)}',
@@ -1091,8 +1078,8 @@ def block_ssl() -> str:
                      ['SSL, no OpenOximetry', f'{int(n.step.iloc[-1]):,}', f(n.loss.iloc[0], 2), f(n.loss.iloc[-1], 2), f(n.top1.iloc[-1], 2)]], ['l', 'r', 'r', 'r', 'r'])
 
 
-# ------------------------------------------------------------------------------------------------------------ FEAT-007 sections (typed tables from conformal_*, openox_spo2_*, hr_vote_*)
-SYS_LABEL = {'final': 'Hybrid, per-person selected (nested)', 'deployed_R': '**Deployed pipeline R** (the app; optimistic)', 'chain_v1': 'v1 chain alone (control)'}
+# ------------------------------------------------------------------------------------------------------------ sections (typed tables from conformal_*, openox_spo2_*, hr_vote_*)
+SYS_LABEL = {'final': 'Hybrid, per-person selected (nested)', 'deployed_R': '**Exported pipeline R** (optimistic)', 'chain_v1': 'v1 chain alone (control)'}
 
 
 def _cf_row(system: str, alpha: float, method: str = 'mondrian') -> pd.Series:
@@ -1263,7 +1250,7 @@ def block_conformal(full: bool = False) -> str:
         r = _cf_row(s, 0.1)
         rows.append([SYS_LABEL[s], _cf_cell(r, 'coverage', 'pcti'), _cf_cell(r, 'acc', 'pcti'), _cf_cell(r, 'alert_share_all', 'pcti'), pct(r.confident_miss),
                      f'{pct(r.share_normal, 0)} / {pct(r.share_low, 0)} / {pct(r.share_unsure, 0)}'])
-    out = [f'**Held-out conformal output at the declared level alpha = 0.10** (Mondrian, thresholds from the five other people only, {int(_cf_row("final", 0.1).n):,} Hoffman windows after the first minute, 95% person-bootstrap CIs). The deployed pipeline R is the model the app runs; its row is exploratory and optimistic because R was chosen with all six people in view. The per-person selected row is the nested estimate of the selection procedure. The chain-only control has the higher point estimates:', '',
+    out = [f'**Held-out conformal output at the declared level alpha = 0.10** (Mondrian, thresholds from the five other people only, {int(_cf_row("final", 0.1).n):,} Hoffman windows after the first minute, 95% person-bootstrap CIs). The deployed pipeline R is the exported model; its row is exploratory and optimistic because R was chosen with all six people in view. The per-person selected row is the nested estimate of the selection procedure. The chain-only control has the higher point estimates:', '',
            md_table(head, rows, ['l', 'r', 'r', 'r', 'r', 'r']), '']
     hdr = ['Reference at its own coverage', 'Pipeline (nested Mondrian conformal)', 'Matched coverage', 'Accuracy on answered', 'Reference accuracy', 'Difference, points', 'Verdict']
     mr = []
@@ -1334,9 +1321,10 @@ def block_openox(full: bool = False) -> str:
     out += [f'CNN MAE dark minus light, ITA tertiles ({int(g.n_dark)} versus {int(g.n_light)} people): {_ox_cell(g.gap, g.lo, g.hi, "d")}, and the interval {"contains 0" if g.lo < 0 < g.hi else "excludes 0"}. Monk 7 and above has only {int(g7.n_dark)} held-out people, so the gap by Monk group is **not estimable**. Minimum group size: every committed skin-tone cell needs at least 5 people, smaller groups are suppressed.', '']
     cb = rd('openox_spo2_contact_bias_gaps.csv')
     bm, bi = _row(cb, scheme='monk'), _row(cb, scheme='ita')
-    out += [f'**The reference itself is biased.** Contact-oximeter display minus blood-gas SaO2 (all {int(rd("openox_spo2_contact_bias.csv").query("scheme == 'monk'").n_people.sum())} people with draws), dark minus light: Monk 7+ versus 1-3 {_ox_cell(bm.gap, bm.lo, bm.hi, "d")} points ({int(bm.n_dark)} versus {int(bm.n_light)} people), '
+    n_cb_monk = int(rd('openox_spo2_contact_bias.csv').query("scheme == 'monk'").n_people.sum())
+    out += [f'**The reference itself is biased.** Contact-oximeter display minus blood-gas SaO2 (all {n_cb_monk} people with draws), dark minus light: Monk 7+ versus 1-3 {_ox_cell(bm.gap, bm.lo, bm.hi, "d")} points ({int(bm.n_dark)} versus {int(bm.n_light)} people), '
             f'ITA darkest versus lightest tertile {_ox_cell(bi.gap, bi.lo, bi.hi, "d")} points. The device over-reads more in darker skin, so any label from a pulse oximeter inherits this; the analysis above is anchored to blood gas.', '',
-            'Source: `results/ml/openox_spo2_overall.csv`, `openox_spo2_skin.csv`, `openox_spo2_gaps.csv`, `openox_spo2_paired.csv`, `openox_spo2_contact_bias_gaps.csv`; protocol in `results/ml/OPENOX_SPO2.md` (Daytona only, aggregates only).']
+            'Source: `results/ml/openox_spo2_overall.csv`, `openox_spo2_skin.csv`, `openox_spo2_gaps.csv`, `openox_spo2_paired.csv`, `openox_spo2_contact_bias_gaps.csv`; protocol in `results/ml/OPENOX_SPO2.md` (aggregates only).']
     return '\n'.join(out)
 
 
@@ -1366,14 +1354,8 @@ def block_hrvote(full: bool = False) -> str:
                 r = _row(rd('hr_vote_paired.csv'), dataset=ds, scope=scope, baseline=base, metric='mae', rule=rule)
                 pr.append([{'butppg': 'BUT PPG', 'mths': 'MTHS', 'butppg+mths': 'BUT PPG + MTHS'}[ds] + (', clean clips' if scope == 'clean' else ', all clips'), {'cnn': 'CNN alone', 'p2_final_rule': 'P2 rule `agree`'}[base], _ox_cell(r.better_is_positive_diff, r.lo, r.hi, 'd'), str(r.verdict)])
         out += ['Paired MAE difference, voting minus baseline in bpm (positive = voting better):', '', md_table(['Scope', 'Baseline', 'Difference [95% CI]', 'Verdict'], pr, ['l', 'l', 'r', 'l']), '']
-    out += [f'On BUT PPG the voting rule ({f(_row(rd("hr_vote_summary.csv"), dataset="butppg", variant=rule, scope="clean").mae, 2)} bpm against {f(_row(rd("hr_vote_summary.csv"), dataset="butppg", variant="cnn", scope="clean").mae, 2)}) is worse than the CNN alone, and the target is not met on either phone dataset, so **it does not replace the P2 rule** and the app keeps `agree`. Source: `results/ml/hr_vote_summary.csv`, `hr_vote_paired.csv`, `hr_vote_slow_band.csv`; protocol in `results/ml/HR_VOTE.md`.']
+    out += [f'On BUT PPG the voting rule ({f(_row(rd("hr_vote_summary.csv"), dataset="butppg", variant=rule, scope="clean").mae, 2)} bpm against {f(_row(rd("hr_vote_summary.csv"), dataset="butppg", variant="cnn", scope="clean").mae, 2)}) is worse than the CNN alone, and the target is not met on either phone dataset, so **it does not replace the P2 rule** and the exported model keeps `agree`. Source: `results/ml/hr_vote_summary.csv`, `hr_vote_paired.csv`, `hr_vote_slow_band.csv`; protocol in `results/ml/HR_VOTE.md`.']
     return '\n'.join(out)
-
-
-def _deploy_value(label_regex: str) -> str:
-    txt = open(os.path.join(RES, 'DEPLOY.md')).read()
-    m = re.search(label_regex, txt)
-    return m.group(1) if m else 'n/a'
 
 
 def guard_sentence() -> str:
@@ -1382,19 +1364,12 @@ def guard_sentence() -> str:
             'so a weak-flash phone will see more *Unsure*; the rate on any untested phone is unknown.')
 
 
-def block_app_state() -> str:
-    st = _app_state()
-    if st['wired']:
-        fwd = _deploy_value(r'one OxyNet forward pass[^|]*\|\s*([\d.]+) ms')
-        win = _deploy_value(r'full hybrid window[^|]*\|\s*([\d]+ to [\d]+ ms)')
-        mb = sum(os.path.getsize(os.path.join(ROOT, f'app/data/hybrid_R_s{i}.json')) for i in range(3)) / 1e6
-        return ('**What the app runs.** The hybrid is the on-device default path: the v1 physiological chain logit plus the residual of three CNN seeds, then the logistic meta-learner and the conformal three-state rule (`app/js/hybrid_engine.js`, `docs/APP_INTEGRATION.md`). '
-                'The CNN runs in a Web Worker so a forward pass never delays camera frames, with logistic-chain fallback when module workers are unavailable or exceed the 2 s window deadline; the v2 logistic chain stays behind `?engine=logistic`. '
-                'A generic low-amplitude guard (AC/DC below the 0.1th percentile of the Hoffman training windows, ' + pct(_row(rd('ood_ac_range.csv'), dataset='hoffman', percentile=0.1).ac_ratio_percent / 100, 2) + ') answers *Unsure* and shows the spectral heart rate only. '
-                + guard_sentence() + ' '
-                f'Latency measured on a development laptop (`results/ml/DEPLOY.md`): {fwd} ms for one forward pass, {win} per 2 s window including all three seeds; phones are slower and unmeasured. '
-                f'The three seed files are {mb:.2f} MB together. The replay demo is in-sample for the hybrid (the weights saw those two people) and is labelled demo only in the app.')
-    return ('**PENDING (app integration):** in this tree the app still runs the logistic chain v2 (`app/js/hybrid_engine.js` is not wired into `app/js/app.js`).')
+def block_artifacts() -> str:
+    mb = sum(os.path.getsize(os.path.join(ROOT, f'models/hybrid_R_s{i}.json')) for i in range(3)) / 1e6
+    return ('**Exported hybrid artifacts.** The hybrid artifacts (`models/hybrid_weights.json`, `models/hybrid_R_s0..2.json`, `models/conformal.json`, `models/oxynet.onnx`) implement the v1 physiological chain logit plus the residual of three CNN seeds, a logistic meta-learner and the conformal three-state rule. '
+            'A generic low-amplitude guard (AC/DC below the 0.1th percentile of the Hoffman training windows, ' + pct(_row(rd('ood_ac_range.csv'), dataset='hoffman', percentile=0.1).ac_ratio_percent / 100, 2) + ') answers *Unsure*. '
+            + guard_sentence() + ' '
+            f'The three seed files are {mb:.2f} MB together.')
 
 
 def block_pending_summary() -> str:
@@ -1403,9 +1378,7 @@ def block_pending_summary() -> str:
     out = []
     if pend:
         out.append('**PENDING (generated blocks, filled automatically when the files exist):** ' + '; '.join(names[k] for k in pend) + '.')
-    if not _app_state()['wired']:
-        out.append('**PENDING:** the app in this tree still runs the logistic chain v2.')
-    return ' '.join(out) if out else 'Nothing is pending: every table in this document is generated from files in `results/ml/`.'
+    return ' '.join(out) if out else 'All tables in this document are generated directly from files in `results/`.'
 
 
 NS.update({'cf': _ns_cf, 'cpp': _ns_cp_person, 'cm': _ns_cm, 'cc': _ns_cc, 'ox': _ns_ox, 'oxp': _ns_oxp, 'oxg': _ns_oxg, 'oxb': _ns_oxb, 'oxl': _ns_oxl, 'oxc': _ns_oxc,
@@ -1433,7 +1406,7 @@ BLOCKS = {
     'openox_full': lambda: block_openox(True),
     'hrvote': lambda: block_hrvote(False),
     'hrvote_full': lambda: block_hrvote(True),
-    'app_state': block_app_state,
+    'artifacts': block_artifacts,
     'photon_candidates': block_photon_candidates,
     'photon_stress': block_photon_stress,
     'photon_abstain': block_photon_abstain,
@@ -1450,7 +1423,6 @@ def pending_report() -> dict:
 
 if __name__ == '__main__':
     print('pending sections:', pending_report())
-    print('app state:', _app_state())
     for n in BLOCKS:
         s = block(n)
         print(f'--- {n}: {len(s)} chars')

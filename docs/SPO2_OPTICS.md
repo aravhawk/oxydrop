@@ -41,7 +41,7 @@ This is a normoxic cohort. Real hypoxemia detection cannot be tested here. What 
 
 ### Method
 
-* Windows: 10 s, 2 s hop, the same causal band-pass and robust-HR lock as the app (`scripts/optics_feats.py` reusing `python/oxydrop/hr.py`).
+* Windows: 10 s, 2 s hop, the same causal band-pass and robust-HR lock as the pipeline (`scripts/optics_feats.py` reusing `python/oxydrop/hr.py`).
 * Features per window: per-beat AC/DC ratio-of-ratios (log R/G, R/B, G/B), perfusion index per channel, DC absorbance per channel, amplitude CV, heart rate.
 * Quality gate: pulse locked, at most 10% saturated frames (any channel), amplitude CV at most 0.6, at least 4 beats, HR 30 to 200 bpm.
 * Per-person calibration (no labels): median of the person's own gated windows ending in the first 30 s, subtracted. Persons with fewer than 3 such windows are excluded from every model. Evaluation windows start at 30 s.
@@ -52,7 +52,7 @@ This is a normoxic cohort. Real hypoxemia detection cannot be tested here. What 
 
 ### Gate coverage: the red channel is saturated
 
-On this phone the red channel is at or above 250 of 255 in more than 10% of frames in 65.6% of labelled windows (green: 0%). Ratio-of-ratios needs an unclipped red AC amplitude. With the saturation criterion on, 26.6% of labelled windows pass (77.5% pass if saturation is ignored), and only **22 of 62 people** have the 3 gated calibration windows. This is itself a finding: with automatic exposure on this phone, the red light often clips. The app locks exposure and shows a saturation warning for the same reason.
+On this phone the red channel is at or above 250 of 255 in more than 10% of frames in 65.6% of labelled windows (green: 0%). Ratio-of-ratios needs an unclipped red AC amplitude. With the saturation criterion on, 26.6% of labelled windows pass (77.5% pass if saturation is ignored), and only **22 of 62 people** have the 3 gated calibration windows. This is itself a finding: with automatic exposure on this phone, the red light often clips. The pipeline locks exposure and shows a saturation warning for the same reason.
 
 ### Results, primary gate (22 people calibrated, 220 windows from 20 people)
 
@@ -104,8 +104,8 @@ MTHS has no Fitzpatrick or skin-tone labels (`gender.xlsx` holds only id and gen
 
 ### Caveats
 
-* One phone model in MTHS, auto exposure, a clipped red channel, and mostly healthy adults at 94 to 100%. These results say nothing about phones with locked exposure in the app.
-* Per-recording lengths are 26 to 134 s (median 60 s). The calibration is 30 s here versus 60 s in the app, and 40 of 62 people lack 3 gated calibration windows under the strict gate.
+* One phone model in MTHS, auto exposure, a clipped red channel, and mostly healthy adults at 94 to 100%. These results say nothing about phones with locked exposure in the pipeline.
+* Per-recording lengths are 26 to 134 s (median 60 s). The calibration is 30 s here versus 60 s in the pipeline, and 40 of 62 people lack 3 gated calibration windows under the strict gate.
 * Reference labels are 1 Hz integer readings from a consumer oximeter with its own error (about 2 points).
 * Few people have positives, so every detection number is fragile. A clean negative on 62 people is more informative than any detection number here.
 

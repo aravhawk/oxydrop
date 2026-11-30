@@ -61,7 +61,7 @@ Four versions were run on the outer LOSO, each nested; the design changes were m
 
 ## Verdict at L0
 
-Rule (planner): a win needs the paired person-bootstrap CI vs chain v1 to exclude 0, >= 5/6 people better, the worst person not below chain v1's, and the null control passed. L0 is deterministic for this module (no seed enters), so the mean over seeds equals the single run.
+Rule: a win needs the paired person-bootstrap CI vs chain v1 to exclude 0, >= 5/6 people better, the worst person not below chain v1's, and the null control passed. L0 is deterministic for this module (no seed enters), so the mean over seeds equals the single run.
 
 * oxytrack: TM 0.809 vs chain v1 0.796, diff +0.013 [-0.052, +0.092], 3/6 people better, worst person 0.500 vs 0.458: tie (no win)
 * oxytrack_ema: TM 0.798 vs chain v1 0.796, diff +0.002 [-0.035, +0.024], 2/6 people better, worst person 0.474 vs 0.458: tie (no win)

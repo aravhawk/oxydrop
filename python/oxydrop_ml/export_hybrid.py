@@ -1,6 +1,6 @@
-"""Export the deployable hybrid for the app (FEAT-008 -> FEAT-009): app/data/hybrid_weights.json (+ one CNN weight file per ensemble member) and a combiner fixture.
+"""Export the hybrid: models/hybrid_weights.json (+ one CNN weight file per ensemble member) and a combiner fixture.
 
-    python -m oxydrop_ml.export_hybrid --runs RUNS/hyb_A,RUNS/hyb_host --seeds 0 1 2 --final-dir RUNS/hyb_final --out-dir ../app/data --fixture ../tests/fixtures/hybrid_ref.json
+    python -m oxydrop_ml.export_hybrid --runs RUNS/hyb_A,RUNS/hyb_host --seeds 0 1 2 --final-dir RUNS/hyb_final --out-dir ../models --fixture ../tests/fixtures/hybrid_ref.json
 
 What is exported is the pipeline that the declared selection rule (amendments/AMENDMENT_2_hybrid.md) picks when it is applied to the six leave-one-person-out
 out-of-fold prediction tables together (the same rule as in the nested evaluation, one more person), with the meta-learner fit on those six people's out-of-fold
@@ -67,7 +67,7 @@ def export_member(ckpt, path, family, seed):
 
 
 def engine_v1_weights(chain, shipped):
-    """The chain in the weights format that app/js/engine_v1.js `Chain` takes: {hr:{cols,mu,sd,coef,b}, fusion:{...}} (column NAMES from app/data/weights.json when present)."""
+    """The chain in the weights format of the v1 chain: {hr:{cols,mu,sd,coef,b}, fusion:{...}} (column NAMES from models/weights.json when present)."""
     names = shipped['fusion']['cols'] if shipped else list(range(19))
     out = {}
     for key, m in zip(('hr', 'fusion'), chain.params()):
@@ -79,8 +79,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--runs', required=True); ap.add_argument('--seeds', nargs='+', type=int, default=[0, 1, 2])
     ap.add_argument('--final-dir', default=None, help='checkpoints from `hybrid_run final` (family_s<seed>.pt)')
-    ap.add_argument('--out-dir', default=str(ROOT / 'app/data')); ap.add_argument('--fixture', default=str(ROOT / 'tests/fixtures/hybrid_ref.json'))
-    ap.add_argument('--chain-weights', default=str(ROOT / 'app/data/weights.json'))
+    ap.add_argument('--out-dir', default=str(ROOT / 'models')); ap.add_argument('--fixture', default=str(ROOT / 'tests/fixtures/hybrid_ref.json'))
+    ap.add_argument('--chain-weights', default=str(ROOT / 'models/weights.json'))
     ap.add_argument('--strict', action='store_true', help='fail when a member checkpoint is missing')
     a = ap.parse_args(argv)
     runs, counts = H.load_runs(a.runs.split(','), seeds=a.seeds)
@@ -116,10 +116,10 @@ def main(argv=None):
         features_definition=dict(c='logit(p_chain) with p_chain the mean probability of the two v1 chain models, clipped to [1e-6, 1-1e-6]',
                                  p='mean over p-members of lowox_logit', d='mean over d-members of lowox_logit', corr='mean over R-members of lowox_logit (the residual correction)', corrL='mean over L-members (frozen backbone) of lowox_logit',
                                  r='c + corr', rL='c + corrL'),
-        chain=dict(models=chain.params(), combine='mean_probability_then_logit', clip=1e-6, features='app/js/engine_v1.js FUSION deltas (19), model 0 uses column 0 only',
+        chain=dict(models=chain.params(), combine='mean_probability_then_logit', clip=1e-6, features='v1 chain FUSION deltas (19), model 0 uses column 0 only',
                    engine_v1_weights=engine_v1_weights(chain, shipped),
                    max_abs_coef_diff_vs_app_weights_json=chain_diff,
-                   note='Refit under the LOSO harness on the 5,644 evaluated Hoffman windows (shipped C 0.01 / 0.1). Slightly different from app/data/weights.json (the pure v1 chain): the hybrid meta-learner was fit on THIS chain, so use these weights for c.'),
+                   note='Refit under the LOSO harness on the 5,644 evaluated Hoffman windows (shipped C 0.01 / 0.1). Slightly different from models/weights.json (the pure v1 chain): the hybrid meta-learner was fit on THIS chain, so use these weights for c.'),
         members=members,
         ensemble='mean logit over seeds within a family',
         calibration_definition='feature minus its median over the windows of the same recording that end inside the first 60 s (label free)',

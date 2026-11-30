@@ -1,4 +1,4 @@
-"""Chain teacher for the residual hybrid (`R`) and the distilled student (`D`) of FEAT-008 (see amendments/AMENDMENT_2_hybrid.md).
+"""Chain teacher for the residual hybrid (`R`) and the distilled student (`D`) (see amendments/AMENDMENT_2_hybrid.md).
 
 The teacher is the v1 logistic chain (two class-balanced ridge-logistic models on the dHR feature and the 19 calibration-relative FUSION features, shipped C).
 Its logit is an out-of-person PRIOR for every Hoffman row:
@@ -10,7 +10,7 @@ Families (`install` swaps the loss and the validation prediction of `train.fit`,
   D  distillation: P plus `lam * BCE(net logit, sigmoid(prior))` on Hoffman training rows.
   L  (Amendment 4, exploratory extension) residual with a FROZEN backbone: as R, but only the low-oxygen linear head is trained (BatchNorm in eval mode, learning rate
      LR_L), a low-variance correction on top of the OpenOximetry-pretrained representation.
-The exported network is the same graph for all families; for R the app adds the chain logit to the network output.
+The exported network is the same graph for all families; for R the pipeline adds the chain logit to the network output.
 """
 from __future__ import annotations
 

@@ -1,9 +1,9 @@
-"""Export SSL3 as ONE OxyNet in the app/js/cnn.js JSON format (export_js.export_graph) plus a Python reference on 2 fixture windows.
+"""Export SSL3 as ONE OxyNet in the oxynet-v1 JSON format (export_js.export_graph) plus a Python reference on 2 fixture windows.
 
     python -m oxydrop_ml.photon.ssl3_export [--seed 0]
 
 Deployment fit: all 6 Hoffman people (clean + the K_AUG distant-flash copies), the modal nested epoch count of seed 0's outer folds, abstain threshold =
-median of the nested fold thresholds. The side-feature scale is folded into the spo2 / lowox weights, so the app feeds raw side features.
+median of the nested fold thresholds. The side-feature scale is folded into the spo2 / lowox weights, so the pipeline feeds raw side features.
 Writes results/photon/ssl3_oxynet.json (oxynet-v1 graph + an `ssl3` block with the decision and abstain rule) and results/photon/ssl3_ref.json
 (2 windows of tests/fixtures/ppg-csv/Left/100001.csv: x, side, emb_base, torch outputs of the exported graph's network).
 """

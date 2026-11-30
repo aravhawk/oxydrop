@@ -1,6 +1,6 @@
-"""Render README.md, MODEL.md, WHITEPAPER.md and docs/WRITEUP.md from docs/templates/*.md.in using scripts/ml_numbers.py.
+"""Render README.md and MODEL.md from docs/templates/*.md.in using scripts/ml_numbers.py.
 
-    python scripts/render_docs.py            # write the four documents and results/ml/CLAIMS_MANIFEST.csv
+    python scripts/render_docs.py            # write the documents and results/ml/CLAIMS_MANIFEST.csv
     python scripts/render_docs.py --check    # exit 1 if a committed document differs from a fresh render (used by check_claims.py)
 
 Template syntax: {{ns:arg:arg|mod}} scalar tokens and {{@block}} generated tables (see scripts/ml_numbers.py). An unknown token is an error.
@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ml_numbers as N  # noqa: E402
 
 ROOT = N.ROOT
-TEMPLATES = {'README.md.in': 'README.md', 'MODEL.md.in': 'MODEL.md', 'WHITEPAPER.md.in': 'WHITEPAPER.md', 'WRITEUP.md.in': 'docs/WRITEUP.md'}
+TEMPLATES = {'README.md.in': 'README.md', 'MODEL.md.in': 'MODEL.md'}
 TOKEN = re.compile(r'\{\{([^{}]+)\}\}')
 
 

@@ -1,8 +1,8 @@
-"""App export of the PhotonDistill student (FEAT-006): app/data/distill.json (nn-runtime-v1 graphs + feature normaliser) and the parity fixture
+"""App export of the PhotonDistill student: models/distill.json (nn-runtime-v1 graphs + feature normaliser) and the parity fixture
 tests/fixtures/ref_distill.json (39 features and model outputs of every window of the fixture recordings, computed by the Python reference).
 
     cd python && python -m oxydrop_ml.photon.distill_app_export [--src results/photon/<model>_weights.json] [--engine-id ID]
-    (--src: weights file in the distill_export.py format, same 39-feature front end; default results/photon/distill_weights.json. scripts/swap_engine_model.sh wraps this.)
+    (--src: weights file in the distill_export.py format, same 39-feature front end; default results/photon/distill_weights.json.)
 
 Source of the weights: results/photon/distill_weights.json, written by distill_export.py: the 3 students refit on all 6 Hoffman people with the modal
 nested recipe (teachers refit on all 6 as well). The numbers quoted for this model are the leave-one-person-out ones (results/photon/distill_log.md),
@@ -29,7 +29,7 @@ from . import flashgap as F
 
 REPO = F.REPO
 SRC = REPO / 'results' / 'photon' / 'distill_weights.json'
-OUT_APP = REPO / 'app' / 'data' / 'distill.json'
+OUT_APP = REPO / 'models' / 'distill.json'
 OUT_REF = REPO / 'tests' / 'fixtures' / 'ref_distill.json'
 FIX = REPO / 'tests' / 'fixtures'
 RECS = [('ppg-csv/Left/100001.csv', '100001L'), ('ppg-csv/Right/100004.csv', '100004R'), ('photon_L4_100001L.csv', '100001L_L4')]
@@ -77,7 +77,7 @@ def app_json(src, src_path=SRC, engine_id=ENGINE_ID):
 
 
 def forward(app, X):
-    """Python reference of the app engine on a [n, 39] feature matrix (numpy float64, same weights as the app file)."""
+    """Python reference of the exported engine on a [n, 39] feature matrix (numpy float64, same weights as the exported file)."""
     outs = []
     for st in app['students']:
         p = {k: np.asarray(v, np.float64) for k, v in st['prep'].items()}
@@ -96,7 +96,7 @@ def main(argv=None):
     import warnings
     warnings.filterwarnings('ignore')
     ap = argparse.ArgumentParser()
-    ap.add_argument('--engine-id', default=ENGINE_ID, help=f'engine id written to the app file and the fixture (default {ENGINE_ID})')
+    ap.add_argument('--engine-id', default=ENGINE_ID, help=f'engine id written to the exported file and the fixture (default {ENGINE_ID})')
     ap.add_argument('--src', default=str(SRC), help='weights JSON in the distill_export.py format (default results/photon/distill_weights.json)')
     args = ap.parse_args(argv)
     src_path = Path(args.src).resolve()
@@ -105,7 +105,7 @@ def main(argv=None):
     app = app_json(src, src_path, args.engine_id)
     OUT_APP.write_text(json.dumps(app))
     app = json.loads(OUT_APP.read_text())
-    # the trained export's own 2-window reference must be reproduced from the app file
+    # the trained export's own 2-window reference must be reproduced from the exported file
     Xr = np.asarray(src['reference']['X'], np.float64)
     sc, sp, cf, an = forward(app, Xr)
     d = float(np.max(np.abs(sc - np.asarray(src['reference']['score']))))
@@ -121,7 +121,7 @@ def main(argv=None):
         recs[name] = dict(csv=rel, n_samples=int(len(rgb)), t=t.astype(int).tolist(), X=[[None if not np.isfinite(v) else float(v) for v in row] for row in X],
                           p=sc.tolist(), spo2=sp.tolist(), conf=cf.tolist(), answer=[bool(v) for v in an], eval=[bool(v) for v in ev])
         print(f'{name}: {len(t)} windows, eval {int(ev.sum())}, answered {int(an[ev].sum())}, p>0.5 among answered {int((sc[ev & an] > 0.5).sum())}')
-    OUT_REF.write_text(json.dumps(dict(engine=args.engine_id, model_file='app/data/distill.json', cols=F.COLS, tau=app['tau'], cal=CAL,
+    OUT_REF.write_text(json.dumps(dict(engine=args.engine_id, model_file='models/distill.json', cols=F.COLS, tau=app['tau'], cal=CAL,
                                        generator='python/oxydrop_ml/photon/distill_app_export.py', recordings=recs)))
     print('wrote', OUT_APP, OUT_REF)
 

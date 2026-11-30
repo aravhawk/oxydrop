@@ -28,7 +28,7 @@ Level 0 returns the input unchanged (float64 copy).
 
 DEVIATIONS FROM A PLAIN CALL OF PhotonTwin (stated so nobody is surprised):
   * The committed draft of `PhotonTwin.ln_reflectance` (optics.py) SUBTRACTED the image-source term of the Farrell et al. 1992 dipole; Farrell's Eq. 10
-    ADDS the two terms. optics.py has since been fixed (it now adds them with logaddexp, FEAT-002). This module was written against the draft and still
+    ADDS the two terms. optics.py has since been fixed (it now adds them with logaddexp). This module was written against the draft and still
     re-evaluates the reflectance in log space with the correct sign (np.logaddexp) on the twin's own mu_a, mu_s', camera bands and flash spectrum, so the
     levels do not depend on that fix and the scores already written are unchanged. optics.py is not modified here.
   * Even with the correct sign a semi-infinite diffusion medium over-attenuates a real finger slab (the light that reaches a distant lens also travels

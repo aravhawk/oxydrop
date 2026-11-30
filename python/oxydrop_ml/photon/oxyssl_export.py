@@ -1,4 +1,4 @@
-"""Export OxySSL as ONE OxyNet in the app/js/cnn.js JSON format (export_js.export_graph) plus a Python reference on 2 fixture windows.
+"""Export OxySSL as ONE OxyNet in the oxynet-v1 JSON format (export_js.export_graph) plus a Python reference on 2 fixture windows.
 
     cd python && python -m oxydrop_ml.photon.oxyssl_export [--seed 0]
 

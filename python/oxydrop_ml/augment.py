@@ -1,7 +1,7 @@
 """Device-agnostic training augmentation on raw log-RGB buffers (numpy, vectorised over the batch).
 
 All operations act on `lrgb [B, L, 3]` (L = CTX + WIN = 450, natural-log RGB as in features.log_rgb) BEFORE the causal feature extractor runs, so
-the physics channels (per-beat ratio-of-ratios, DC traces, dt) are recomputed from the perturbed trace exactly as the app would compute them.
+the physics channels (per-beat ratio-of-ratios, DC traces, dt) are recomputed from the perturbed trace exactly as the pipeline would compute them.
 The personal baseline vector `base [B, 9]` (features.BASE: dc_R,G,B, lac_R,G,B, ror_RG, ror_RB, hr) is transformed consistently for the
 perturbations that model a DIFFERENT DEVICE (per-channel gamma and gain: the same device produced the first minute), and left untouched for
 perturbations that happen WITHIN a recording (DC steps, exposure drift, motion bursts, pressure drift, saturation of a window...).

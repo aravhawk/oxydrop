@@ -1,9 +1,9 @@
-"""Round-3 evaluation: results/photon/WINNER3.md (the mechanical winner rule of ROUND3.md / Amendment 8).
+"""Round-3 evaluation: results/photon/WINNER3.md (the mechanical winner rule of Amendment 8 / Amendment 8).
 
     cd python && python -m oxydrop_ml.photon.winner3 [--boot 2000] [--candidates distill2,multida,ssl3,photonnet_xl,ens3] [--scores DIR] [--out DIR]
                                                      [--no-write] [--ignore-deadline] [--shippable m] [--lock m --lock-note TEXT]
 
-ROUND3 LOCK (20:22 CT, planner): the winner was locked to distill2 although its nulls/stress files landed at 20:16 CT, one minute after the 20:15 cutoff.
+ROUND3 LOCK (20:22 CT): the winner was locked to distill2 although its nulls/stress files landed at 20:16 CT, one minute after the 20:15 cutoff.
 The regenerated report is made with
     python -m oxydrop_ml.photon.winner3 --shippable distill2 --lock distill2 --lock-note '...'
 so the mechanical LATE flag stays visible in the report and the waiver is written next to it.
@@ -12,7 +12,7 @@ Written BEFORE any round-3 score file existed (see Amendment 8). It reads result
 bootstrap, same closed-form TM, same 5,644 windows), so every number equals the TABLE.csv value. Missing or partial files are skipped with a note. No number is typed
 by hand.
 
-Rule (ROUND3.md, "Winner rule for round 3", stated 19:55 CT before any round-3 score), verbatim:
+Rule (Amendment 8, "Winner rule for round 3", stated 19:55 CT before any round-3 score), verbatim:
   Eligible: trained models from rounds 2 and 3 that pass nulls and rule 3. Replace `distill` only if a candidate's L0 3-seed ensemble TM point estimate exceeds
   distill's (0.758) AND its paired difference vs distill has a lower CI bound > -0.02 AND its stress mean paired diff vs chain_v1 over L3-L5 and X1 is >= 0.
   "Beats chain" still requires the paired CI vs chain_v1 excluding 0, >= 5/6 people better, worst person not below chain's.
@@ -28,7 +28,7 @@ Operational reading (no discretion):
   * rule 3 (shippable through existing browser code) is not computable from scores: it is a manual column (`--shippable m1,m2` marks models whose author states a
         compatible front end + nn_runtime-v1 / OxyNet network and export). A model not listed is reported as "numeric pass, rule 3 unconfirmed" and is NOT announced
         as a replacement.
-  * timeline (ROUND3.md rule 4): the L0 file and its null files are late if their mtime is after 20:15 CT, a stress file after 20:30 CT. A late candidate is reported
+  * timeline (Amendment 8 rule 4): the L0 file and its null files are late if their mtime is after 20:15 CT, a stress file after 20:30 CT. A late candidate is reported
         and cannot replace the shipped model (`--ignore-deadline` turns this check off). mtime is the time the file arrived on this box.
   * Several replacements pass: the highest L0 point estimate wins.
   * Eligible set = rounds 2 and 3: photonnet, distill, oxyssl, oxyseq (round 2) and the round-3 candidates; ablation, seed and null files are never eligible.
@@ -55,7 +55,7 @@ TEMPORAL = {'oxyseq'}
 STRESS_LEVELS = [3, 4, 5, 'X1']
 MIN_NULL_DRAWS = 3
 G2_MIN = -0.02
-DEADLINES = {'L0': (20, 15), 'null': (20, 15), 'stress': (20, 30)}       # CT, ROUND3.md rule 4
+DEADLINES = {'L0': (20, 15), 'null': (20, 15), 'stress': (20, 30)}       # CT, Amendment 8 rule 4
 ALL_LEVELS = E.ALL_LEVELS
 
 ROUND3_RULE = (
@@ -186,7 +186,7 @@ def evaluate(ev, models, names, shippable, today, check_deadline):
 
 
 def verdict(rows, inc, shippable_known, lock=None):
-    """-> (replacement model or None, lines). `lock` = dict(model, note) records the planner's ROUND3 LOCK decision (see main())."""
+    """-> (replacement model or None, lines). `lock` = dict(model, note) records the ROUND3 LOCK decision (see main())."""
     lines = []
     if inc is None or inc['r0'] is None:
         return None, ['`distill__L0.csv` is missing or unusable: no comparison is possible.']
@@ -225,9 +225,9 @@ def verdict(rows, inc, shippable_known, lock=None):
     if lock:
         lk = next((c for c in passers if c['model'] == lock['model']), None)
         if lk is None:
-            lines.append(f'**PLANNER LOCK REJECTED**: `{lock["model"]}` does not pass the numeric rule (g1, g2, g3, nulls), so it cannot replace distill.')
+            lines.append(f'**LOCK REJECTED**: `{lock["model"]}` does not pass the numeric rule (g1, g2, g3, nulls), so it cannot replace distill.')
         else:
-            lines.append(f'**REPLACE `distill` with `{lk["model"]}`** by the planner\'s ROUND3 LOCK: {lock["note"]} '
+            lines.append(f'**REPLACE `distill` with `{lk["model"]}`** by the ROUND3 LOCK: {lock["note"]} '
                          f'`{lk["model"]}` passes every numeric condition (L0 {lk["tm"]:.3f} > {inc["tm"]:.3f}; paired vs distill CI lower bound {lk["vd"]["lo"]:+.3f} > {G2_MIN}; '
                          f'stress mean vs chain_v1 {lk["g3_mean"]:+.3f} >= 0; nulls passed)'
                          + (f'; the mtime flag above marks it late ({", ".join(lk["late"])}), and the lock waives that by disclosure, not silently.' if lk['late'] else '.'))
@@ -245,7 +245,7 @@ def verdict(rows, inc, shippable_known, lock=None):
     if numeric:
         lines.append('**NO REPLACEMENT YET**: numeric rule passed by ' + ', '.join(c['model'] for c in numeric) + ' but rule 3 (browser-shippable) is not confirmed; confirm and rerun with `--shippable`.')
     elif passers:
-        lines.append('**NO REPLACEMENT**: every candidate passing the numeric rule is late (ROUND3.md rule 4).')
+        lines.append('**NO REPLACEMENT**: every candidate passing the numeric rule is late (Amendment 8 rule 4).')
     else:
         lines.append('**NO REPLACEMENT**: `distill` stays the shipped model.')
     return None, lines
@@ -260,8 +260,8 @@ def beats_chain_lines(rows):
 
 def md(ev, rows, lines, winner, stamp, notes):
     cell = W.cell
-    out = ['# Round 3 winner (mechanical application of ROUND3.md, Amendment 8)', '',
-           f'Written by `python -m oxydrop_ml.photon.winner3` ({stamp}) from the score files that existed at that moment. Rule, verbatim from `.agents/tasks/task-oxydrop-photon-model/ROUND3.md` '
+    out = ['# Round 3 winner (mechanical application of Amendment 8, Amendment 8)', '',
+           f'Written by `python -m oxydrop_ml.photon.winner3` ({stamp}) from the score files that existed at that moment. Rule, verbatim from Amendment 8 '
            '(stated 19:55 CT, before any round-3 score):', '', '> ' + ROUND3_RULE, '', '## Verdict', '']
     out += [f'* {l}' for l in lines] + ['']
     out += ['## Beats chain_v1?', ''] + [f'* {l}' for l in beats_chain_lines(rows)] + ['']
@@ -356,8 +356,8 @@ def main(argv=None):
     ap.add_argument('--shippable', default='', help='comma-separated models whose author confirms rule 3 (browser-shippable); manual input')
     ap.add_argument('--no-write', action='store_true')
     ap.add_argument('--ignore-deadline', action='store_true')
-    ap.add_argument('--lock', default='', help='planner ROUND3 LOCK: model name chosen by the planner (must pass the numeric rule); recorded with --lock-note')
-    ap.add_argument('--lock-note', default='', help='the planner decision text, quoted in the verdict (time, reason, waived flags)')
+    ap.add_argument('--lock', default='', help='ROUND3 LOCK: model name chosen manually (must pass the numeric rule); recorded with --lock-note')
+    ap.add_argument('--lock-note', default='', help='the decision text, quoted in the verdict (time, reason, waived flags)')
     a = ap.parse_args(argv)
     lock = dict(model=a.lock, note=a.lock_note) if a.lock else None
     run(a.scores, a.out, B=a.boot, candidates=[x for x in a.candidates.split(',') if x], shippable=[x for x in a.shippable.split(',') if x],

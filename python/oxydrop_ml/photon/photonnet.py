@@ -86,7 +86,7 @@ BATCH, N_REC_ROWS, LR, WD = 512, 192, 4e-3, 1e-4
 STEPS, SNAPS = 600, (150, 300, 600)
 W_REC, W_BCE, W_PRIOR, W_R = 1.0, 1.0, 1e-2, 1e-3
 WINSOR = 0.005
-N_WORKERS = int(os.environ.get('PHOTONNET_WORKERS', 1))                          # ONE local process (shared box, planner 18:42 CT); >1 = forked pool of 1-thread workers
+N_WORKERS = int(os.environ.get('PHOTONNET_WORKERS', 1))                          # ONE local process (memory limit); >1 = forked pool of 1-thread workers
 THREADS = 2
 
 
@@ -102,7 +102,7 @@ def load_data(log=print):
     """meta (5,644 evaluated windows), X per condition [n, 39], first-minute sat_b per recording. Cached in-process (forked workers inherit it)."""
     if _DATA:
         return _DATA
-    if os.environ.get('PHOTONNET_BUNDLE'):                # remote run (Daytona): the same tables, packed by make_bundle()
+    if os.environ.get('PHOTONNET_BUNDLE'):                # remote run (remote): the same tables, packed by make_bundle()
         z = np.load(os.environ['PHOTONNET_BUNDLE'], allow_pickle=True)    # our own bundle (rec names are an object array)
         mt = pd.DataFrame({c: z['mt_' + c] for c in ('rec', 't', 'sid', 'y_spo2', 'y', 'ri', 'sat_b')})
         mt['sid'] = mt.sid.astype(str); mt['rec'] = mt.rec.astype(str)

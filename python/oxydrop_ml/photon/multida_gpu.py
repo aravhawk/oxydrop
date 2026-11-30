@@ -2,7 +2,7 @@
 
 LICENCE NOTICE: trained on MTHS (CC BY-NC-ND 4.0): weights are for non-commercial research only, not shipped, not committed.
 
-    cd python && MULTIDA_PACK=... MULTIDA_AUX=... MULTIDA_OUT=... python -m oxydrop_ml.photon.multida_gpu --models multida_gpu_s0   # on a Kaggle GPU
+    cd python && MULTIDA_PACK=... MULTIDA_AUX=... MULTIDA_OUT=... python -m oxydrop_ml.photon.multida_gpu --models multida_gpu_s0   # on a GPU
     cd python && python -m oxydrop_ml.photon.multida_gpu --ensemble                                                             # local, light (CSV mean)
 
 Same front end (distill's 39 features), same data (Hoffman training people + MTHS + BUT PPG aux pack), same architecture

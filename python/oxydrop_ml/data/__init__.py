@@ -2,8 +2,8 @@
 
     python -m oxydrop_ml.data.<ds> [--build] [--check]
 
-Run from the repo root with `python/` on PYTHONPATH (the ML venv: /home/aravhawk/.t3/scratch/veritas/ml_venv/bin/python).
-Row-level data never goes into git: everything is written to the cache directory (OXY_CACHE, default .../ml_cache)."""
+Run from the repo root with `python/` on PYTHONPATH (or after `pip install -e .`).
+Row-level data never goes into git: everything is written to the cache directory (`OXY_CACHE`, default `~/.cache/oxydrop`)."""
 import argparse
 import os
 import sys
@@ -12,8 +12,7 @@ _PY = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))   # p
 if _PY not in sys.path:
     sys.path.insert(0, _PY)
 
-VERITAS = os.environ.get('VERITAS', '/home/aravhawk/.t3/scratch/veritas')
-OXY_DATA = os.environ.get('OXY_DATA', f'{VERITAS}/oxy_push/data')
+OXY_DATA = os.environ.get('OXY_DATA', os.path.expanduser('~/.cache/oxydrop/raw'))
 
 
 def cli(build, check, desc):

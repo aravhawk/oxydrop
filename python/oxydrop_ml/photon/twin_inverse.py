@@ -8,7 +8,7 @@ Every 10 s window is explained as a CHANGE of the physical state of the finger r
     z = (d_sat, d_ln_fb, d_ln_alpha, d_ln_rho)        saturation change, blood-volume change, pulsatile-swing change, path/geometry change
 and the recording itself has a geometry latent rho_rec (source-to-detector separation, mm) inferred, without labels, from the colour of its first
 minute (blue dies first as rho grows). rho is never assumed: training and test recordings both get their own inferred rho_rec.
-Only CHANGES are inverted, so the unknown white balance, exposure and lens gain of the camera cancel (the red-team's "camera colour mismatch" risk).
+Only CHANGES are inverted, so the unknown white balance, exposure and lens gain of the camera cancel (the camera colour mismatch risk).
 
 THE MODEL (`TwinNet`)
   observables y [6]  = window minus first-minute: d ln DC_R,G,B and d ln |AC|_R,G,B   (oxydrop.features.win_feats dc_c and pi_c, as in the chain)
@@ -881,7 +881,7 @@ def run(level: int = 0, seed: int = 0) -> pd.DataFrame:
 
 
 # ================================================================================================ twin_gate (POST HOC, requested 17:37 CT after outer results were seen)
-GATE_T_DB, GATE_SOFT_DB = 10.0, 3.0   # fixed a priori by the planner (no tuning): hard threshold and soft-blend scale in dB
+GATE_T_DB, GATE_SOFT_DB = 10.0, 3.0   # fixed a priori (no tuning): hard threshold and soft-blend scale in dB
 
 
 def red_snr_db(rgb, starts):
