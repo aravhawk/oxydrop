@@ -58,13 +58,13 @@ The summary tables are deterministic functions of `results/photon/scores/*.csv` 
 ```bash
 rm -rf /tmp/photon_eval
 mkdir -p /tmp/photon_eval
-(cd python && python -m oxydrop_ml.photon.evalkit --out /tmp/photon_eval)
+(cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/TABLE.csv --out /tmp/photon_eval)
 diff -u results/photon/TABLE.csv /tmp/photon_eval/TABLE.csv
 diff -u results/photon/STRESS.csv /tmp/photon_eval/STRESS.csv
 diff -u results/photon/TABLE.md /tmp/photon_eval/TABLE.md
 ```
 
-The command recomputes all 549 model-level rows with the shared 2,000-draw person bootstrap. It takes about one minute on a modern CPU. To update the committed summaries intentionally, copy the regenerated files back into `results/photon/`.
+The command recomputes exactly the committed evidence-chain model rows with the shared 2,000-draw person bootstrap. `--only-from` is required because `results/photon/scores/` also contains superseded pre-correction development files that `results/photon/HARNESS.md` excludes from current evidence. It takes about one minute on a modern CPU. To update the committed summaries intentionally, copy the regenerated files back into `results/photon/`.
 
 ## Regenerate manuscript inputs
 

@@ -1,6 +1,6 @@
 """Common evaluator of every photon-stress score file.
 
-    cd python && python -m oxydrop_ml.photon.evalkit [--boot 2000] [--scores DIR] [--out DIR] [--only chain_v1,flashgap]
+    cd python && python -m oxydrop_ml.photon.evalkit [--boot 2000] [--scores DIR] [--out DIR] [--only chain_v1,flashgap | --only-from TABLE.csv]
 
 Reads results/photon/scores/<model>__L<level>.csv (columns rec, t, sid, y_spo2, y, score, pred, answer, optional spo2_hat, spo2_lo, spo2_hi, conf; see
 results/photon/HARNESS.md) and writes results/photon/TABLE.csv, TABLE.md and STRESS.csv.
@@ -312,12 +312,21 @@ def to_markdown(T, B=2000):
     return '\n'.join(out) + '\n'
 
 
+def models_from_table(path):
+    """Model names in an existing evalkit TABLE.csv, used to scope regeneration to a committed evidence chain."""
+    t = pd.read_csv(path, usecols=['model'])
+    return sorted(t['model'].dropna().astype(str).unique())
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--boot', type=int, default=2000); ap.add_argument('--scores', default=str(SCORES)); ap.add_argument('--out', default=str(RES))
-    ap.add_argument('--only', default=None, help='comma-separated model names')
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--only', default=None, help='comma-separated model names')
+    g.add_argument('--only-from', default=None, help='read the model list from the model column of an existing TABLE.csv')
     a = ap.parse_args(argv)
-    run(a.scores, a.out, B=a.boot, only=a.only.split(',') if a.only else None)
+    only = a.only.split(',') if a.only else (models_from_table(a.only_from) if a.only_from else None)
+    run(a.scores, a.out, B=a.boot, only=only)
 
 
 if __name__ == '__main__':

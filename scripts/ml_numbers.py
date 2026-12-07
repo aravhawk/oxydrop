@@ -408,6 +408,15 @@ def ph(model: str, level: str = '0') -> pd.Series:
     return _row(ph_table(), model=model, level=str(level))
 
 
+def ph_has(model: str, level: str = '0') -> bool:
+    t = ph_table()
+    return bool(((t.model == model) & (t.level == str(level))).any())
+
+
+def ph_stress_mean(model: str) -> float:
+    return float(np.mean([float(ph(model, lv).diff_vs_chain_v1) for lv in ('3', '4', '5', 'X1')]))
+
+
 def ph_null(model: str, kind: str = 'null') -> list[tuple[str, float]]:
     """L0 null (or blank) draws of a model: files <model>[_s<k>|_d<k>|...]_null[...]; byte-for-byte duplicate draws (identical metrics) counted once."""
     t = ph_table()
@@ -466,6 +475,13 @@ def _ns_ph(args, mod):
     if mod == 'auroc':
         return f(r.auroc)
     raise KeyError(f'unknown ph modifier {mod!r}')
+
+
+def _ns_phg3(args, mod):
+    """phg3:<model>  mean paired stress difference vs chain_v1 over L3, L4, L5 and X1."""
+    if mod is not None:
+        raise KeyError(f'unknown phg3 modifier {mod!r}')
+    return sgn(ph_stress_mean(args[0]))
 
 
 def _ns_phnull(args, mod):
@@ -577,12 +593,15 @@ def _ph_null_cell(m):
 def block_photon_candidates() -> str:
     """L0 table: baselines, the round-3 and round-2 trained candidates, round-2 ablations, round-1 candidates and the DC-colour control."""
     groups = [('Baselines', ['chain_v1', 'hybrid_final', 'cnn_full']),
-              ('Round 3: trained candidates (Amendment 8; ssl3 has no score file, ens3 is listed below the table)', ['distill2', 'distill2_gpu', 'multida', 'photonnet_xl']),
-              ('Round 2: trained end-to-end candidates (eligible)', ['distill', 'oxyseq', 'photonnet', 'oxyssl']),
-              ('Round 2: ablations (not eligible)', ['distill_v1', 'distill_nokd', 'photonnet_nophys', 'oxyseq_notta']),
+              ('Round 3: regenerated trained candidates', ['distill2', 'distill2_gpu', 'multida', 'photonnet_xl']),
+              ('Round 2: regenerated trained end-to-end candidates', ['distill', 'oxyseq', 'photonnet', 'oxyssl']),
+              ('Round 2: regenerated ablations', ['distill_v1', 'distill_nokd', 'photonnet_nophys', 'oxyseq_notta']),
               ('Round 1 (Amendment 6) and controls', ['twin_gate', 'oxytrack', 'twin_inverse', 'flashgap', 'ctl_dc_lr'])]
     rows = []
-    for title, ms in groups:
+    for title, candidates in groups:
+        ms = [m for m in candidates if ph_has(m, '0')]
+        if not ms:
+            continue
         rows.append([f'*{title}*', '', '', '', '', ''])
         for m in ms:
             r = ph(m, '0')
@@ -598,6 +617,7 @@ def block_photon_stress() -> str:
     """TM [CI] per stress level and paired difference to chain_v1 for the stress-curve models."""
     ms = ['chain_v1', 'distill2', 'distill', 'multida', 'photonnet_xl', 'ctl_dc_lr', 'photonnet', 'oxyssl', 'oxyseq']
     levels = ['0', '3', '4', '5', 'X1']
+    ms = [m for m in ms if all(ph_has(m, l) for l in levels)]
     rows = []
     for m in ms:
         cells = []
@@ -615,7 +635,8 @@ def block_photon_stress() -> str:
 def block_photon_abstain() -> str:
     """Own abstention per level: coverage and answered accuracy, PhotonDistill next to chain_v1."""
     rows = []
-    for m in ('distill2', 'distill', 'chain_v1', 'oxyseq'):
+    ms = [m for m in ('distill2', 'distill', 'chain_v1', 'oxyseq') if all(ph_has(m, l) for l in PH_LEVELS)]
+    for m in ms:
         cells = []
         for l in PH_LEVELS:
             r = ph(m, l)
@@ -626,7 +647,7 @@ def block_photon_abstain() -> str:
 
 NS = {'b1': _ns_b1, 'b2': _ns_b2, 'b3': _ns_b3, 'ab': _ns_ab, 'hy': _ns_hy, 'hg': _ns_hg, 'pd1': _ns_pd1, 'cp': _ns_cp, 'hp': _ns_hp,
       'hpd': _ns_hpd, 'hr': _ns_hr, 'hs': _ns_hs, 'hgrid': _ns_hgrid, 'bn': _ns_bn, 'v': _ns_v, 'json': _ns_json,
-      'ph': _ns_ph, 'phnull': _ns_phnull, 'phw': _ns_phw, 'phw2': _ns_phw2, 'phd': _ns_phd, 'w3': _ns_w3, 'd2fold': _ns_d2fold}
+      'ph': _ns_ph, 'phg3': _ns_phg3, 'phnull': _ns_phnull, 'phw': _ns_phw, 'phw2': _ns_phw2, 'phd': _ns_phd, 'w3': _ns_w3, 'd2fold': _ns_d2fold}
 
 
 # ------------------------------------------------------------------------------------------------------------ custom scalars
