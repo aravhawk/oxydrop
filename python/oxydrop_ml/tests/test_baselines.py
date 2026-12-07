@@ -1,4 +1,6 @@
+import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -190,3 +192,20 @@ def test_committed_tables_have_no_mths_person_rows(name):
     assert p.exists(), name
     assert 'mths_' not in p.read_text(), f'{name} lists MTHS people (CC BY-NC-ND: aggregates only, see DATA_LICENSES.md)'
     assert not (REPO / 'results' / 'ml' / 'baselines_P3_perperson.csv').exists()
+
+
+def test_public_release_has_no_hoffman_demographic_joins_or_mths_ids():
+    """The public release keeps person-level Hoffman performance free of demographic fields."""
+    for rel in ['results/scores/demographics.csv', 'results/subgroups_per_person.csv', 'results/ml/baselines_P1_skin.csv']:
+        assert not (REPO / rel).exists(), f'{rel} republishes a singleton/demographic join'
+    forbidden = {'age', 'sex', 'ethnicity', 'skintone_hex'}
+    for p in (REPO / 'results').rglob('*.csv'):
+        header = p.open(errors='ignore').readline().strip().split(',')
+        assert not forbidden.intersection(header), f'{p.relative_to(REPO)} commits demographic columns: {forbidden.intersection(header)}'
+    for p in (REPO / 'results').rglob('*'):
+        if p.is_file() and p.suffix in {'.csv', '.json', '.md', '.txt'}:
+            text = p.read_text(errors='ignore')
+            assert not re.search(r'\bmths_\d+\b', text), f'{p.relative_to(REPO)} exposes MTHS person ids'
+    manifest = json.loads((REPO / 'results/ml/FINAL_MODEL.json').read_text())
+    assert 'hoffman' not in manifest['training_subjects']
+    assert all('early_stopping_validation_counts' in m for m in manifest['members'])

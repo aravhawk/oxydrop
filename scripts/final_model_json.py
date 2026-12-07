@@ -3,7 +3,7 @@
     python scripts/final_model_json.py [--ckpt-dir ~/.cache/oxydrop/runs/hyb_final]
 
 Reads models/{hybrid_weights.json, hybrid_R_s*.json, conformal.json, oxynet.onnx, weights.json} and, for the training subjects, the window shards in OXY_CACHE (the same
-Pool that `hybrid_run final` fitted on; the held-out OpenOximetry people are not in it). Writes aggregates only: subject counts and the Hoffman ids, no row-level data.
+Pool that `hybrid_run final` fitted on; the held-out OpenOximetry people are not in it). Writes aggregates only: subject counts, no row-level data or public subject identifiers.
 """
 from __future__ import annotations
 
@@ -43,8 +43,11 @@ def main():
     for m in hw['members']:
         ck = torch.load(os.path.join(a.ckpt_dir, f"{m['family']}_s{m['seed']}.pt"), map_location='cpu', weights_only=False)
         assert sha(os.path.join(a.ckpt_dir, f"{m['family']}_s{m['seed']}.pt")) == m['ckpt_sha256'], 'checkpoint does not match hybrid_weights.json'
+        val_subjects=ck['val_subjects']
+        validation_counts={ds: sum(str(x).startswith(prefix) for x in val_subjects) for ds, prefix in (('hoffman', 'hof_'), ('mths', 'mths_'), ('butppg', 'but_'), ('openox', ('ox_', 'openox_')))}
         members.append(dict(family=m['family'], seed=m['seed'], role=m['role'], file='models/' + m['weights'], file_sha256=sha(A / m['weights']), bytes=os.path.getsize(A / m['weights']),
-                            ckpt_sha256=m['ckpt_sha256'], params_shipped=ck['params_shipped'], best_step=ck['best_step'], early_stopping_val_subjects=ck['val_subjects']))
+                            ckpt_sha256=m['ckpt_sha256'], params_shipped=ck['params_shipped'], best_step=ck['best_step'], early_stopping_validation_counts=validation_counts,
+                            subject_ids='not republished; exact local training-cache membership only'))
     doc = dict(
         name='oxydrop-hybrid-v1', not_a_medical_device=True,
         description='v1 physics chain logit + residual correction of a 3-seed OxyNet CNN ensemble -> logistic meta-learner -> Mondrian conformal three-state rule; CNN heart rate with the rule agree',
@@ -53,8 +56,8 @@ def main():
         pipeline=hw['pipeline'], conformal=dict(file='models/conformal.json', sha256=sha(A / 'conformal.json'), default_alpha=cf['default_alpha'], thresholds_default=cf['alphas']['0.10'], calibration=cf['calibration']),
         files=dict(hybrid_weights=dict(file='models/hybrid_weights.json', sha256=sha(A / 'hybrid_weights.json')), onnx_member0=dict(file='models/oxynet.onnx', sha256=sha(A / 'oxynet.onnx'), bytes=os.path.getsize(A / 'oxynet.onnx')),
                    v2_quality_chain=dict(file='models/weights.json', sha256=sha(A / 'weights.json'))),
-        training_subjects=dict(hoffman=subj['hoffman'], n_hoffman=len(subj['hoffman']), n_mths=len(subj['mths']), n_butppg=len(subj['butppg']), n_openox_train=len(subj['openox']),
-                               note='The final members are fitted on every Hoffman person plus the MTHS, BUT PPG and OpenOximetry training people (the 34 held-out OpenOximetry people are excluded). One early-stopping validation split per seed is drawn from these people (early_stopping_val_subjects). '
+        training_subjects=dict(n_hoffman=len(subj['hoffman']), n_mths=len(subj['mths']), n_butppg=len(subj['butppg']), n_openox_train=len(subj['openox']),
+                               note='The final members are fitted on every Hoffman person plus the MTHS, BUT PPG and OpenOximetry training people (the 34 held-out OpenOximetry people are excluded). One early-stopping validation split per seed is drawn from these people; subject identifiers are not republished in the public manifest. '
                                     'MTHS (CC BY-NC-ND) and OpenOximetry weights: see DATA_LICENSES.md.'),
         low_amplitude_guard=dict(lac_max_min=-6.02, ac_dc_ratio_percent=0.24, derivation='0.1th percentile of the largest-channel log AC amplitude over all Hoffman windows (scripts/ood_range.py, results/ml/ood_ac_range.csv); window label low_ac, state Unsure',
                                 share_of_windows_refused=guard_share()),
