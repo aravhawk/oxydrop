@@ -102,3 +102,14 @@ def test_fold_model_caches_keyed_by_simulator_inputs():
     from oxydrop_ml.photon import distill2 as D2
     assert D.optics_key() in D.model_path('distill_s0').name
     assert D.optics_key() in D2.fold_path('distill2_s0', 0).name
+
+
+def test_export_recipe_reads_versioned_fold_cache(tmp_path, monkeypatch):
+    import pickle
+    from oxydrop_ml.photon import distill_export as E
+    monkeypatch.setattr(D, 'CACHE_DIR', tmp_path)
+    p = D.model_path('distill_s0')
+    p.parent.mkdir(parents=True)
+    with open(p, 'wb') as fh:
+        pickle.dump([dict(info=dict(lam=2.0, wd=1e-4, epochs=15), tau=0.25)], fh)
+    assert E.recipe(0) == (2.0, 1e-4, 15, 0.25)
