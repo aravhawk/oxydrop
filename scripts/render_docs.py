@@ -57,7 +57,7 @@ def main(argv):
             fh.write(txt)
         print('wrote', dst, f'({len(txt.split())} words)')
     with open(os.path.join(N.RES, 'CLAIMS_MANIFEST.csv'), 'w', newline='', encoding='utf-8') as fh:
-        w = csv.writer(fh)
+        w = csv.writer(fh, lineterminator="\n")
         w.writerow(['document', 'token', 'rendered_value'])
         w.writerows(manifest)
     print('wrote results/ml/CLAIMS_MANIFEST.csv', len(manifest), 'tokens;', 'pending:', N.pending_report())
