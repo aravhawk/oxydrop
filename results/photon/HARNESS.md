@@ -1,5 +1,7 @@
 # Photon-stress harness
 
+**2026-12 optics correction.** The haemoglobin extinction conversion was corrected (no factor of four; see `python/oxydrop_ml/optics_data/SOURCES.md`). `TABLE.csv`, `TABLE.md`, `STRESS.csv` and the figures in `docs/figures/photon_*.png` now use only the regenerated evidence chain: chain v1 and its nested-C baseline, DC controls, clean CNN/hybrid conversions, the primary FlashGap family (`flashgap`, seeds 1-2, no-augmentation and no-SNR ablations, null), PhotonDistill and PhotonDistill2. Score files and round logs for superseded experimental variants that remain in `results/photon/scores/` were produced with the old optics unless their model is in that list; treat them as historical development artifacts, not evidence for current claims, until regenerated.
+
 Shared code: `python/oxydrop_ml/photon/stress.py` (degradation), `evalkit.py` (scoring), `baselines_stress.py` (chain v1 under stress). Binding interface: the task's `CONTRACT.md`.
 
 ## What the stress test is
