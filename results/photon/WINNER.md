@@ -227,7 +227,7 @@ The twin_gate nulls (200 s label shift, within-recording permutation, global per
 
 ## 9. Skin tone
 
-Hoffman has exactly one dark-skinned participant (person 100002, n = 1) and no skin-tone group has >= 5 people. **No skin-tone claim is made.** The optional OpenOximetry skin-group step was not run (cut for time), so there is no group-wise number. Per-person TM of person 100002 at L0: chain_v1 0.458, twin_gate 0.458 (identical), twin_inverse 0.500, oxytrack 0.576; this is one person and is not a subgroup estimate.
+Hoffman has exactly one dark-skinned participant (n = 1) and no skin-tone group has >= 5 people. **No skin-tone claim is made.** The optional OpenOximetry skin-group step was not run (cut for time), so there is no group-wise number. Per-person results are reported separately without demographic joins.
 
 ## 10. Reproduce
 

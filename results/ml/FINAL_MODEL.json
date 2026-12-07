@@ -14,19 +14,13 @@
    "ckpt_sha256": "5cfa5448edc76a6754e032355cc468f7cf6ddb07582f2b3cba2be62dfc02c8f7",
    "params_shipped": 167588,
    "best_step": 300,
-   "early_stopping_val_subjects": [
-    "hof_100006",
-    "mths_12",
-    "mths_27",
-    "mths_4",
-    "mths_3",
-    "mths_14",
-    "mths_46",
-    "but_129",
-    "but_139",
-    "but_133",
-    "but_147"
-   ]
+   "early_stopping_validation_counts": {
+    "hoffman": 1,
+    "mths": 6,
+    "butppg": 4,
+    "openox": 0
+   },
+   "subject_ids": "not republished; exact local training-cache membership only"
   },
   {
    "family": "R",
@@ -38,19 +32,13 @@
    "ckpt_sha256": "8944025184513b12cc22c7231da0288d7318c927fa9474a60bce2013553e54e6",
    "params_shipped": 167588,
    "best_step": 400,
-   "early_stopping_val_subjects": [
-    "hof_100003",
-    "mths_12",
-    "mths_4",
-    "mths_64",
-    "mths_20",
-    "mths_52",
-    "mths_6",
-    "but_127",
-    "but_121",
-    "but_141",
-    "but_148"
-   ]
+   "early_stopping_validation_counts": {
+    "hoffman": 1,
+    "mths": 6,
+    "butppg": 4,
+    "openox": 0
+   },
+   "subject_ids": "not republished; exact local training-cache membership only"
   },
   {
    "family": "R",
@@ -62,19 +50,13 @@
    "ckpt_sha256": "9d6de172e8fb2af8ac889a1216421bdcb63ce8e4567e3a9acee6e9049ffe8558",
    "params_shipped": 167588,
    "best_step": 400,
-   "early_stopping_val_subjects": [
-    "hof_100006",
-    "mths_38",
-    "mths_58",
-    "mths_35",
-    "mths_29",
-    "mths_19",
-    "mths_26",
-    "but_118",
-    "but_114",
-    "but_146",
-    "but_144"
-   ]
+   "early_stopping_validation_counts": {
+    "hoffman": 1,
+    "mths": 6,
+    "butppg": 4,
+    "openox": 0
+   },
+   "subject_ids": "not republished; exact local training-cache membership only"
   }
  ],
  "params_total_members": 502764,
@@ -146,19 +128,11 @@
   }
  },
  "training_subjects": {
-  "hoffman": [
-   "hof_100001",
-   "hof_100002",
-   "hof_100003",
-   "hof_100004",
-   "hof_100005",
-   "hof_100006"
-  ],
   "n_hoffman": 6,
   "n_mths": 62,
   "n_butppg": 38,
   "n_openox_train": 68,
-  "note": "The final members are fitted on every Hoffman person plus the MTHS, BUT PPG and OpenOximetry training people (the 34 held-out OpenOximetry people are excluded). One early-stopping validation split per seed is drawn from these people (early_stopping_val_subjects). MTHS (CC BY-NC-ND) and OpenOximetry weights: see DATA_LICENSES.md."
+  "note": "The final members are fitted on every Hoffman person plus the MTHS, BUT PPG and OpenOximetry training people (the 34 held-out OpenOximetry people are excluded). One early-stopping validation split per seed is drawn from these people; subject identifiers are not republished in the public manifest. MTHS (CC BY-NC-ND) and OpenOximetry weights: see DATA_LICENSES.md."
  },
  "low_amplitude_guard": {
   "lac_max_min": -6.02,

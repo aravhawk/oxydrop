@@ -19,7 +19,6 @@ from . import chain_v1, chain_v2, common as C, ror, xgb_hand as XH
 METRICS = ['n', 'coverage', 'acc', 'bacc', 'sens', 'spec', 'auroc', 'tm_bacc', 'tm_auroc', 'alert_share_all', 'acc_all', 'ece', 'brier', 'worst_person_acc']
 FOLD_KEYS = [k for k in METRICS if k != 'worst_person_acc']
 REF = ('chain_v1', 'full')                    # reference row of the paired differences (the shipped v1 chain)
-DEMOG = 'results/scores/demographics.csv'
 
 
 class Ctx:
@@ -130,29 +129,8 @@ def run(B=1000, only=None, log=print, out_dir=None):
     od = out_dir or C.RES
     C.write_csv(summ, od / 'baselines_P1.csv'); C.write_csv(folds_df, od / 'baselines_P1_perperson.csv')
     C.write_csv(sc, od / 'scores' / 'baseline_P1_hoffman.csv', '%.5g')
-    skin_table(folds_df, od)
     info = dict(n_windows=int(len(ctx.y)), n_people=int(len(np.unique(ctx.subject))), hypoxic_share=float(ctx.y.mean()), majority_share=float(max(ctx.y.mean(), 1 - ctx.y.mean())),
                 feature_source=ctx.feature_source, seconds=round(time.time() - t0))
     json.dump(info, open(od / 'baselines_P1_info.json', 'w'), indent=1)
     log(f'P1 done in {time.time() - t0:.0f}s')
     return summ, folds_df, ctx
-
-
-def skin_table(folds_df, od):
-    """Per-skin-tone gap on Hoffman: the one documented dark-skinned participant (hex #32210F, sid 100002) against the five lighter ones. n = 1 versus 5."""
-    import os
-    p = C.REPO / DEMOG
-    if not p.exists():
-        return
-    d = pd.read_csv(p).drop_duplicates('sid')
-    dark = {f'hof_{r.sid}': ('dark' if r.skintone_hex.upper() == '#32210F' else 'light') for r in d.itertuples()}
-    f = folds_df[folds_df.variant.isin(['full', 'band_nested'])].copy()
-    f['tone'] = f.subject.map(dark)
-    out = []
-    for (m, v), g in f.groupby(['model', 'variant']):
-        dk = g[g.tone == 'dark']; lt = g[g.tone == 'light']
-        r = dict(model=m, variant=v, n_dark=len(dk), n_light=len(lt))
-        for k in ('acc', 'bacc', 'sens', 'spec', 'tm_bacc', 'coverage', 'alert_share_all'):
-            r[f'dark_{k}'] = float(dk[k].mean()); r[f'light_mean_{k}'] = float(lt[k].mean()); r[f'gap_{k}'] = r[f'light_mean_{k}'] - r[f'dark_{k}']
-        out.append(r)
-    pd.DataFrame(out).to_csv(od / 'baselines_P1_skin.csv', index=False, float_format='%.5g')
