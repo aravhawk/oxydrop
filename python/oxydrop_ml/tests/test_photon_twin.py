@@ -261,3 +261,4 @@ def test_twin_inverse_feature_cache_keyed_by_simulator_inputs():
     from oxydrop_ml.photon import twin_inverse as TI
     assert TI.simulator_hash() in TI.feat_cache_path(1).name
     assert TI.simulator_hash() in TI.feat_cache_path('X1').name
+    assert TI.simulator_hash() in TI.state_cache_path('twin_inverse_ens').name
