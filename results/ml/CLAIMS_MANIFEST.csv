@@ -106,7 +106,7 @@ MODEL.md,v:hr_frz_mae,5.42
 MODEL.md,ab:no_aug/p23k:p1_tm_bacc,0.720
 MODEL.md,ab:full/p23:p1_tm_bacc,0.739
 MODEL.md,ab:full/p23:p1_tm_bacc|seedsd,0.019
-MODEL.md,v:prereg_commit,3e708fe
+MODEL.md,v:prereg_commit,af3d804
 MODEL.md,v:n_people_p3,61
 MODEL.md,@p1_main_full,<block 3017 chars>
 MODEL.md,v:majority_share,57.48%
