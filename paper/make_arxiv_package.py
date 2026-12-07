@@ -59,4 +59,6 @@ with tarfile.open(out,'w:gz') as tar:
     for f in sorted(DST.rglob('*')):
         if f.is_file() and f.name not in {'compile.log'} and f.name != 'OxyDrop_paper.pdf' and f.suffix not in {'.aux','.log','.out','.fls','.fdb_latexmk','.blg','.synctex'}:
             tar.add(f,f.relative_to(DST))
-print('wrote',out,'and verified compilation in',DST)
+final=PAPER/'oxydrop-arxiv.tar.gz'
+shutil.copy2(out,final)
+print('wrote',final,'and verified compilation in',DST)
