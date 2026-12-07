@@ -69,6 +69,7 @@ from torch import nn
 from .. import CACHE, FS
 from .. import metrics as M
 from .. import optics as OP
+from .. import spectra as SP
 from .. import splits as S
 from . import stress as ST
 
@@ -185,6 +186,19 @@ def _feat_job(args):
     return rec, sid, level, f
 
 
+def simulator_hash():
+    """Version key for the inputs that determine the degraded stress features."""
+    files = [Path(ST.__file__), Path(SP.__file__), Path(OP.__file__), Path(SP.DATA) / 'hemoglobin_prahl.csv']
+    h = 0
+    for p in files:
+        h = zlib.crc32(p.read_bytes(), h)
+    return '%08x' % h
+
+
+def feat_cache_path(level):
+    return CDIR / f'feats_st{simulator_hash()}_L{level}.pkl'
+
+
 def build_levels(levels=LEVEL_SET, log=print):
     """Feature tables of every recording at every level, cached in CDIR (npz per level). Returns dict level -> DataFrame."""
     CDIR.mkdir(parents=True, exist_ok=True)
@@ -192,7 +206,7 @@ def build_levels(levels=LEVEL_SET, log=print):
     out = {}
     todo = []
     for lv in levels:
-        p = CDIR / f'feats_L{lv}.pkl'
+        p = feat_cache_path(lv)
         if p.exists():
             out[lv] = pd.read_pickle(p)
         else:
@@ -221,7 +235,7 @@ def build_levels(levels=LEVEL_SET, log=print):
                 assert len(d) == n
                 parts.append(d)
             df = pd.concat(parts, ignore_index=True)
-            df.to_pickle(CDIR / f'feats_L{lv}.pkl')
+            df.to_pickle(feat_cache_path(lv))
             out[lv] = df
         log(f'features for levels {todo} built in {time.time() - t0:.0f}s')
     return out
@@ -503,7 +517,7 @@ def _task(args):
     kind 'outer': fit on the 5 training people, predict the held-out person at every level."""
     kind, key, hp, seed, use_res, null, tr_sids, te_sids, levels = args
     torch.set_num_threads(1)
-    F = {lv: _labels(pd.read_pickle(CDIR / f'feats_L{lv}.pkl'), null=null, outer_so=key[0]) for lv in levels}
+    F = {lv: _labels(pd.read_pickle(feat_cache_path(lv)), null=null, outer_so=key[0]) for lv in levels}
     d0 = F[0]
     tr = _train_rows(d0[d0.sid.isin(tr_sids)])
     prep, net, snaps = _fit(tr, hp, seed, use_res, held_out=te_sids)
@@ -909,11 +923,11 @@ def _snr_job(args):
 
 def build_gate_snr(levels=LEVEL_SET, log=print):
     """[rec, t, snr_db] per level (held-out recordings degraded exactly as for scoring), cached in CDIR."""
-    p = CDIR / 'gate_snr.pkl'
+    p = CDIR / f'gate_snr_st{simulator_hash()}.pkl'
     if p.exists():
         return pd.read_pickle(p)
     recs = _recordings()
-    F0 = pd.read_pickle(CDIR / 'feats_L0.pkl')
+    F0 = pd.read_pickle(feat_cache_path(0))
     out = {}
     for lv in levels:
         parts = []
@@ -992,7 +1006,7 @@ def chain_null_distribution(F0, n=20):
 
 
 def run_gate(log=print):
-    F0 = pd.read_pickle(CDIR / 'feats_L0.pkl')
+    F0 = pd.read_pickle(feat_cache_path(0))
     snr = build_gate_snr(log=log)
     out = {}
     for lv in LEVEL_SET:
