@@ -144,13 +144,22 @@ class Boot:
         return float(f(C.sum(0))), f(self.W @ C)
 
     def auroc(self, score):
+        """(point, boot [B]) AUROC. Bootstrap people are integer weights, so weighted ranks give the same statistic as duplicated rows."""
         score = np.asarray(score, float)
         point = M.auroc(self.y, score)
+        u, inv = np.unique(score, return_inverse=True)
+        pos = np.zeros((self.P, len(u))); neg = np.zeros((self.P, len(u)))
+        for i, r in enumerate(self.rows):
+            np.add.at(pos[i], inv[r], self.y[r] == 1)
+            np.add.at(neg[i], inv[r], self.y[r] == 0)
         out = np.empty(self.B)
-        for b in range(self.B):
-            w = self.W[b]
-            idx = np.concatenate([self.rows[i] for i in np.nonzero(w)[0] for _ in range(int(w[i]))])
-            out[b] = M.auroc(self.y[idx], score[idx])
+        chunk = 200
+        for a in range(0, self.B, chunk):
+            z = slice(a, min(a + chunk, self.B))
+            pw = self.W[z] @ pos; nw = self.W[z] @ neg
+            below = np.cumsum(nw, axis=1) - nw
+            den = pw.sum(1) * nw.sum(1)
+            out[z] = np.where(den > 0, (pw * (below + 0.5 * nw)).sum(1) / np.maximum(den, 1e-300), np.nan)
         return point, out
 
 

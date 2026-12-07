@@ -58,6 +58,17 @@ Per-window columns: `subject`, `rec`, `t_start`, `end_idx`, `domain`, `eval`, `i
 `sao2/has_sao2`, `sao2_draw/has_sao2_draw/draw_dt`, `q_expert/has_q`, `monk`, `ita`, `fitz`, `skin_group`, `abs_*` (window features), `base_*` (personal baseline of the recording), `has_base`.
 `has_*` is the per-head label mask. Splits use `subject` only.
 
+## OpenOx clock-alignment input
+
+`openox.py` reads `OXY_OPENOX_ALIGN` (default `$OXY_DATA/openox_align.csv`), a small CSV with columns `encounter_id`, `aligned`, `Lstar`, `corr`, and `n_overlap`. Positive `Lstar` means the reference device trails the PPG by that many seconds in the convention used by `_win_mean`. The original alignment analysis was an uncommitted one-off script; `python/oxydrop_ml/data/openox_align.py` is now the documented deterministic regeneration path. It extracts a 1 Hz trailing-window heart-rate series from the contact red/infrared PPG with the same robust estimator family as the pipeline, forms the 1 Hz reference-device HR series, chooses the integer lag in ±30 s maximizing raw-HR plus HR-change correlation, and marks an encounter aligned only when the overlap, peak correlation, and peak margin pass the CLI thresholds. Regenerate it on a credentialed machine with:
+
+```bash
+cd python
+python -m oxydrop_ml.data.openox_align --out "$OXY_DATA/openox_align.csv"
+```
+
+The output is metadata-sized and may be kept in the local data cache. It should be reviewed against the documented counts before replacing an existing alignment file: 164 of 307 PPG encounters aligned, covering 93 people, in the build used for the committed results. Raw OpenOximetry files and row-level arrays remain credentialed/local-only artifacts.
+
 ## OpenOx details
 
 * PPG: red -> channel R, IR -> channel G, no B (`m2 = False`), resampled 86 -> 30 Hz with `resample_poly` (anti-alias FIR) before the log. Domain flag `domain = 1`.
