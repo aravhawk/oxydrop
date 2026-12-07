@@ -11,7 +11,7 @@ FORBIDDEN_PATHS = [
     'results/ml/baselines_P3_perperson.csv',
     'results/mths_spo2/per_person.csv',
 ]
-REGEXES = [r'20-year-' + 'old', r'African American/' + 'Black']
+REGEXES = [r'20-year-' + 'old', r'African American/' + 'Black', r'P2 \(the only dark-skinned ' + 'participant\)']
 
 
 def commits():
