@@ -42,7 +42,7 @@
   "rr_dc60",
   "resp_dc60"
  ],
- "tau": 0.9161346423048219,
+ "tau": 0.9000631201110609,
  "students": [
   "distill_student0.onnx",
   "distill_student1.onnx",

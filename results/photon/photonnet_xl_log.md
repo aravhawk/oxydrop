@@ -1,3 +1,5 @@
+> **Superseded optics warning (2026-12):** this historical round report used the pre-correction haemoglobin conversion (an erroneous factor of four). Its stress-dependent numbers are not current evidence; see `HARNESS.md` for the regenerated evidence chain.
+
 # PhotonNet-XL (round-3 candidate R3-PHOTONNET-XL) log
 
 Code: `python/oxydrop_ml/photon/photonnet_xl.py` (model, nested sweep, nulls, ensemble), `python/oxydrop_ml/photon/photonnet_xl_export.py` (nn-runtime-v1 export
