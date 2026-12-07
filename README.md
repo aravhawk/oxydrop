@@ -16,7 +16,7 @@ OxyDrop is a reproducible evaluation harness, optical stress-test simulator, and
 - **Evaluation harness (`python/oxydrop_ml/photon/`):** strict leave-one-person-out (LOSO) cross-validation with nested inner-fold selection, time-matched balanced accuracy (TM) that neutralises the elapsed-time shortcut of staircase protocols (clock-only scores 0.50), 2,000-draw person-bootstrap 95% intervals with paired differences against a fixed baseline, and label-permutation null controls.
 - **Simulated distant-flash stress test (`PhotonTwin`):** band-integrated diffusion-theory forward model (Farrell et al., 1992; Prahl, 1998; Jacques, 1998; Jiang et al., 2013) modelling flash-to-lens separation across five in-family levels (L1 to L5) and one out-of-family level (X1) excluded from all training priors.
 - **Models (`python/oxydrop_ml/`, `models/`):**
-  - **PhotonDistill2** (primary distilled model): 3-seed MLP ensemble (widths 32 / 32 / 64, 2,435 / 2,435 / 6,915 parameters) on 39 causal baseline-relative window features, distilled fold-internally from the logistic chain on clean windows and a 3-feature DC-colour regression on simulated distant-flash copies, with a learned abstention head (JSON and ONNX exports).
+  - **PhotonDistill2** (primary distilled model): 3-seed MLP ensemble (widths 32, 2,435 parameters) on 39 causal baseline-relative window features, distilled fold-internally from the logistic chain on clean windows and a 3-feature DC-colour regression on simulated distant-flash copies, with a learned abstention head (JSON and ONNX exports).
   - **Logistic chain v1/v2** (`python/oxydrop/`): 19-feature physiological baseline (62 parameters).
   - **OxyNet + Hybrid** (`python/oxydrop_ml/model.py`): 167,588-parameter self-supervised 1D residual CNN and Mondrian conformal abstention experiments.
 
@@ -28,15 +28,15 @@ All results are leave-one-person-out on the six hypoxic participants of the UW H
 
 | Model | Clean light (L0) | Paired diff vs chain (L0) | Simulated stress L4 (diff vs chain) | Simulated stress X1, out-of-family (diff vs chain) |
 | :--- | ---: | ---: | ---: | ---: |
-| Logistic chain v1 (baseline) | 0.796 [0.636, 0.857] | reference | 0.598 | 0.508 |
-| DC-colour LR (3 features, no network) | 0.744 [0.543, 0.848] | -0.052 [-0.155, 0.043] | 0.658 (+0.060 [-0.051, 0.163]) | 0.646 (+0.139 [-0.014, 0.225]) |
-| **PhotonDistill2 (primary, CPU)** | **0.784 [0.596, 0.834]** | **-0.012 [-0.091, 0.012]** | **0.695 (+0.097 [0.011, 0.195])** | **0.682 (+0.174 [0.044, 0.284])** |
-| PhotonDistill2 (NVIDIA T4 GPU rerun) | 0.761 [0.561, 0.830] | -0.035 [-0.127, -0.006] | 0.692 (+0.094 [0.018, 0.190]) | 0.685 (+0.177 [0.044, 0.287]) |
+| Logistic chain v1 (baseline) | 0.796 [0.636, 0.857] | reference | 0.559 | 0.489 |
+| DC-colour LR (3 features, no network) | 0.744 [0.543, 0.848] | -0.052 [-0.155, 0.043] | 0.641 (+0.082 [-0.012, 0.191]) | 0.630 (+0.141 [-0.026, 0.232]) |
+| **PhotonDistill2 (primary, CPU)** | **0.756 [0.601, 0.814]** | **-0.040 [-0.092, -0.003]** | **0.705 (+0.146 [0.025, 0.239])** | **0.684 (+0.195 [0.022, 0.309])** |
+| PhotonDistill2 (NVIDIA T4 GPU rerun) | 0.761 [0.561, 0.830] | -0.035 [-0.127, -0.006] | 0.692 (+0.133 [0.035, 0.222]) | 0.685 (+0.196 [0.018, 0.299]) |
 
 **Key findings and negative results:**
 
-- **No model beats the logistic chain on clean light.** PhotonDistill2 is on par with the chain (paired -0.012 [-0.091, 0.012], 4/6 people better). A GPU rerun of the same code scored lower (0.761 [0.561, 0.830], paired -0.035 [-0.127, -0.006]) due to float32 summation order altering inner-fold selection in 5 of 18 seed folds; we report the gap as seed and hardware variance.
-- **Simulated distant-flash robustness.** Under simulated distant flash, PhotonDistill2 outperforms the chain by +0.097 [0.011, 0.195] at L4, +0.170 [0.027, 0.249] at L5, and +0.174 [0.044, 0.284] at out-of-family X1 (6/6 people better at L4 and X1), while abstaining more as signal quality drops. However, a 3-feature DC-colour logistic regression explains most of this robustness without a neural network.
+- **No model beats the logistic chain on clean light.** PhotonDistill2 is on par with the chain (paired -0.040 [-0.092, -0.003], 2/6 people better). A GPU rerun of the same code scored lower (0.761 [0.561, 0.830], paired -0.035 [-0.127, -0.006]) due to float32 summation order altering inner-fold selection in 5 of 18 seed folds; we report the gap as seed and hardware variance.
+- **Simulated distant-flash robustness.** Under simulated distant flash, PhotonDistill2 outperforms the chain by +0.146 [0.025, 0.239] at L4, +0.178 [0.020, 0.258] at L5, and +0.195 [0.022, 0.309] at out-of-family X1 (6/6 people better at L4 and X1), while abstaining more as signal quality drops. However, a 3-feature DC-colour logistic regression explains most of this robustness without a neural network.
 - **Earlier CNN and conformal experiments (`MODEL.md`):** On the pre-registered P1 task, the nested hybrid (0.779 [0.638, 0.831], paired -0.017 [-0.103, 0.069]) and OxyNet CNN alone (0.739 [0.574, 0.811], 3-seed ensemble 0.754) tie the logistic chain (0.796 [0.635, 0.856]); a chain refit with the same nested levers scores 0.816. OpenOximetry warm-up is the primary driver of CNN skill (0.739 vs 0.577 without it). Split conformal coverage holds roughly pooled but fails per person.
 - **Limitations:** The low-oxygen dataset has 6 people (1 dark-skinned) on 1 phone model; the stress test is a simulation and real distant-flash phones are untested; round-2 and round-3 models were designed after earlier held-out results had been seen (Amendments 6 to 8); baseline-relative scoring cannot detect hypoxemia already present during the first minute; exercise causes high false-positive rates.
 

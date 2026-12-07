@@ -91,8 +91,8 @@ def _torch():
 
 # ------------------------------------------------------------------------------------------------ features (FlashGap's cache, read-only; stress levels in our cache)
 def _patch_cache():
-    """Clean and augmented features are read from FlashGap's cache (identical code, read only). Stress-level features depend on the current stress.py, so
-    they live in this candidate's own cache keyed by the stress.py hash (FlashGap's stress cache is for an older stress.py)."""
+    """Clean and augmented features are read from FlashGap's cache (identical code, read only). Stress-level features live in this candidate's own cache;
+    all optics-dependent paths are keyed by FlashGap's simulator-input hash (stress.py, spectra.py, optics.py and the haemoglobin table)."""
     orig = F._cache_path
 
     def path(cond, ri):
@@ -113,11 +113,11 @@ def pack_conds(seeds=(0, 1, 2), levels=LEVELS):
     return list(dict.fromkeys(sum([train_conds(s) for s in seeds], []) + [eval_cond(l) for l in levels]))
 
 
-def build_pack(path, seeds=(0, 1, 2), levels=LEVELS, log=print):
+def build_pack(path, seeds=(0, 1, 2), levels=LEVELS, jobs=1, log=print):
     """Compact float32 pack of every feature matrix this candidate needs (for training on a remote machine without the raw recordings or the legacy
     `oxydrop` package). The augmentation / stress disjointness is asserted here, on the box that has the stress module and the draws."""
     conds = pack_conds(seeds, levels)
-    Xd, params = features(conds, jobs=1, log=log)
+    Xd, params = features(conds, jobs=jobs, log=log)
     keys = [F.aug_key(s, ri, k) for s in seeds for ri in range(len(F.recordings())) for k in range(F.K_COPIES)]
     F.assert_disjoint(keys, [(l, 0) for l in levels], [params[(s, ri, k)] for s in seeds for ri in range(len(F.recordings())) for k in range(F.K_COPIES)])
     mt = F.meta()
@@ -279,13 +279,25 @@ def fit_fold(Xd, conds, tr, y_tr, s_tr, t_tr, g_tr, spec):
     return model, tau, info
 
 
+
+def optics_key():
+    pk = _pack()
+    if pk is not None and 'stress_hash' in pk:
+        return str(np.asarray(pk['stress_hash']).item())
+    return F.stress_hash()
+
+
+def model_path(name):
+    return CACHE_DIR / 'models' / f'{name}_st{optics_key()}.pkl'
+
+
 def null_perm(n, test_group, draw):
     rng = np.random.default_rng([11, zlib.crc32(str(test_group).encode()), int(draw)])
     return rng.permutation(n)
 
 
 def fit_model(name, Xd, log=print):
-    path = CACHE_DIR / 'models' / f'{name}.pkl'
+    path = model_path(name)
     if path.exists():
         with open(path, 'rb') as fh:
             return pickle.load(fh)
@@ -365,7 +377,7 @@ def ensemble(levels=LEVELS, log=print):
     mt = F.meta()
     taus = {}
     for s in range(3):
-        with open(CACHE_DIR / 'models' / f'distill_s{s}.pkl', 'rb') as fh:
+        with open(model_path(f'distill_s{s}'), 'rb') as fh:
             folds = pickle.load(fh)
         tau = np.full(len(mt), np.nan)
         for fo in folds:
@@ -391,7 +403,7 @@ def run(level=0, seed=0):
 def fold_info(names):
     out = {}
     for n in names:
-        p = CACHE_DIR / 'models' / f'{n}.pkl'
+        p = model_path(n)
         if p.exists():
             with open(p, 'rb') as fh:
                 out[n] = [dict(sid=fo['sid'], **fo['info']) for fo in pickle.load(fh)]
@@ -405,12 +417,13 @@ def main(argv=None):
     ap.add_argument('--ensemble', action='store_true')
     ap.add_argument('--info', action='store_true')
     ap.add_argument('--build-pack', default=None, help='write the compact feature pack to this path and exit')
+    ap.add_argument('--pack-jobs', type=int, default=1, help='worker processes for --build-pack feature computation')
     a = ap.parse_args(argv)
     import warnings
     warnings.filterwarnings('ignore')
     lv = LEVELS if a.levels is None else [int(x) if x.isdigit() else x for x in a.levels]
     if a.build_pack:
-        print(build_pack(a.build_pack)); return
+        print(build_pack(a.build_pack, jobs=a.pack_jobs)); return
     if a.info:
         print(json.dumps(fold_info(list(MODELS)), indent=1)); return
     if a.ensemble:

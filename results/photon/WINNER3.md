@@ -1,3 +1,5 @@
+> **Superseded optics warning (2026-12):** this historical round report used the pre-correction haemoglobin conversion (an erroneous factor of four). Its stress-dependent numbers are not current evidence; see `HARNESS.md` for the regenerated evidence chain.
+
 # Round 3 winner (mechanical application of Amendment 8, Amendment 8)
 
 Written by `python -m oxydrop_ml.photon.winner3` (Sun Nov 15 21:01:16 CST 2026) from the score files that existed at that moment. Rule, verbatim from Amendment 8 (stated 19:55 CT, before any round-3 score):
