@@ -69,6 +69,7 @@ from torch import nn
 from .. import CACHE, FS
 from .. import metrics as M
 from .. import optics as OP
+from .. import spectra as SP
 from .. import splits as S
 from . import stress as ST
 
@@ -185,6 +186,29 @@ def _feat_job(args):
     return rec, sid, level, f
 
 
+def simulator_hash():
+    """Version key for the inputs that determine the degraded stress features."""
+    files = [Path(ST.__file__), Path(SP.__file__), Path(OP.__file__), Path(SP.DATA) / 'hemoglobin_prahl.csv']
+    h = 0
+    for p in files:
+        h = zlib.crc32(p.read_bytes(), h)
+    return '%08x' % h
+
+
+def feat_cache_path(level):
+    return CDIR / f'feats_st{simulator_hash()}_L{level}.pkl'
+
+
+def state_cache_path(name):
+    # Prediction/summary cache for one simulator-input version.
+    return CDIR / f'{name}_st{simulator_hash()}.pkl'
+
+
+def read_summary():
+    p = state_cache_path('summary')
+    return pd.read_pickle(p) if p.exists() else {}
+
+
 def build_levels(levels=LEVEL_SET, log=print):
     """Feature tables of every recording at every level, cached in CDIR (npz per level). Returns dict level -> DataFrame."""
     CDIR.mkdir(parents=True, exist_ok=True)
@@ -192,7 +216,7 @@ def build_levels(levels=LEVEL_SET, log=print):
     out = {}
     todo = []
     for lv in levels:
-        p = CDIR / f'feats_L{lv}.pkl'
+        p = feat_cache_path(lv)
         if p.exists():
             out[lv] = pd.read_pickle(p)
         else:
@@ -221,7 +245,7 @@ def build_levels(levels=LEVEL_SET, log=print):
                 assert len(d) == n
                 parts.append(d)
             df = pd.concat(parts, ignore_index=True)
-            df.to_pickle(CDIR / f'feats_L{lv}.pkl')
+            df.to_pickle(feat_cache_path(lv))
             out[lv] = df
         log(f'features for levels {todo} built in {time.time() - t0:.0f}s')
     return out
@@ -503,7 +527,7 @@ def _task(args):
     kind 'outer': fit on the 5 training people, predict the held-out person at every level."""
     kind, key, hp, seed, use_res, null, tr_sids, te_sids, levels = args
     torch.set_num_threads(1)
-    F = {lv: _labels(pd.read_pickle(CDIR / f'feats_L{lv}.pkl'), null=null, outer_so=key[0]) for lv in levels}
+    F = {lv: _labels(pd.read_pickle(feat_cache_path(lv)), null=null, outer_so=key[0]) for lv in levels}
     d0 = F[0]
     tr = _train_rows(d0[d0.sid.isin(tr_sids)])
     prep, net, snaps = _fit(tr, hp, seed, use_res, held_out=te_sids)
@@ -909,11 +933,11 @@ def _snr_job(args):
 
 def build_gate_snr(levels=LEVEL_SET, log=print):
     """[rec, t, snr_db] per level (held-out recordings degraded exactly as for scoring), cached in CDIR."""
-    p = CDIR / 'gate_snr.pkl'
+    p = CDIR / f'gate_snr_st{simulator_hash()}.pkl'
     if p.exists():
         return pd.read_pickle(p)
     recs = _recordings()
-    F0 = pd.read_pickle(CDIR / 'feats_L0.pkl')
+    F0 = build_levels([0], log=lambda *a: None)[0]
     out = {}
     for lv in levels:
         parts = []
@@ -992,7 +1016,7 @@ def chain_null_distribution(F0, n=20):
 
 
 def run_gate(log=print):
-    F0 = pd.read_pickle(CDIR / 'feats_L0.pkl')
+    F0 = build_levels([0], log=lambda *a: None)[0]
     snr = build_gate_snr(log=log)
     out = {}
     for lv in LEVEL_SET:
@@ -1019,9 +1043,9 @@ def run_gate(log=print):
 def regate(extra_md=''):
     """Apply the input-support gate (idempotent) to the twin_inverse / twin_inverse_noresid files already written, refresh the summary and the log."""
     F = build_levels(LEVEL_SET)
-    summary = pd.read_pickle(CDIR / 'summary.pkl') if (CDIR / 'summary.pkl').exists() else {}
+    summary = read_summary()
     for name in ('twin_inverse', 'twin_inverse_noresid'):
-        p = CDIR / f'{name}_ens.pkl'
+        p = state_cache_path(f'{name}_ens')
         if not p.exists():
             continue
         ens = pd.read_pickle(p)
@@ -1039,7 +1063,7 @@ def regate(extra_md=''):
                 dg = apply_support_gate(d, F[0], F[0])
                 write_scores(dg, f'{name}_seed{sd}', 0)
                 summary[(f'{name}_seed{sd}', 0)] = quick_metrics(dg)
-    pd.to_pickle(summary, CDIR / 'summary.pkl')
+    pd.to_pickle(summary, state_cache_path('summary'))
     write_log(summary, extra_md=extra_md)
     return summary
 
@@ -1055,9 +1079,9 @@ def main(argv=None):
         return regate()
     if a.gate:
         torch.set_num_threads(3)
-        summary = pd.read_pickle(CDIR / 'summary.pkl') if (CDIR / 'summary.pkl').exists() else {}
+        summary = read_summary()
         summary.update(run_gate())
-        pd.to_pickle(summary, CDIR / 'summary.pkl')
+        pd.to_pickle(summary, state_cache_path('summary'))
         write_log(summary)
         return summary
     torch.set_num_threads(3)
@@ -1067,7 +1091,7 @@ def main(argv=None):
     log = lambda s: (print(s, flush=True), lines.append(s))
     F = build_levels(LEVEL_SET, log=log)
     only = set(a.only.split(','))
-    summary = pd.read_pickle(CDIR / 'summary.pkl') if (CDIR / 'summary.pkl').exists() and not a.quick else {}
+    summary = (read_summary() if not a.quick else {})
     if 'chain' in only and not a.quick:
         for nested in (False, True):
             name = 'twin_chain_nestedC' if nested else 'twin_chain'
@@ -1076,7 +1100,7 @@ def main(argv=None):
                 write_scores(d, name, lv)
                 summary[(name, lv)] = quick_metrics(d)
             summary[(name, 'folds')] = flog
-            pd.to_pickle(outs, CDIR / f'{name}_outs.pkl')
+            pd.to_pickle(outs, state_cache_path(f'{name}_outs'))
             log(f'{name}: ' + ', '.join(f'L{lv} TM {summary[(name, lv)]["tm"]:.3f}' for lv in LEVEL_SET) + f'  ({time.time() - t0:.0f}s)')
     for key, use_res, null, name in (('twin', True, False, 'twin_inverse'), ('noresid', False, False, 'twin_inverse_noresid'), ('null', True, True, 'twin_inverse_null'),
                                      ('null_noresid', False, True, 'twin_inverse_noresid_null'), ('perm_noresid', False, 'perm', 'twin_inverse_noresid_perm_null'),
@@ -1103,10 +1127,10 @@ def main(argv=None):
         summary[(name, 'params')] = {f'{k[0]}_seed{k[1]}': v for k, v in reps.items()}
         if not null:
             summary[(name, 'geom')] = geom_rows({lv: apply_support_gate(d, F[lv], F[0]) for lv, d in ens.items()})
-        pd.to_pickle(ens, CDIR / f'{name}_ens.pkl')
+        pd.to_pickle(ens, state_cache_path(f'{name}_ens'))
         log(f'{name}: ' + ', '.join(f'L{lv} TM {summary[(name, lv)]["tm"]:.3f}' for lv in ens) + f'  ({time.time() - t0:.0f}s)')
     if not a.quick:
-        pd.to_pickle(summary, CDIR / 'summary.pkl')
+        pd.to_pickle(summary, state_cache_path('summary'))
         with open(CDIR / 'run_log.txt', 'a') as fh:
             fh.write('\n'.join(lines) + '\n')
         write_log(summary)

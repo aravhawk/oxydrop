@@ -1,5 +1,7 @@
 # Photon-stress harness
 
+**2026-12 optics correction.** The haemoglobin extinction conversion was corrected (no factor of four; see `python/oxydrop_ml/optics_data/SOURCES.md`). `TABLE.csv`, `TABLE.md`, `STRESS.csv` and the figures in `docs/figures/photon_*.png` now use only the regenerated evidence chain: chain v1 and its nested-C baseline, DC controls, clean CNN/hybrid conversions, the primary FlashGap family (`flashgap`, seeds 1-2, no-augmentation and no-SNR ablations, null), the primary PhotonTwin-Inverse family (`twin_chain`, `twin_inverse`, `twin_inverse_noresid`, their seeds/null), PhotonDistill and PhotonDistill2. Score files and round logs for superseded experimental variants that remain in `results/photon/scores/` were produced with the old optics unless their model is in that list; treat them as historical development artifacts, not evidence for current claims, until regenerated.
+
 Shared code: `python/oxydrop_ml/photon/stress.py` (degradation), `evalkit.py` (scoring), `baselines_stress.py` (chain v1 under stress). Binding interface: the task's `CONTRACT.md`.
 
 ## What the stress test is
@@ -20,13 +22,13 @@ Deterministic in (level, seed, recording). Level 0 is the identity.
 | level | d_rho (mm) | red light kept | green | blue | m_c R / G / B | gain | leak | read noise after gain (DN) |
 |---|---|---|---|---|---|---|---|---|
 | 0 | 0 | 1 | 1 | 1 | 1.00 / 1.00 / 1.00 | 1 | 0 % | 0.002 |
-| 1 | 2 | 0.171 | 0.14 | 0.103 | 1.01 / 1.00 / 0.77 | 6 | 2 % | 0.0117 |
-| 2 | 4 | 0.0309 | 0.0207 | 0.012 | 1.03 / 1.00 / 0.74 | 32 | 5 % | 0.0646 |
-| 3 | 6 | 0.00586 | 0.00322 | 0.00147 | 1.04 / 0.99 / 0.74 | 171 | 10 % | 0.341 |
-| 4 | 8 | 0.00116 | 0.000522 | 0.000188 | 1.05 / 0.98 / 0.74 | 862 | 20 % | 1.72 |
-| 5 | 10 | 0.000238 | 8.8e-05 | 2.49e-05 | 1.07 / 0.96 / 0.74 | 1024 (cap) | 35 % | 2.05 |
+| 1 | 2 | 0.171 | 0.135 | 0.0512 | 0.91 / 0.81 / 0.99 | 5.86 | 2 % | 0.0117 |
+| 2 | 4 | 0.0307 | 0.0196 | 0.00360 | 0.86 / 0.70 / 0.83 | 32.5 | 5 % | 0.0651 |
+| 3 | 6 | 0.00582 | 0.00298 | 0.000332 | 0.82 / 0.62 / 0.63 | 172 | 10 % | 0.344 |
+| 4 | 8 | 0.00115 | 0.000476 | 3.67e-05 | 0.80 / 0.56 / 0.48 | 869 | 20 % | 1.74 |
+| 5 | 10 | 0.000237 | 7.91e-05 | 4.50e-06 | 0.79 / 0.52 / 0.38 | 1024 (cap) | 35 % | 2.05 |
 
-Median pulsatile-band (0.7-3.5 Hz) SNR of the red channel over the 12 recordings: 32, 24, 13, 0 and -13 dB at levels 1-5 (`stress.snr_db`, no labels used).
+Median pulsatile-band (0.7-3.5 Hz) SNR of the red channel over the 12 recordings: 31, 22, 11, -3 and -16 dB at levels 1-5 (`stress.snr_db`, no labels used).
 
 **Out-of-family stress `X1`** (`stress.degrade_x(rgb, 'X1', seed)`, files `<model>__X1.csv`): level-3 optics and leak without the white noise, then motion-like DC steps (Poisson, one per 20 s, relaxing over 3 s), AR(1) correlated sensor noise (phi 0.7, half shared across channels, level-3 marginal sd), sample-and-hold frame drops (a few percent of frames) and a per-channel tone curve (gamma 0.75 / 0.80 / 0.85). The L-family is white noise + attenuation + leak, so X1 tests whether a candidate's augmentation only learned that family.
 
@@ -40,7 +42,7 @@ Median pulsatile-band (0.7-3.5 Hz) SNR of the red channel over the 12 recordings
 
 `results/photon/scores/<model>__L<0-5>.csv` and `<model>__X1.csv`: one row per evaluated Hoffman window (t >= 60 s, 5,644 rows; windows.csv rows with t < 60 are ignored), columns `rec, t, sid, y_spo2, y, score, pred, answer` (+ optional `spo2_hat, spo2_lo, spo2_hi, conf`). All predictions out-of-fold: leave-one-person-out, both hands together, every selection nested on training people.
 
-`cd python && python -m oxydrop_ml.photon.evalkit` writes `TABLE.csv`, `TABLE.md`, `STRESS.csv`:
+`cd python && python -m oxydrop_ml.photon.evalkit --only <models>` writes `TABLE.csv`, `TABLE.md`, `STRESS.csv`; for the corrected evidence table, `<models>` is exactly the comma-separated set of model names already present in `TABLE.csv` (this avoids silently mixing in the legacy files noted above):
 
 * TM bal. acc. (Hoffman time-matched, clock-only = 0.5), bal. acc., AUROC, each with a 2000-resample person-bootstrap 95 % CI (same resampled people for every model, closed-form TM per resample);
 * paired person-bootstrap difference to `chain_v1` at the same level, verdict win / tie / loss;
