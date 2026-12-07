@@ -5,7 +5,7 @@
 
 Arav Jain, Heram Nagabhairu, Aarush Divakarla (Bentonville High School)
 
-**Paper:** [paper/OxyDrop_paper.pdf](paper/OxyDrop_paper.pdf) | **Model Card:** [MODEL.md](MODEL.md) | **Data & Weights Licences:** [DATA_LICENSES.md](DATA_LICENSES.md)
+**Paper:** [paper/OxyDrop_paper.pdf](paper/OxyDrop_paper.pdf) | **Model Card:** [MODEL.md](MODEL.md) | **Reproducibility:** [REPRODUCIBILITY.md](REPRODUCIBILITY.md) | **Data & Weights Licences:** [DATA_LICENSES.md](DATA_LICENSES.md)
 
 > **Research prototype, not a medical device.** OxyDrop does not measure SpO2, does not diagnose, and is evaluated on six induced-hypoxemia participants from a single phone model. Never use it in place of a pulse oximeter or clinical care.
 
@@ -48,12 +48,13 @@ Install the Python package (Python 3.12+):
 
 ```bash
 pip install -e ".[dev]"          # core evaluation, figures, and tests
-pip install -e ".[ml,onnx,dev]"  # full training (PyTorch, XGBoost, LightGBM, ONNX)
+pip install -e ".[ml,onnx,dev]"  # full validation/training (PyTorch, XGBoost, LightGBM, ONNX, WFDB)
 ```
 
-Verify documentation claims against the committed result tables:
+Verify artifacts and documentation claims against the committed result tables:
 
 ```bash
+python scripts/check_artifacts.py
 python scripts/render_docs.py --check
 python scripts/check_claims.py
 ```
@@ -71,8 +72,9 @@ Reproduce the evaluation harness, figures, and paper:
 python scripts/make_photon_figs.py
 python scripts/make_ml_figs.py
 
-# Rebuild the paper PDF (requires LaTeX / latexmk)
-cd paper && latexmk -pdf OxyDrop_paper.tex
+# Regenerate manuscript inputs and rebuild the paper PDF (TeX requirements: REPRODUCIBILITY.md)
+python paper/make_numbers.py --winner distill2 --locked
+cd paper && latexmk -pdf -interaction=nonstopmode OxyDrop_paper.tex
 
 # Re-run full training stages (requires downloaded datasets; see python/oxydrop_ml/data/README.md)
 bash scripts/reproduce_ml.sh <stage>

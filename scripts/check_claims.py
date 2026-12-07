@@ -392,8 +392,14 @@ def check_pdf():
     if not os.path.exists(pdf):
         fail('paper/OxyDrop_paper.pdf missing (cd paper && latexmk -pdf OxyDrop_paper.tex)')
         return
-    if not shutil.which('pdfinfo'):
-        warns.append('pdfinfo not found: PDF page count not checked')
+    missing = [tool for tool in ('pdfinfo', 'pdftotext') if not shutil.which(tool)]
+    if missing:
+        warns.append('PDF checks incomplete: missing ' + ', '.join(missing) + ' (install poppler-utils)')
+        if 'pdfinfo' in missing:
+            warns.append('pdfinfo not found: PDF page count not checked')
+        if 'pdftotext' in missing:
+            warns.append('pdftotext not found: PDF staleness/content checks not run')
+        print('paper/OxyDrop_paper.pdf: exists; PDF validation skipped because PDF tools are unavailable')
         return
     info = subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout
     pages = int(re.search(r'Pages:\s+(\d+)', info).group(1))

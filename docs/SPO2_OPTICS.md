@@ -8,7 +8,7 @@ This page covers three things: the MTHS test (62 people), the Hoffman cross-chec
 
 Ship the optical ratio as a model input **only if**, in nested person-level leave-one-person-out (LOPO) on Hoffman, a model that uses it beats the shipped TINY v2 on accuracy **and** on time-matched accuracy, with the person-bootstrap 95% confidence interval of each difference excluding zero (lower bound above 0).
 
-Result (`scripts/optics_decision.py`, `results/optics_experiment/decision_rule.csv`; this is arithmetic on the CSV, not an independent raw-data rerun, because the experiment scripts depend on external `pivot/kit.py` and host paths): 16 optics variants, all compared with TINY v2 on the same 4,594 windows (evaluated, optics gate passed, v2 pulse locked). **None passes.** Every point estimate for accuracy is below TINY v2 (0.873), and no accuracy lower bound is above zero. The best optics-bearing variants:
+Result (`results/optics_experiment/decision_rule.csv`; this is arithmetic on the frozen CSV, not an independent raw-data rerun. The original Hoffman scripts were retired because they depended on external `pivot/kit.py` and host paths; see `results/optics_experiment/README.md`): 16 optics variants, all compared with TINY v2 on the same 4,594 windows (evaluated, optics gate passed, v2 pulse locked). **None passes.** Every point estimate for accuracy is below TINY v2 (0.873), and no accuracy lower bound is above zero. The best optics-bearing variants:
 
 | Model (nested LOPO, Hoffman) | Accuracy | Time-matched acc | Difference in accuracy vs TINY v2 [95% CI] | Difference in TM acc [95% CI] |
 |---|---|---|---|---|
@@ -111,7 +111,7 @@ MTHS has no Fitzpatrick or skin-tone labels (`gender.xlsx` holds only id and gen
 
 ## Hoffman cross-check (6 people, already computed, not rerun)
 
-From `results/optics_experiment/main_table.csv` (`scripts/optics_experiment.py`), nested LOPO, same optics gate and per-recording calibration (first 60 s):
+From the frozen `results/optics_experiment/main_table.csv`, nested LOPO, same optics gate and per-recording calibration (first 60 s):
 
 * Ratio-of-ratios only: 0.671 accuracy, AUROC 0.725, worst person 0.433. Logistic regression on RoR + PI + DC + CV: 0.755; with dHR: 0.802 [0.705, 0.885]; tiny GBM with dHR: 0.819. Shipped TINY on the same windows: 0.876 [0.834, 0.907].
 * Average of TINY and the optics model: 0.835, below TINY alone (difference in accuracy -0.041).
@@ -128,8 +128,7 @@ What it does not settle: whether a phone camera's optical ratio tracks desaturat
 ```
 PY=python3   # or the path of a Python environment with numpy, scipy, scikit-learn, pandas
 $PY -s scripts/mths_spo2.py        # needs OXY_MTHS (MTHS Data dir); about 1 minute, 172 MB peak memory; caches per-person features in $OXY_TMP/mths_feats
-$PY -s scripts/optics_experiment.py  # Hoffman experiment (about 1 minute); writes scores.pkl used next
-$PY -s scripts/optics_decision.py  # applies the decision rule against TINY v2
+The Hoffman optics experiment is a frozen legacy artifact. Its raw-data scripts were retired because they required external `pivot/kit.py` and host paths; inspect `results/optics_experiment/*.csv` and `run_log_hoffman.txt` instead.
 ```
 
 Measured on a 6.8 GB host: `mths_spo2.py` 60 s wall clock, 172 MB peak resident memory (`/usr/bin/time -v`), one person at a time, features cached outside the RAM-backed `/tmp`.
