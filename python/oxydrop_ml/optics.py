@@ -130,7 +130,7 @@ class PhotonTwin(nn.Module):
         self.register_buffer('mu_mel0', _t(SP.mu_a_melanin()[idx], dtype))
         self.register_buffer('mu_base0', _t(SP.mu_a_baseline()[idx], dtype))
         self.register_buffer('spd', _t(SP.led_flash_spd()[idx], dtype))
-        self.register_buffer('c_haem', torch.tensor(SP.C_HAEM_M, dtype=dtype))
+        self.register_buffer('c_hb', torch.tensor(SP.C_HB_M, dtype=dtype))
         # learned scalar corrections to the published spectra (shared by every person and device)
         z = lambda: nn.Parameter(torch.zeros((), dtype=dtype), requires_grad=cfg.learn_scales)
         self.log_k_musp, self.log_k_mel, self.log_k_base, self.log_k_blood = z(), z(), z(), z()
@@ -146,7 +146,7 @@ class PhotonTwin(nn.Module):
     def mu_a(self, sat, fb, fm):
         """Absorption coefficient [1/mm], shape [B, n_lam]. sat, fb, fm are [B]."""
         eps = sat[:, None] * self.eps_hbo2[None] + (1.0 - sat[:, None]) * self.eps_hb[None]
-        blood = 2.303 * eps * self.c_haem / 10.0 * torch.exp(self.log_k_blood)
+        blood = 2.303 * eps * self.c_hb / 10.0 * torch.exp(self.log_k_blood)
         mel = self.mu_mel0[None] * torch.exp(self.log_k_mel)
         base = self.mu_base0[None] * torch.exp(self.log_k_base)
         return fb[:, None] * blood + fm[:, None] * mel + base

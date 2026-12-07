@@ -5,7 +5,7 @@ Every number is published literature, fetched on 2026-11-15. Nothing here is fit
 depend on the third digit of any value below; the physics supplies the *shape*.
 
 ## `hemoglobin_prahl.csv` — haemoglobin molar extinction, 400-1000 nm, 2 nm steps
-Columns `lambda_nm, eps_hbo2, eps_hb`, units cm^-1/(moles/litre) per haem.
+Columns `lambda_nm, eps_hbo2, eps_hb`, units cm^-1/(moles/litre) of hemoglobin tetramer (not per haem group).
 
 Scott Prahl, "Tabulated Molar Extinction Coefficient for Hemoglobin in Water", Oregon Medical Laser Center,
 <https://omlc.org/spectra/hemoglobin/summary.html> (SAP, 4 March 1998). Underlying measurements: W. B. Gratzer
@@ -13,7 +13,9 @@ Scott Prahl, "Tabulated Molar Extinction Coefficient for Hemoglobin in Water", O
 
 The page's own conversion, which `spectra.mu_a_blood` implements:
   mu_a [cm^-1] = 2.303 * eps * x / 64500,  x = g haemoglobin per litre, 64500 g/mol = molecular weight of haemoglobin.
-The page states x = 150 g/l as a typical value for whole blood.
+The page states x = 150 g/l as a typical value for whole blood. Because eps is tabulated per mole of the 64,500 g/mol
+hemoglobin tetramer, x/64500 is already the matching molar concentration; it is not multiplied by the four haem groups.
+Internally the renderer converts cm^-1 to mm^-1 by dividing by 10.
 
 ## Melanin absorption
 S. L. Jacques, "Skin Optics", Oregon Medical Laser Center News, January 1998,
