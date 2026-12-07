@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify the approved OxyDrop history rewrite without storing sensitive literals here."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,36 +22,61 @@ FORBIDDEN_PATHS = [
 REGEXES = [r'20-year-' + 'old', r'African American/' + 'Black', r'P2 \(the only dark-skinned ' + 'participant\)']
 
 
-def commits():
+def revisions():
     return subprocess.check_output(['git', 'rev-list', '--all'], text=True).split()
 
 
 def object_paths():
     lines = subprocess.check_output(['git', 'rev-list', '--objects', '--all'], text=True).splitlines()
-    return {line.split(' ', 1)[1] for line in lines if ' ' in line}
+    paths = {}
+    for line in lines:
+        oid, sep, path = line.partition(' ')
+        if sep:
+            paths.setdefault(oid, set()).add(path)
+    return paths
 
 
-def grep_lines(cs, pattern, fixed=False):
-    lines = []
-    mode = '-F' if fixed else '-E'
-    for start in range(0, len(cs), 100):
-        probe = subprocess.run(
-            ['git', 'grep', '-I', mode, pattern, *cs[start:start + 100]],
-            capture_output=True,
-            text=True,
-        )
-        if probe.returncode not in (0, 1):
-            raise RuntimeError(f'git grep failed for {pattern!r}: {probe.stderr.strip()}')
-        lines.extend(probe.stdout.splitlines())
-    return lines
+def blob_entries(paths):
+    oids = sorted(paths)
+    if not oids:
+        return []
+    probe = subprocess.run(
+        ['git', 'cat-file', '--batch-check'],
+        input='\n'.join(oids) + '\n',
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    blobs = []
+    for line in probe.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[1] == 'blob':
+            blobs.append((parts[0], int(parts[2])))
+    return blobs
 
 
-def hit_parts(line):
-    if len(line) < 42 or line[40] != ':':
-        return None, None
-    rest = line[41:]
-    path = rest.split(':', 1)[0]
-    return line[:40], path
+def iter_text_blobs(paths):
+    blobs = blob_entries(paths)
+    if not blobs:
+        return
+    proc = subprocess.Popen(['git', 'cat-file', '--batch'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        for oid, size in blobs:
+            assert proc.stdin is not None and proc.stdout is not None
+            proc.stdin.write((oid + '\n').encode())
+            proc.stdin.flush()
+            header = proc.stdout.readline().split()
+            if len(header) < 3 or header[1] != b'blob':
+                raise RuntimeError(f'git cat-file returned an unexpected object header for {oid}')
+            data = proc.stdout.read(size)
+            if len(data) != size or proc.stdout.read(1) != b'\n':
+                raise RuntimeError(f'git cat-file returned truncated object data for {oid}')
+            if b'\0' not in data[:8000]:
+                yield oid, paths[oid], data
+    finally:
+        if proc.stdin is not None:
+            proc.stdin.close()
+        proc.wait()
 
 
 def main():
@@ -59,30 +85,36 @@ def main():
     if repl and repl.exists():
         for line in repl.read_text().splitlines():
             if line.startswith('literal:'):
-                literals.append(line.split('==>', 1)[0].split(':', 1)[1])
+                literals.append(line.split('==>', 1)[0].split(':', 1)[1].encode())
     failures = []
-    cs = commits()
+    cs = revisions()
     paths = object_paths()
-    present = sorted(path for path in FORBIDDEN_PATHS if path in paths)
-    for path in present:
+    for path in sorted(path for path in FORBIDDEN_PATHS if path in paths):
         failures.append(f'forbidden path still exists in history: {path}')
 
+    regexes = [(pat, re.compile(pat.encode())) for pat in REGEXES]
+    mths_re = re.compile(rb'mths_[0-9]+')
     mths_hits = set()
-    for line in grep_lines(cs, r'mths_[0-9]+'):
-        commit, path = hit_parts(line)
-        if commit and path and not path.startswith('python/oxydrop_ml/tests/'):
-            mths_hits.add(commit[:12])
-    if mths_hits:
-        failures.append(f'numeric MTHS ids remain outside synthetic tests in {len(mths_hits)} commits: {sorted(mths_hits)[:5]}')
+    regex_hits = {pat: set() for pat, _ in regexes}
+    literal_hits = {lit: set() for lit in literals}
+    for oid, blob_paths, data in iter_text_blobs(paths) or ():
+        if mths_re.search(data):
+            bad = sorted(path for path in blob_paths if not path.startswith('python/oxydrop_ml/tests/'))
+            mths_hits.update(bad)
+        for pat, compiled in regexes:
+            if compiled.search(data):
+                regex_hits[pat].update(blob_paths)
+        for lit in literals:
+            if lit in data:
+                literal_hits[lit].update(blob_paths)
 
-    for pat in REGEXES:
-        hits = {commit[:12] for line in grep_lines(cs, pat) for commit, _ in [hit_parts(line)] if commit}
+    if mths_hits:
+        failures.append(f'numeric MTHS ids remain outside synthetic tests, for example: {sorted(mths_hits)[0]}')
+    for pat, hits in regex_hits.items():
         if hits:
-            failures.append(f'pattern {pat!r} remains in {len(hits)} commits: {sorted(hits)[:5]}')
-    for lit in literals:
-        hits = {commit[:12] for line in grep_lines(cs, lit, fixed=True) for commit, _ in [hit_parts(line)] if commit}
-        if hits:
-            failures.append('a private replacement literal remains in history')
+            failures.append(f'pattern {pat!r} remains in history, for example: {sorted(hits)[0]}')
+    if any(literal_hits.values()):
+        failures.append('a private replacement literal remains in history')
     if failures:
         print('\n'.join(failures))
         return 1
