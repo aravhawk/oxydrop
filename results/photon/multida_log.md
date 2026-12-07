@@ -1,3 +1,5 @@
+> **Superseded optics warning (2026-12):** this historical round report used the pre-correction haemoglobin conversion (an erroneous factor of four). Its stress-dependent numbers are not current evidence; see `HARNESS.md` for the regenerated evidence chain.
+
 # multida (R3-MULTI): one network, Hoffman + MTHS + BUT PPG, domain adaptation
 
 **Licence notice.** multida was trained on MTHS (CC BY-NC-ND 4.0, non-commercial research only). Its weights (results/photon/multida_weights.json, results/photon/multida_app.json, ml_cache/photon_multida/) must carry the non-commercial notice (stored in both JSON files as `licence_notice`), are not shipped in the pipeline, and are not committed. No raw MTHS or BUT PPG data is in the repo.
