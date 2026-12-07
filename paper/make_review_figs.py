@@ -38,13 +38,14 @@ fig.tight_layout(); fig.savefig(OUT/'fig_low_outcomes.png',dpi=220); plt.close(f
 T=pd.read_csv(RES/'TABLE.csv',dtype={'level':str})
 models=[('chain_v1','chain v1','#7570b3'),('ctl_dc_lr','DC-colour control','#1b9e77'),('distill','PhotonDistill','#e7298a'),('distill2','PhotonDistill2','#d95f02')]
 fig,axs=plt.subplots(2,2,figsize=(6.8,5.1),sharex=True)
+ylims={'tm_bacc':(.42,.95),'auroc':(.42,.95),'acc_cov100':(.42,.95),'worst_person_tm':(.34,.95)}
 for ax,(key,title) in zip(axs.ravel(),[('tm_bacc','time-matched balanced accuracy'),('auroc','AUROC'),('acc_cov100','forced accuracy'),('worst_person_tm','worst-person TM')]):
  for m,lab,col in models:
   vals=[]
   for lev in LEVELS:
    q=T[(T.model==m)&(T.level==lev)]; vals.append(float(q.iloc[0][key]) if len(q) else np.nan)
   ax.plot(X,vals,'o-',ms=3,lw=1.4,color=col,label=lab)
- ax.set(title=title,xticks=X,xticklabels=['L0','L1','L2','L3','L4','L5','X1'],ylim=(.42,.95)); ax.grid(alpha=.25)
+ ax.set(title=title,xticks=X,xticklabels=['L0','L1','L2','L3','L4','L5','X1'],ylim=ylims[key]); ax.grid(alpha=.25)
 axs[1,0].set_xlabel('simulation level'); axs[1,1].set_xlabel('simulation level'); axs[0,0].legend(frameon=False,loc='lower left')
 fig.tight_layout(); fig.savefig(OUT/'fig_stresscurve_paper.png',dpi=220); plt.close(fig)
 
