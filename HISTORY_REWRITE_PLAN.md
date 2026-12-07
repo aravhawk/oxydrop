@@ -147,23 +147,9 @@ git push --force-with-lease=refs/heads/main:$BASE rewrite-origin main:main
 git push --force rewrite-origin --tags
 # Every other remote branch can reach unsanitized objects, even if someone added commits on top of it.
 # Delete all non-main refs captured during the push freeze. The private mirror preserves them for reference.
-cleanup_failed=0
-while read -r oldsha ref; do
-  branch=${ref#refs/heads/}
-  [ "$branch" = main ] && continue
-  if ! git push --force-with-lease="refs/heads/$branch:$oldsha" rewrite-origin --delete "$branch"; then
-    cleanup_failed=1
-    break
-  fi
-done < /tmp/oxydrop-pre-rewrite-branches.txt
-if [ "$cleanup_failed" -eq 0 ]; then
-  echo 'All stale non-main branches deleted; topic branches may now be recreated.'
-else
-  echo 'STOP: a branch deletion failed. Back up and inspect that branch before any further cleanup.' >&2
-fi
-# If a deletion is rejected as stale, stop: a branch advanced after the inventory. Back up and inspect that
-# branch before deciding whether to delete it or recreate it; do not bypass the lease without owner approval.
-# Only after all deletions succeed, recreate any still-needed topic branches from sanitized main and push them.
+python3 scripts/cleanup_rewrite_branches.py /tmp/oxydrop-pre-rewrite-branches.txt
+# If the cleanup helper exits nonzero, stop and follow its instructions. Only after it prints that all stale
+# non-main branches were deleted, recreate any still-needed topic branches from sanitized main and push them.
 # Example: git checkout -b topic-name main && git push rewrite-origin topic-name
 shred -u /tmp/oxydrop-history-replacements.private.txt 2>/dev/null || rm -f /tmp/oxydrop-history-replacements.private.txt
 ```
