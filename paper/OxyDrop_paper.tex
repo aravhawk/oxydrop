@@ -64,6 +64,11 @@
 \newcommand{\stc}[2]{\two{\csname #1#2\endcsname; \csname #1#2Diff\endcsname{} \csname #1#2DiffCI\endcsname}{\csname #1#2Verdict\endcsname, \csname #1#2Better\endcsname{} better}}
 
 \begin{document}
+\ifDraft
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{\textbf{DRAFT NUMBERS.} This PDF was generated without \texttt{--locked}. Do not circulate it as the locked manuscript.}}
+\end{center}
+\fi
 \raggedright
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.6em plus 0.2em minus 0.1em}
