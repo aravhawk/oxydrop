@@ -1,6 +1,6 @@
 # Photon-stress harness
 
-**2026-12 optics correction.** The haemoglobin extinction conversion was corrected (no factor of four; see `python/oxydrop_ml/optics_data/SOURCES.md`). `TABLE.csv`, `TABLE.md`, `STRESS.csv` and the figures in `docs/figures/photon_*.png` now use only the regenerated evidence chain: chain v1 and its nested-C baseline, DC controls, clean CNN/hybrid conversions, the primary FlashGap family (`flashgap`, seeds 1-2, no-augmentation and no-SNR ablations, null), PhotonDistill and PhotonDistill2. Score files and round logs for superseded experimental variants that remain in `results/photon/scores/` were produced with the old optics unless their model is in that list; treat them as historical development artifacts, not evidence for current claims, until regenerated.
+**2026-12 optics correction.** The haemoglobin extinction conversion was corrected (no factor of four; see `python/oxydrop_ml/optics_data/SOURCES.md`). `TABLE.csv`, `TABLE.md`, `STRESS.csv` and the figures in `docs/figures/photon_*.png` now use only the regenerated evidence chain: chain v1 and its nested-C baseline, DC controls, clean CNN/hybrid conversions, the primary FlashGap family (`flashgap`, seeds 1-2, no-augmentation and no-SNR ablations, null), the primary PhotonTwin-Inverse family (`twin_chain`, `twin_inverse`, `twin_inverse_noresid`, their seeds/null), PhotonDistill and PhotonDistill2. Score files and round logs for superseded experimental variants that remain in `results/photon/scores/` were produced with the old optics unless their model is in that list; treat them as historical development artifacts, not evidence for current claims, until regenerated.
 
 Shared code: `python/oxydrop_ml/photon/stress.py` (degradation), `evalkit.py` (scoring), `baselines_stress.py` (chain v1 under stress). Binding interface: the task's `CONTRACT.md`.
 
@@ -42,7 +42,7 @@ Median pulsatile-band (0.7-3.5 Hz) SNR of the red channel over the 12 recordings
 
 `results/photon/scores/<model>__L<0-5>.csv` and `<model>__X1.csv`: one row per evaluated Hoffman window (t >= 60 s, 5,644 rows; windows.csv rows with t < 60 are ignored), columns `rec, t, sid, y_spo2, y, score, pred, answer` (+ optional `spo2_hat, spo2_lo, spo2_hi, conf`). All predictions out-of-fold: leave-one-person-out, both hands together, every selection nested on training people.
 
-`cd python && python -m oxydrop_ml.photon.evalkit` writes `TABLE.csv`, `TABLE.md`, `STRESS.csv`:
+`cd python && python -m oxydrop_ml.photon.evalkit --only <models>` writes `TABLE.csv`, `TABLE.md`, `STRESS.csv`; for the corrected evidence table, `<models>` is exactly the comma-separated set of model names already present in `TABLE.csv` (this avoids silently mixing in the legacy files noted above):
 
 * TM bal. acc. (Hoffman time-matched, clock-only = 0.5), bal. acc., AUROC, each with a 2000-resample person-bootstrap 95 % CI (same resampled people for every model, closed-form TM per resample);
 * paired person-bootstrap difference to `chain_v1` at the same level, verdict win / tie / loss;

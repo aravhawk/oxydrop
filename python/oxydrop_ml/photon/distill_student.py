@@ -279,13 +279,25 @@ def fit_fold(Xd, conds, tr, y_tr, s_tr, t_tr, g_tr, spec):
     return model, tau, info
 
 
+
+def optics_key():
+    pk = _pack()
+    if pk is not None and 'stress_hash' in pk:
+        return str(np.asarray(pk['stress_hash']).item())
+    return F.stress_hash()
+
+
+def model_path(name):
+    return CACHE_DIR / 'models' / f'{name}_st{optics_key()}.pkl'
+
+
 def null_perm(n, test_group, draw):
     rng = np.random.default_rng([11, zlib.crc32(str(test_group).encode()), int(draw)])
     return rng.permutation(n)
 
 
 def fit_model(name, Xd, log=print):
-    path = CACHE_DIR / 'models' / f'{name}.pkl'
+    path = model_path(name)
     if path.exists():
         with open(path, 'rb') as fh:
             return pickle.load(fh)
@@ -365,7 +377,7 @@ def ensemble(levels=LEVELS, log=print):
     mt = F.meta()
     taus = {}
     for s in range(3):
-        with open(CACHE_DIR / 'models' / f'distill_s{s}.pkl', 'rb') as fh:
+        with open(model_path(f'distill_s{s}'), 'rb') as fh:
             folds = pickle.load(fh)
         tau = np.full(len(mt), np.nan)
         for fo in folds:
@@ -391,7 +403,7 @@ def run(level=0, seed=0):
 def fold_info(names):
     out = {}
     for n in names:
-        p = CACHE_DIR / 'models' / f'{n}.pkl'
+        p = model_path(n)
         if p.exists():
             with open(p, 'rb') as fh:
                 out[n] = [dict(sid=fo['sid'], **fo['info']) for fo in pickle.load(fh)]
