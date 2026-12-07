@@ -28,7 +28,7 @@ def read_inventory(path: Path) -> list[tuple[str, str]]:
     for lineno, line in enumerate(lines, 1):
         if not line.strip():
             continue
-        parts = line.split()
+        parts = line.split(None, 1)
         if len(parts) != 2 or not SHA_RE.fullmatch(parts[0]) or not REF_RE.fullmatch(parts[1]):
             raise ValueError(f'{path}:{lineno}: expected "<40-hex-sha> refs/heads/<branch>"')
         sha, ref = parts
@@ -63,8 +63,7 @@ def main(argv: list[str]) -> int:
             'push',
             f'--force-with-lease={ref}:{sha}',
             REMOTE,
-            '--delete',
-            name,
+            ':' + ref,
         ]
         result = subprocess.run(cmd)
         if result.returncode != 0:
