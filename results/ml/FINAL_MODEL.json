@@ -112,7 +112,7 @@
  },
  "conformal": {
   "file": "models/conformal.json",
-  "sha256": "ef6c2f2602460d03495d252b7801624261b93bbbf2b1cc9c4003f676ed09cfae",
+  "sha256": "af30a990631a093fd2c42c7759cca275a11fc186c5539e0d31d33e67b0c514d7",
   "default_alpha": 0.1,
   "thresholds_default": {
    "t0": 0.389431721484113,
@@ -133,7 +133,7 @@
  "files": {
   "hybrid_weights": {
    "file": "models/hybrid_weights.json",
-   "sha256": "fa7d1b0d4ff9185d140b8b2e4e4b1446f6b73c0eca95776fd891f633e1b3fb3b"
+   "sha256": "848ccd88353c8a5e6d7b6017c754ec3f134305b81f2c7f72f5b867b9cce2def6"
   },
   "onnx_member0": {
    "file": "models/oxynet.onnx",

@@ -1,0 +1,78 @@
+name: reproducibility
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  clean-checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history: generated docs embed the PREREGISTRATION commit
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+
+      - name: Install TeX and PDF tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended texlive-fonts-extra texlive-plain-generic \
+            texlive-publishers tex-gyre poppler-utils
+
+      - name: Install Python package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[ml,onnx,dev]"
+
+      - name: Verify artifact hashes
+        run: python scripts/check_artifacts.py
+
+      - name: Verify generated documentation
+        run: python scripts/render_docs.py --check
+
+      - name: Run tests
+        run: pytest python/oxydrop_ml/tests -q
+
+      - name: Regenerate photon summary tables and compare
+        run: |
+          rm -rf /tmp/photon_eval
+          mkdir -p /tmp/photon_eval
+          (cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/EVIDENCE_MODELS.txt --out /tmp/photon_eval)
+          diff -u results/photon/TABLE.csv /tmp/photon_eval/TABLE.csv
+          diff -u results/photon/STRESS.csv /tmp/photon_eval/STRESS.csv
+          diff -u results/photon/TABLE.md /tmp/photon_eval/TABLE.md
+
+      - name: Regenerate manuscript figures
+        run: |
+          python scripts/make_photon_figs.py
+          python scripts/make_ieee_figs.py
+          python scripts/make_ml_figs.py
+
+      - name: Regenerate manuscript inputs and compare
+        run: |
+          rm -rf /tmp/paper_numbers
+          python paper/make_numbers.py --winner distill2 --locked --out /tmp/paper_numbers
+          diff -u paper/numbers.tex /tmp/paper_numbers/numbers.tex
+          diff -r paper/tables /tmp/paper_numbers/tables
+
+      - name: Check committed documentation and manuscript claims
+        run: python scripts/check_claims.py
+
+      - name: Rebuild paper PDF
+        working-directory: paper
+        run: latexmk -pdf -interaction=nonstopmode -halt-on-error OxyDrop_paper.tex

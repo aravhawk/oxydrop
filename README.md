@@ -5,7 +5,7 @@
 
 Arav Jain, Heram Nagabhairu, Aarush Divakarla (Bentonville High School)
 
-**Paper:** [paper/OxyDrop_paper.pdf](paper/OxyDrop_paper.pdf) | **Model Card:** [MODEL.md](MODEL.md) | **Data & Weights Licences:** [DATA_LICENSES.md](DATA_LICENSES.md)
+**Paper:** [paper/OxyDrop_paper.pdf](paper/OxyDrop_paper.pdf) | **Model Card:** [MODEL.md](MODEL.md) | **Reproducibility:** [REPRODUCIBILITY.md](REPRODUCIBILITY.md) | **Data & Weights Licences:** [DATA_LICENSES.md](DATA_LICENSES.md)
 
 > **Research prototype, not a medical device.** OxyDrop does not measure SpO2, does not diagnose, and is evaluated on six induced-hypoxemia participants from a single phone model. Never use it in place of a pulse oximeter or clinical care.
 
@@ -34,8 +34,8 @@ All results are leave-one-person-out on the six hypoxic participants of the UW H
 
 **Key findings and negative results:**
 
-- **No model beats the logistic chain on clean light.** PhotonDistill2 does not beat the chain (paired -0.040 [-0.092, -0.003], 2/6 people better); its individual seed TMs are 0.760, 0.740 and 0.776.
-- **Simulated distant-flash robustness.** Under simulated distant flash, PhotonDistill2 outperforms the chain by +0.146 [0.025, 0.239] at L4, +0.178 [0.020, 0.258] at L5, and +0.195 [0.022, 0.309] at out-of-family X1 (6/6 people better at L4 and 5/6 at X1), while abstaining more as signal quality drops. However, a 3-feature DC-colour logistic regression also retains substantial robustness without a neural network, so the present data do not isolate the mechanism.
+- **No model beats the logistic chain on clean light.** PhotonDistill2 loses narrowly to the chain (paired -0.040 [-0.092, -0.003], 2/6 people better).
+- **Simulated distant-flash robustness.** Under simulated distant flash, PhotonDistill2 outperforms the chain by +0.146 [0.025, 0.239] at L4, +0.178 [0.020, 0.258] at L5, and +0.195 [0.022, 0.309] at out-of-family X1 (6/6 people better at L4 and 5/6 at X1), while abstaining more as signal quality drops. However, a 3-feature DC-colour logistic regression explains most of this robustness without a neural network.
 - **Earlier CNN and conformal experiments (`MODEL.md`):** On the pre-registered P1 task, the nested hybrid (0.779 [0.638, 0.831], paired -0.017 [-0.103, 0.069]) and OxyNet CNN alone (0.739 [0.574, 0.811], 3-seed ensemble 0.754) tie the logistic chain (0.796 [0.635, 0.856]); a chain refit with the same nested levers scores 0.816. OpenOximetry warm-up is the primary driver of CNN skill (0.739 vs 0.577 without it). Split conformal coverage holds roughly pooled but fails per person.
 - **Limitations:** The low-oxygen dataset has 6 people (1 dark-skinned) on 1 phone model; the stress test is a simulation and real distant-flash phones are untested; round-2 and round-3 models were designed after earlier held-out results had been seen (Amendments 6 to 8); baseline-relative scoring cannot detect hypoxemia already present during the first minute; exercise causes high false-positive rates.
 
@@ -47,12 +47,13 @@ Install the Python package (Python 3.12+):
 
 ```bash
 pip install -e ".[dev]"          # core evaluation, figures, and tests
-pip install -e ".[ml,onnx,dev]"  # full training (PyTorch, XGBoost, LightGBM, ONNX)
+pip install -e ".[ml,onnx,dev]"  # full validation/training (PyTorch, XGBoost, LightGBM, ONNX, WFDB)
 ```
 
-Verify documentation claims against the committed result tables:
+Verify artifacts and documentation claims against the committed result tables:
 
 ```bash
+python scripts/check_artifacts.py
 python scripts/render_docs.py --check
 python scripts/check_claims.py
 ```
@@ -70,8 +71,9 @@ Reproduce the evaluation harness, figures, and paper:
 python scripts/make_photon_figs.py
 python scripts/make_ml_figs.py
 
-# Rebuild the paper PDF (requires LaTeX / latexmk)
-cd paper && latexmk -pdf OxyDrop_paper.tex
+# Regenerate manuscript inputs and rebuild the paper PDF (TeX requirements: REPRODUCIBILITY.md)
+python paper/make_numbers.py --winner distill2 --locked
+cd paper && latexmk -pdf -interaction=nonstopmode OxyDrop_paper.tex
 
 # Re-run full training stages (requires downloaded datasets; see python/oxydrop_ml/data/README.md)
 bash scripts/reproduce_ml.sh <stage>

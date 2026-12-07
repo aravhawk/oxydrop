@@ -7,7 +7,7 @@ This file documents the primary distilled model (section 0: PhotonDistill2, numb
 
 ## 0. Primary model (round 3): PhotonDistill2
 
-**Why this is new.** Phone-camera low-oxygen detection depends on how far the flash sits from the lens, and the only open phone hypoxia data were recorded on one phone model; we built a leave-one-person-out stress test that simulates a flash farther from the lens than on the recording phone, and trained one small network, PhotonDistill2, against it, using two simple teachers fitted on clean and physics-degraded copies of the training people only. On clean light it **does not beat** our logistic chain (0.756 against 0.796 time-matched balanced accuracy, paired -0.040 [-0.092, -0.003]), and under the simulated distant flash it stays above chance where the chain falls to it (out-of-family stress X1: 0.684 against 0.489), answering fewer windows as the light weakens. The stress test is a simulation, a three-number colour control also retains substantial robustness, and there are six people, so this is a tested research method, not a validated device.
+**Why this is new.** Phone-camera low-oxygen detection depends on how far the flash sits from the lens, and the only open phone hypoxia data were recorded on one phone model; we built a leave-one-person-out stress test that simulates a flash farther from the lens than on the recording phone, and trained one small network, PhotonDistill2, against it, using two simple teachers fitted on clean and physics-degraded copies of the training people only. On clean light it is slightly worse than our logistic chain (0.756 against 0.796 time-matched balanced accuracy, paired -0.040 [-0.092, -0.003], an interval below zero; it does not beat it), and under the simulated distant flash it stays above chance where the chain falls to it (out-of-family stress X1: 0.684 against 0.489), answering fewer windows as the light weakens. The stress test is a simulation, a three-number colour control is nearly as robust, and there are six people, so this is a tested research method, not a validated device.
 
 **What it is.** One trained student network per seed. Per 10 s window (2 s hop) the feature extractor computes 39 causal features from the per-frame mean R, G, B, each relative to the person's own label-free first minute: 19 chain deltas (heart-rate rise, ratio-of-ratios, pulse shape), 15 signal-quality features and 5 respiratory features. This front end is unchanged from round 2. A multilayer perceptron 39 -> H ReLU -> H ReLU -> 3 heads, with H = 32 for the 3 seeds (2,435 parameters; the seed outputs are averaged), outputs P(SpO2 < 90), an auxiliary SpO2 estimate (not exposed as an output) and its own abstain logit; the model answers when the abstain output reaches 0.900. No gate, no teacher and no chain run at inference. Code: `python/oxydrop_ml/photon/distill2.py` (on top of `distill_student.py`), weights `models/distill.json` and `results/photon/distill2_weights.json`, log `results/photon/distill2_log.md`, comparison report `results/photon/WINNER3.md`.
 
@@ -15,35 +15,34 @@ This file documents the primary distilled model (section 0: PhotonDistill2, numb
 
 **Training** (inside each outer fold, on the five training people only). Two teachers are refit in every outer and inner fold: logistic chain v1 gives soft targets on the clean windows, and a DC-colour logistic regression (three baseline-relative ln DC values) gives soft targets on physics-sampled distant-flash copies of the training recordings (FlashGap's declared augmentation prior: flash-lens offset, light leak, noise, exposure gain; its own random stream, disjoint from the stress levels and never X1). Loss: label cross-entropy plus a tempered distillation term plus Huber on SpO2 plus a cross-entropy abstain head that predicts whether the hypoxia head is right. Round 3 widened round 2's grid in a two-stage nested search on leave-one-inner-person-out CV: teacher set (base, or base averaged with a gradient-boosted tree teacher), distillation weight (8, 16, 32 or pure distillation), temperature (2 or 4), then width H (16, 32, 64) and weight decay, plus epochs and the abstain threshold. Over the 18 seed folds the inner search chose the base teachers 18 times (the GBDT teacher was never chosen), distillation weight 16 in 5 and 32 in 10 folds (pure distillation never), and width 64 in 5. So the clean-light gain over round 2 comes from the larger distillation weight, the temperature and the width, not from a new teacher. The exported weights are the three seeds refit on all six people with the modal nested recipe of each seed.
 
-**How it was chosen.** The round-3 selection rule was fixed before evaluating round-3 candidates (Amendment 8, `python/oxydrop_ml/amendments/AMENDMENT_8_round3.md`): replace round 2's PhotonDistill only if a candidate's clean-light point estimate is higher, its paired difference to PhotonDistill has a lower bound above -0.02, and its mean paired stress difference to the chain over L3, L4, L5 and X1 is at least 0, with null controls passed. PhotonDistill2 meets all four: 0.756 against 0.739; paired to PhotonDistill +0.017 [-0.007, 0.048] (3/4 people better); stress mean +0.144; nulls mean 0.531 (`results/photon/WINNER3.md`).
+**How it was chosen.** The round-3 selection rule was fixed before evaluating round-3 candidates (Amendment 8, `python/oxydrop_ml/amendments/AMENDMENT_8_round3.md`): replace round 2's PhotonDistill only if a candidate's clean-light point estimate is higher, its paired difference to PhotonDistill has a lower bound above -0.02, and its mean paired stress difference to the chain over L3, L4, L5 and X1 is at least 0, with null controls passed. PhotonDistill2 meets all four: 0.756 against 0.739; paired to PhotonDistill +0.017 [-0.007, 0.048] (3/4 people better); stress mean +0.174; nulls mean 0.531 (`results/photon/WINNER3.md` records the historical selection, whose pre-correction candidate numbers are marked superseded).
 
-**Clean light (L0) against every baseline and every candidate of all three rounds** (`results/photon/TABLE.csv`, evalkit, 95% person-bootstrap intervals, paired differences to chain v1 on the same resampled people). This harness re-runs the bootstrap, so chain v1 reads 0.796 [0.636, 0.857] here and 0.796 [0.635, 0.856] in section 8 (same model, other draws). Pipeline R (0.809 [0.644, 0.863], section 8) is optimistic because its rule was chosen after the outer scores were seen; the CNN alone is 0.739 [0.574, 0.811] in the ablation section and reads 0.753 on this harness.
+**Clean light (L0) for the regenerated evidence chain** (`results/photon/TABLE.csv`, evalkit, 95% person-bootstrap intervals, paired differences to chain v1 on the same resampled people). This harness re-runs the bootstrap, so chain v1 reads 0.796 [0.636, 0.857] here and 0.796 [0.635, 0.856] in section 8 (same model, other draws). Pipeline R (0.809 [0.644, 0.863], section 8) is optimistic because its rule was chosen after the outer scores were seen; the CNN alone is 0.739 [0.574, 0.811] in the ablation section and reads 0.753 on this harness.
 
 | Model (L0 = clean light) | TM bal. acc. [95% CI] | Paired diff vs chain v1 [95% CI] | People better | Worst person | Null mean (rule: at most 0.55) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| *Baselines and controls* |  |  |  |  |  |
+| *Baselines* |  |  |  |  |  |
 | Logistic chain v1 (best honest baseline) | 0.796 [0.636, 0.857] | reference |  | 0.458 |  |
-| Logistic chain v1, C by nested CV | 0.786 [0.596, 0.860] | -0.010 [-0.082, 0.028] tie | 3/6 | 0.463 |  |
-| Control: DC-colour LR (3 baseline-relative ln DC values) | 0.744 [0.543, 0.848] | -0.052 [-0.155, 0.043] tie | 2/6 | 0.514 |  |
-| ctl_dc_ror_lr | 0.701 [0.545, 0.782] | -0.096 [-0.197, -0.011] loss | 2/6 | 0.500 |  |
-| ctl_dc_hr_lr | 0.694 [0.546, 0.793] | -0.102 [-0.165, -0.016] loss | 2/6 | 0.526 |  |
-| *Current regenerated trained models* |  |  |  |  |  |
+| Hybrid, per-person selected (nested) | 0.779 [0.638, 0.831] | -0.017 [-0.103, 0.069] tie | 2/5 | 0.517 |  |
+| CNN alone (harness re-score, 3-seed mean) | 0.753 [0.573, 0.817] | -0.043 [-0.140, 0.005] tie | 2/6 | 0.500 |  |
+| *Round 3: regenerated trained candidates* |  |  |  |  |  |
 | **PhotonDistill v2 (shipped, round 3)** | 0.756 [0.601, 0.814] | -0.040 [-0.092, -0.003] loss | 2/6 | 0.500 | 0.531 (3 draws) |
+| *Round 2: regenerated trained end-to-end candidates* |  |  |  |  |  |
 | PhotonDistill (round-2 winner, replaced) | 0.739 [0.569, 0.820] | -0.057 [-0.129, -0.015] loss | 1/6 | 0.500 | 0.505 (3 draws) |
-| FlashGap (round 1) | 0.724 [0.587, 0.817] | -0.072 [-0.138, -0.003] loss | 2/6 | 0.500 |  |
-| PhotonTwin-Inverse (round 1) | 0.720 [0.566, 0.805] | -0.076 [-0.159, -0.009] loss | 3/6 | 0.500 |  |
-| *Current regenerated ablations* |  |  |  |  |  |
+| *Round 2: regenerated ablations* |  |  |  |  |  |
 | PhotonDistill without teachers (ablation) | 0.671 [0.544, 0.768] | -0.125 [-0.205, -0.033] loss | 2/6 | 0.500 |  |
-| flashgap_noaug | 0.787 [0.650, 0.865] | -0.009 [-0.060, 0.031] tie | 3/5 | 0.502 |  |
-| flashgap_nosnr | 0.760 [0.572, 0.848] | -0.036 [-0.114, 0.000] tie | 0/1 | 0.458 |  |
-| PhotonTwin-Inverse, physics path only (control) | 0.684 [0.560, 0.773] | -0.113 [-0.205, -0.002] loss | 2/6 | 0.583 |  |
+| *Round 1 (Amendment 6) and controls* |  |  |  |  |  |
+| PhotonTwin-Inverse (round 1) | 0.720 [0.566, 0.805] | -0.076 [-0.159, -0.009] loss | 3/6 | 0.500 |  |
+| FlashGap (round 1) | 0.724 [0.587, 0.817] | -0.072 [-0.138, -0.003] loss | 2/6 | 0.500 |  |
+| Control: DC-colour LR (3 baseline-relative ln DC values) | 0.744 [0.543, 0.848] | -0.052 [-0.155, 0.043] tie | 2/6 | 0.514 |  |
 
+Superseded experimental variants from the design rounds (including MultiDA, PhotonNet/PhotonNet-XL, OxySSL, OxySeq, Ens-3, SSL-3 and the pre-correction hardware reruns) were not regenerated after the optics correction. Their remaining files are historical development artifacts, not current evidence rows.
 
 ![Clean-light forest plot](docs/figures/photon_results_ci.png)
 
-**The plain statement: the primary trained model loses to the logistic chain on clean light** (paired -0.040 [-0.092, -0.003], 2/6 people better, worst person 0.500 against the chain's 0.458). "Beats the chain" needs the interval above 0 and at least 5 of 6 people better; neither holds. The round-2 model it replaces lost to the chain by 0.057 (paired -0.057 [-0.129, -0.015]).
+**The plain statement: the primary trained model loses to the logistic chain on clean light and does not beat it** (paired -0.040 [-0.092, -0.003], 2/6 people better, worst person 0.500 against the chain's 0.458). "Beats the chain" needs the interval above 0 and at least 5 of 6 people better; neither holds. The round-2 model it replaces lost to the chain by 0.057 (paired -0.057 [-0.129, -0.015]).
 
-**Seed variance.** The individual PhotonDistill2 seed TMs are 0.760, 0.740 and 0.776 on clean light. Exact distilled-model values therefore remain seed dependent; the reported primary row is the three-seed ensemble, and neither the ensemble nor the seed spread supports a claim of improvement over the logistic chain.
+**Seed variance.** The primary CPU run scored 0.756 [0.601, 0.814] on clean light, paired to the chain -0.040 [-0.092, -0.003]. Its three seeds score 0.760, 0.740 and 0.776; the exported weights correspond to this primary CPU run. A pre-correction GPU rerun remains in `results/photon/` only as a historical development artifact and is not current evidence after the optics correction.
 
 **Clean and simulated distant-flash stress side by side** (TM [95% CI]; second line: paired difference to chain v1 [95% CI], verdict, people better). Levels L1 to L5 add 2 to 10 mm of simulated flash-to-lens offset to the held-out person's whole recording; X1 is an out-of-family degradation that no training path samples. No model is refit per level. PhotonDistill2 wins against the chain at L3 (+0.178 [0.031, 0.291]), L4 (+0.146 [0.025, 0.239], 6/6), L5 (+0.178 [0.020, 0.258]) and X1 (+0.195 [0.022, 0.309], 5/6).
 
@@ -52,30 +51,27 @@ This file documents the primary distilled model (section 0: PhotonDistill2, numb
 | Logistic chain v1 (best honest baseline) | 0.796 [0.636, 0.857] | 0.513 [0.475, 0.548] | 0.559 [0.497, 0.594] | 0.527 [0.483, 0.575] | 0.489 [0.434, 0.537] |
 | **PhotonDistill v2 (shipped, round 3)** | 0.756 [0.601, 0.814]<br>-0.040 [-0.092, -0.003] loss, 2/6 | 0.691 [0.550, 0.793]<br>+0.178 [0.031, 0.291] win, 6/6 | 0.705 [0.554, 0.800]<br>+0.146 [0.025, 0.239] win, 6/6 | 0.705 [0.554, 0.785]<br>+0.178 [0.020, 0.258] win, 6/6 | 0.684 [0.551, 0.761]<br>+0.195 [0.022, 0.309] win, 5/6 |
 | PhotonDistill (round-2 winner, replaced) | 0.739 [0.569, 0.820]<br>-0.057 [-0.129, -0.015] loss, 1/6 | 0.687 [0.560, 0.775]<br>+0.174 [0.039, 0.284] win, 6/6 | 0.689 [0.548, 0.781]<br>+0.130 [0.016, 0.221] win, 6/6 | 0.709 [0.566, 0.784]<br>+0.182 [0.030, 0.254] win, 6/6 | 0.690 [0.549, 0.782]<br>+0.202 [0.019, 0.333] win, 5/6 |
-| FlashGap (round 1) | 0.724 [0.587, 0.817]<br>-0.072 [-0.138, -0.003] loss, 2/6 | 0.623 [0.495, 0.746]<br>+0.110 [-0.023, 0.246] tie, 5/6 | 0.708 [0.574, 0.771]<br>+0.149 [0.039, 0.218] win, 6/6 | 0.681 [0.602, 0.735]<br>+0.154 [0.059, 0.192] win, 6/6 | 0.654 [0.564, 0.727]<br>+0.165 [0.047, 0.281] win, 5/6 |
-| PhotonTwin-Inverse (round 1) | 0.720 [0.566, 0.805]<br>-0.076 [-0.159, -0.009] loss, 3/6 | 0.580 [0.528, 0.630]<br>+0.067 [0.003, 0.142] win, 3/6 | 0.559 [0.522, 0.623]<br>-0.000 [-0.050, 0.078] tie, 3/6 | 0.539 [0.493, 0.618]<br>+0.012 [-0.028, 0.053] tie, 3/4 | 0.551 [0.516, 0.609]<br>+0.062 [-0.005, 0.160] tie, 2/6 |
-| PhotonTwin-Inverse, physics path only (control) | 0.684 [0.560, 0.773]<br>-0.113 [-0.205, -0.002] loss, 2/6 | 0.681 [0.613, 0.737]<br>+0.168 [0.091, 0.237] win, 4/6 | 0.654 [0.579, 0.710]<br>+0.095 [0.024, 0.168] win, 4/6 | 0.616 [0.554, 0.671]<br>+0.089 [0.029, 0.137] win, 4/5 | 0.627 [0.569, 0.668]<br>+0.138 [0.058, 0.224] win, 4/6 |
 | Control: DC-colour LR (3 baseline-relative ln DC values) | 0.744 [0.543, 0.848]<br>-0.052 [-0.155, 0.043] tie, 2/6 | 0.673 [0.512, 0.753]<br>+0.160 [-0.000, 0.258] tie, 5/6 | 0.641 [0.526, 0.727]<br>+0.082 [-0.012, 0.191] tie, 5/6 | 0.569 [0.525, 0.613]<br>+0.042 [-0.023, 0.118] tie, 4/6 | 0.630 [0.504, 0.716]<br>+0.141 [-0.026, 0.232] tie, 4/6 |
 
 ![Stress curve](docs/figures/photon_stress_curve.png)
 
-**Abstention.** Abstention is the model's own abstain head with a nested threshold. As the simulated light weakens, PhotonDistill2 answers fewer windows and keeps most of its answered accuracy, while the chain keeps answering at about chance and the physics-only inversion abstains almost completely at the highest in-family levels:
+**Abstention.** Abstention is the model's own abstain head with a nested threshold. As the simulated light weakens, PhotonDistill2 answers fewer windows and keeps most of its answered accuracy, while the chain keeps answering at about chance:
 
 | Coverage / answered accuracy | L0 | L1 | L2 | L3 | L4 | L5 | X1 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **PhotonDistill v2 (shipped, round 3)** | 0.72 / 0.932 | 0.66 / 0.940 | 0.65 / 0.939 | 0.61 / 0.922 | 0.55 / 0.926 | 0.37 / 0.919 | 0.45 / 0.930 |
 | PhotonDistill (round-2 winner, replaced) | 0.65 / 0.914 | 0.61 / 0.934 | 0.60 / 0.936 | 0.48 / 0.916 | 0.43 / 0.930 | 0.27 / 0.928 | 0.30 / 0.872 |
 | Logistic chain v1 (best honest baseline) | 0.84 / 0.939 | 0.85 / 0.902 | 0.89 / 0.742 | 0.90 / 0.503 | 0.88 / 0.514 | 0.90 / 0.479 | 0.93 / 0.453 |
-| PhotonTwin-Inverse, physics path only (control) | 0.47 / 0.904 | 0.45 / 0.897 | 0.38 / 0.872 | 0.35 / 0.756 | 0.00 / 1.000 | 0.00 / n/a | 0.25 / 0.675 |
 
 **Disclosures that apply to every number in this section.**
 
 * All round-3 models were designed after the round-1 and round-2 outer results on the same six people were seen (Amendment 8, `python/oxydrop_ml/amendments/AMENDMENT_8_round3.md`); round-2 models after round 1 (Amendment 7). PhotonDistill2's wider grid was chosen because round 2's distillation weight hit the grid edge in every fold. Their clean-light numbers are optimistic and not a blind test, and selecting the round-3 model by its clean-light point estimate adds a selection effect that is not quantified.
-* The stress test is a simulation that scales whole recordings. Features relative to the person's first minute cancel a constant attenuation by design, so part of the robustness is built in. The control `ctl_dc_lr` (logistic regression on three baseline-relative ln DC values, no network) also retains substantial stress robustness (0.630 at X1, a tie with chain v1 by its interval). Levels L1 to L5 lie inside the augmentation prior (in-simulator); only X1 is out of family. Real phones with a distant flash are untested.
+* The stress test is a simulation that scales whole recordings. Features relative to the person's first minute cancel a constant attenuation by design, so part of the robustness is built in. The control `ctl_dc_lr` (logistic regression on three baseline-relative ln DC values, no network) is nearly as stress-robust (0.630 at X1, a tie with chain v1 by its interval). Levels L1 to L5 lie inside the augmentation prior (in-simulator); only X1 is out of family. Real phones with a distant flash are untested.
 * Null control (labels permuted across the training windows, teachers included): 0.534, 0.589, 0.468, mean 0.531 over 3 draws (the rule asks for a mean of at most 0.55).
 * Teachers: the GBDT-augmented teacher was offered and never chosen; a physics-inversion teacher (PhotonTwin inversion) was not included because it requires per-frame RGB inversion inside every fold; OxySeq and OxyTrack outputs were not used as teachers because their saved scores would leak the held-out person.
 * One dark-skinned person among the six Hoffman people: no skin-tone claim is made. Six people, 12 recordings, Nexus 6P phones.
-* Superseded experimental variants from the design rounds (including MultiDA, PhotonNet/PhotonNet-XL, OxySSL, OxySeq, Ens-3 and the pre-correction hardware reruns) were not regenerated after the optics correction. Their remaining files are historical development artifacts, not current evidence rows.
+* Pre-correction hardware reruns and superseded experimental candidates remain in `results/photon/scores/` for audit history only. They are excluded from `TABLE.csv` and are not evidence for current claims until regenerated with the corrected optics.
+* The round-1 models (Amendment 6) include post hoc variants whose development used outer-fold results; their rows are interpreted as candidates, not blind validation.
 
 ## 1. Earlier CNN hybrid engine (pre-registered P1 to P3 study)
 
@@ -462,9 +458,9 @@ bash scripts/reproduce_ml.sh baselines           # baselines (about 8 min)
 bash scripts/reproduce_ml.sh core-report         # core CNN tables from the run files
 bash scripts/reproduce_ml.sh hybrid-report       # hybrid tables (needs the hybrid run directory)
 bash scripts/reproduce_ml.sh docs                # figures + README, MODEL.md from results/*.csv, then check_claims
-cd python && python -m oxydrop_ml.photon.evalkit  # photon harness: results/photon/TABLE.csv, STRESS.csv from the score files
-python -m oxydrop_ml.photon.winner2              # round-2 verdict: results/photon/WINNER2.md, SIDE_BY_SIDE.md
+cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/EVIDENCE_MODELS.txt  # photon evidence-chain tables
 cd .. && python scripts/make_photon_figs.py      # docs/figures/photon_{architecture,results_ci,stress_curve}.png
+# WINNER2/WINNER3 are historical selection reports; do not regenerate them from mixed pre/post-correction scores.
 ```
 
 Checkpoints and raw dataset caches stay outside git (`OXY_CACHE`, default `~/.cache/oxydrop`), with SSL checkpoint hashes recorded in `results/ml/ssl_manifest.json`.
