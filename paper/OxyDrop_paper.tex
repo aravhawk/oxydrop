@@ -64,6 +64,11 @@
 \newcommand{\stc}[2]{\two{\csname #1#2\endcsname; \csname #1#2Diff\endcsname{} \csname #1#2DiffCI\endcsname}{\csname #1#2Verdict\endcsname, \csname #1#2Better\endcsname{} better}}
 
 \begin{document}
+\ifDraft
+\begin{center}
+\fbox{\parbox{0.92\textwidth}{\textbf{DRAFT NUMBERS.} This PDF was generated without \texttt{--locked}. Do not circulate it as the locked manuscript.}}
+\end{center}
+\fi
 \raggedright
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.6em plus 0.2em minus 0.1em}
@@ -81,7 +86,7 @@ November 2026
 \vspace{1.0em}
 
 \begin{list}{}{\setlength{\leftmargin}{0.5in}\setlength{\rightmargin}{0.5in}\setlength{\topsep}{0pt}\setlength{\parsep}{0.6em}}
-\item[]\textbf{Abstract.} A phone's rear camera and flash can record a fingertip video from which a drop in blood oxygen may be flagged. The only open phone dataset with real desaturation has six people and one phone model, and on that phone the flash sits close to the lens. On phones whose flash is farther from the lens, less light crosses the pulsing vessels and classical pulse-oximetry features lose their signal. We describe a leave-one-person-out (LOSO) harness with selection nested inside the training people, a time-matched balanced accuracy (TM) that removes the elapsed-time shortcut of staircase protocols, a person bootstrap with paired differences, and label-permutation null controls, plus a simulated distant-flash stress test built on a diffusion-theory optics model with an out-of-family level, X1, that no model trains on. The primary distilled model, PhotonDistill2, is a small network distilled from two teachers inside each fold. On clean light it scores \WinLzero{} \WinLzeroCI{} against \ChainLzero{} \ChainLzeroCI{} for a logistic chain of hand-built features, a paired difference of \WinLzeroDiff{} \WinLzeroDiffCI{} with \WinLzeroBetter{} people better. It is on par with the chain and does not beat it. A GPU rerun of the same code scored \DistillTwoGpuLzero{} \DistillTwoGpuLzeroCI{}, which we report as seed and hardware variance. Under simulated distant flash the paired gain over the chain is \WinLfourDiff{} \WinLfourDiffCI{} at level L4 and \WinXoneDiff{} \WinXoneDiffCI{} at X1, with 6/6 people better at both. A three-number colour regression with no network is nearly as robust. The stress test is a simulation, the data are six people, and all designs after round 1 were made after earlier held-out results had been seen.
+\item[]\textbf{Abstract.} A phone's rear camera and flash can record a fingertip video from which a drop in blood oxygen may be flagged. The only open phone dataset with real desaturation has six people and one phone model, and on that phone the flash sits close to the lens. On phones whose flash is farther from the lens, less light crosses the pulsing vessels and classical pulse-oximetry features lose their signal. We describe a leave-one-person-out (LOSO) harness with selection nested inside the training people, a time-matched balanced accuracy (TM) that removes the elapsed-time shortcut of staircase protocols, a person bootstrap with paired differences, and label-permutation null controls, plus a simulated distant-flash stress test built on a diffusion-theory optics model with an out-of-family level, X1, that no model trains on. The primary distilled model, PhotonDistill2, is a small network distilled from two teachers inside each fold. On clean light it scores \WinLzero{} \WinLzeroCI{} against \ChainLzero{} \ChainLzeroCI{} for a logistic chain of hand-built features, a paired difference of \WinLzeroDiff{} \WinLzeroDiffCI{} with \WinLzeroBetter{} people better. The paired interval is below zero, so it loses to the chain rather than beating it. Under simulated distant flash the paired gain over the chain is \WinLfourDiff{} \WinLfourDiffCI{} at level L4 and \WinXoneDiff{} \WinXoneDiffCI{} at X1, with \WinLfourBetter{} people better at L4 and \WinXoneBetter{} at X1. A three-number colour regression with no network is nearly as robust. The stress test is a simulation, the data are six people, and all designs after round 1 were made after earlier held-out results had been seen.
 
 \textbf{Keywords:} smartphone oximetry, photoplethysmography, hypoxemia, knowledge distillation, conformal prediction, leave-one-subject-out evaluation
 
@@ -99,7 +104,7 @@ Two problems limit how far such a screen can be trusted. First, staircase protoc
 \begin{itemize}
 \item A leave-one-person-out harness (Section~\ref{sec:protocol}) with nested selection, a time-matched balanced accuracy in which a clock-only predictor scores 0.50, a person bootstrap with paired differences against one fixed baseline, and label-permutation null controls for every candidate.
 \item A simulated distant-flash stress test (Section~\ref{sec:stress}) built on a band-integrated diffusion-theory forward model with published tissue optics (Section~\ref{sec:twin}), with five in-family levels and one out-of-family level, X1.
-\item A comparison of \NumModels{} models, variants and controls from three design rounds against a fixed logistic chain (Section~\ref{sec:results}). The distilled student, PhotonDistill2 (Section~\ref{sec:distill}), is on par with the chain on clean light and keeps more accuracy under the simulated stress.
+\item A comparison of \NumModels{} models, variants and controls from three design rounds against a fixed logistic chain (Section~\ref{sec:results}). The distilled student, PhotonDistill2 (Section~\ref{sec:distill}), loses narrowly to the chain on clean light and keeps more accuracy under the simulated stress.
 \item Negative results next to the positive ones: no model beats the chain on clean light, a three-number colour control explains most of the stress robustness, the conformal guarantee fails per person, and exercise causes false alarms (Section~\ref{sec:failure}).
 \item An open, reproducible Python implementation and exported model artifacts (JSON and ONNX) with numerical parity checks (Section~\ref{sec:repro}).
 \end{itemize}
@@ -311,9 +316,9 @@ A clock-only predictor and the majority class both score 0.50. Abstention is sco
 All numbers are generated directly from the saved leave-one-person-out evaluation tables in the repository; intervals are 95\% person-bootstrap intervals.
 
 \subsection{Clean light}
-PhotonDistill2 scores \WinLzero{} \WinLzeroCI{} against \ChainLzero{} \ChainLzeroCI{} for the chain (Fig.~\ref{fig:barrel}a), a paired difference of \WinLzeroDiff{} \WinLzeroDiffCI{} with \WinLzeroBetter{} people better. By the rule above this is a tie: the model is on par with the chain and does not beat it. Its worst person scores \WinLzeroWorst{} against \ChainLzeroWorst{}, and its AUROC is \WinLzeroAuroc{} against \ChainLzeroAuroc{}. Tables~\ref{tab:clean1} and~\ref{tab:clean2} list every candidate. No model beats the chain on clean light. Against the round-2 model it replaced, PhotonDistill2 differs by \WinVsDistillLzero{} \WinVsDistillLzeroCI{}. Its null draws score \WinNullList{} (mean \WinNullMean{}); the post hoc PhotonTwin gate (null mean 0.584), PhotonNet (0.618) and OxySSL (0.643) fail the null rule.
+PhotonDistill2 scores \WinLzero{} \WinLzeroCI{} against \ChainLzero{} \ChainLzeroCI{} for the chain (Fig.~\ref{fig:barrel}a), a paired difference of \WinLzeroDiff{} \WinLzeroDiffCI{} with \WinLzeroBetter{} people better. By the rule above this is a loss: the model does not beat the chain. Its worst person scores \WinLzeroWorst{} against \ChainLzeroWorst{}, and its AUROC is \WinLzeroAuroc{} against \ChainLzeroAuroc{}. Tables~\ref{tab:clean1} and~\ref{tab:clean2} list the regenerated evidence chain. No model in that evidence chain beats the chain on clean light. Against the round-2 model it replaced, PhotonDistill2 differs by \WinVsDistillLzero{} \WinVsDistillLzeroCI{}. Its null draws score \WinNullList{} (mean \WinNullMean{}).
 
-The primary run trained on CPU. A rerun of the same code on an NVIDIA T4 GPU scored \DistillTwoGpuLzero{} \DistillTwoGpuLzeroCI{}, paired to the chain \DistillTwoGpuLzeroDiff{} \DistillTwoGpuLzeroDiffCI{}: a different float32 summation order changed which grid point won the inner search in 5 of 18 seed folds. We report the gap as seed and hardware variance. The rerun's interval lies just below 0, neither run beats the chain, and the exported weights correspond to the primary CPU run.
+The primary run trained on CPU, and the exported weights correspond to that run. A pre-correction hardware rerun remains in the repository only as a historical development artifact and is not current evidence after the optics correction.
 
 \begin{table}[tbp]
 \centering
@@ -336,16 +341,13 @@ Logistic chain v1 (reference) & \ChainLzero{} \ChainLzeroCI & reference & & & \C
 \cleanrow{PhotonTwin-Inverse}{TwinInv}
 \cleanrow{PhotonTwin-Inverse, physics path only}{TwinInvNoResid}
 \cleanrow{FlashGap}{Flashgap}
-\cleanrow{OxyTrack (outer folds seen in development)}{Oxytrack}
-\cleanrow{PhotonTwin gate (hand-coded, post hoc)}{TwinGate}
-\cleanrow{FlashGap gate (post hoc)}{FlashgapGate}
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{table}[tbp]
 \centering
-\caption{Clean light (L0), part 2: rounds 2 and 3, designed after earlier held-out results had been seen. Columns as in Table~\ref{tab:clean1}. PhotonNet and OxySSL fail their null controls. Ens-3, a stack of three models, was evaluated without null controls and is excluded from the primary comparison.}\label{tab:clean2}
+\caption{Clean light (L0), part 2: regenerated round-2 and round-3 evidence, designed after earlier held-out results had been seen. Columns as in Table~\ref{tab:clean1}. Superseded experimental variants whose score chains were not regenerated after the optics correction are historical development artifacts and are not reported as current evidence here.}\label{tab:clean2}
 {\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}p{5.0cm}llcccc@{}}
 \toprule
@@ -353,15 +355,8 @@ Model & TM [95\% CI] & $\Delta$ vs chain [95\% CI] & Verdict & Better & Worst & 
 \midrule
 \multicolumn{7}{@{}l}{\emph{Round 2 (trained end to end)}} \\
 \cleanrow{PhotonDistill (round-2 winner, replaced)}{Distill}
-\cleanrow{OxySeq}{Oxyseq}
-\cleanrow{PhotonNet}{Photonnet}
-\cleanrow{OxySSL}{Oxyssl}
 \multicolumn{7}{@{}l}{\emph{Round 3 (scaled up)}} \\
 \cleanrow{\textbf{PhotonDistill2 (primary)}}{Win}
-\cleanrow{PhotonDistill2, GPU rerun (seed variance)}{DistillTwoGpu}
-\cleanrow{MultiDA}{Multida}
-\cleanrow{PhotonNet-XL}{PhotonnetXl}
-\cleanrow{Ens-3 (not eligible)}{EnsThree}
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -415,7 +410,7 @@ Model & TM [95\% CI] & $\Delta$ vs chain [95\% CI] & Verdict & Better & Worst & 
 \caption{Chain v1 (beat-counting heart rate) against v2 (gated spectral heart rate) on Hoffman, LOSO with fixed $C$. Left: coverage, accuracy on answered windows and worst person for five operating modes. Right: accuracy per person; v2 answers only windows with a pulse lock and never locks on person 4.}\label{fig:v1v2}
 \end{figure}
 
-\paragraph{Ablations} Removing the teachers from PhotonDistill drops clean-light TM from \DistillLzero{} to \DistillNoKdLzero{}, so distillation adds about 0.10; the first grid, before the post hoc widening, scored \DistillVoneLzero{}. OxySeq without test-time adaptation scores \OxyseqNoTtaLzero{} (against \OxyseqLzero{}), PhotonNet without its physics layer \PhotonnetNoPhysLzero{} (against \PhotonnetLzero{}), OxySSL with its pretraining used only as initialisation \OxysslInitLzero{} and without augmentation \OxysslNoAugLzero{} (against \OxysslLzero{}), and MultiDA on Hoffman rows only \MultidaHofonlyLzero{} (against \MultidaLzero{}). For OxyNet (Fig.~\ref{fig:ablation}), the OpenOximetry warm-up is the main source of skill: the full CNN scores 0.739 [0.574, 0.811], without OpenOximetry 0.577 and without any pretraining 0.550. Removing self-supervision, physics channels, augmentation or baseline conditioning moves TM by about the seed spread of 0.019, although removing baseline conditioning widens the train-versus-test gap from $-0.015$ to $+0.105$. Test-time BatchNorm adaptation hurt (0.638 against 0.752 for seed 0).
+\paragraph{Ablations} Removing the teachers from PhotonDistill drops clean-light TM from \DistillLzero{} to \DistillNoKdLzero{}, so distillation adds about 0.10. Ablation rows for superseded experimental variants are retained in the repository as historical development artifacts but are not current evidence after the optics correction. For OxyNet (Fig.~\ref{fig:ablation}), the OpenOximetry warm-up is the main source of skill: the full CNN scores 0.739 [0.574, 0.811], without OpenOximetry 0.577 and without any pretraining 0.550. Removing self-supervision, physics channels, augmentation or baseline conditioning moves TM by about the seed spread of 0.019, although removing baseline conditioning widens the train-versus-test gap from $-0.015$ to $+0.105$. Test-time BatchNorm adaptation hurt (0.638 against 0.752 for seed 0).
 
 
 \begin{figure}[tbp]
@@ -436,7 +431,7 @@ The stress test simulates a phone whose flash sits farther from the lens than on
 \end{table}
 
 \subsection{Results}
-The chain falls to \ChainLthree{} at L3, \ChainLfour{} at L4 and \ChainXone{} at X1, near chance, while it keeps answering 86 to 92\% of windows. PhotonDistill2 keeps \WinLthree{}, \WinLfour{} and \WinXone{} (Table~\ref{tab:stress}, Fig.~\ref{fig:stresscurve}), a paired gain of \WinLthreeDiff{} \WinLthreeDiffCI{} at L3, \WinLfourDiff{} \WinLfourDiffCI{} at L4 with \WinLfourBetter{} people better, \WinLfiveDiff{} \WinLfiveDiffCI{} at L5 and \WinXoneDiff{} \WinXoneDiffCI{} at X1 with \WinXoneBetter{} better (Fig.~\ref{fig:gain}). At L1 and L2 it is below the chain (\WinLone{} and \WinLtwo{} against \ChainLone{} and \ChainLtwo{}), ties by interval. As the light weakens it answers fewer windows (coverage \WinLzeroCov{} at L0, \WinLfiveCov{} at L5, \WinXoneCov{} at X1) at answered accuracy \WinLzeroAnsAcc{}, \WinLfiveAnsAcc{} and \WinXoneAnsAcc{}. The GPU rerun agrees (\DistillTwoGpuXone{} at X1).
+The chain falls to \ChainLthree{} at L3, \ChainLfour{} at L4 and \ChainXone{} at X1, near chance, while it keeps answering 86 to 92\% of windows. PhotonDistill2 keeps \WinLthree{}, \WinLfour{} and \WinXone{} (Table~\ref{tab:stress}, Fig.~\ref{fig:stresscurve}), a paired gain of \WinLthreeDiff{} \WinLthreeDiffCI{} at L3, \WinLfourDiff{} \WinLfourDiffCI{} at L4 with \WinLfourBetter{} people better, \WinLfiveDiff{} \WinLfiveDiffCI{} at L5 and \WinXoneDiff{} \WinXoneDiffCI{} at X1 with \WinXoneBetter{} better (Fig.~\ref{fig:gain}). At L1 and L2 it is below the chain (\WinLone{} and \WinLtwo{} against \ChainLone{} and \ChainLtwo{}), ties by interval. As the light weakens it answers fewer windows (coverage \WinLzeroCov{} at L0, \WinLfiveCov{} at L5, \WinXoneCov{} at X1) at answered accuracy \WinLzeroAnsAcc{}, \WinLfiveAnsAcc{} and \WinXoneAnsAcc{}.
 
 The three-number colour control scores \DcLrXone{} at X1, a tie with the chain (\DcLrXoneDiff{} \DcLrXoneDiffCI{}), and the physics-only path of PhotonTwin-Inverse wins at every stress level while losing on clean light. Baseline-relative features cancel a constant attenuation by construction, so most of the stress robustness comes from the colour cue. A real phone with different gain control or colour processing could break that cancellation.
 
@@ -452,7 +447,6 @@ Model & L3 & L4 & L5 & X1 (out of family) \\
 DC-colour LR (3 values, no network) & \stc{DcLr}{Lthree} & \stc{DcLr}{Lfour} & \stc{DcLr}{Lfive} & \stc{DcLr}{Xone} \\
 PhotonDistill (round 2) & \stc{Distill}{Lthree} & \stc{Distill}{Lfour} & \stc{Distill}{Lfive} & \stc{Distill}{Xone} \\
 \textbf{PhotonDistill2 (primary)} & \stc{Win}{Lthree} & \stc{Win}{Lfour} & \stc{Win}{Lfive} & \stc{Win}{Xone} \\
-PhotonDistill2, GPU rerun & \stc{DistillTwoGpu}{Lthree} & \stc{DistillTwoGpu}{Lfour} & \stc{DistillTwoGpu}{Lfive} & \stc{DistillTwoGpu}{Xone} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}}
@@ -528,7 +522,7 @@ The stress levels are a simulation with a design-chosen path scale, and L1 to L5
 This is a research prototype, not a medical device. It does not measure \spo{} and does not diagnose. ``Normal vs your baseline'' is never reassurance, because the model cannot detect that a person was already low during the baseline minute. A possible-low result is a prompt to re-check with a pulse oximeter or seek care; no one should delay care or replace a pulse oximeter or clinician with this prototype. It has not been validated on any phone or for any skin tone \cite{bickler2005,feiner2007,sjoding2020}. All human data come from public or credentialed datasets collected by others under their own consent procedures; OpenOximetry and MTHS results are published as aggregates only, and weights trained on their rows are shared for non-commercial research and education only.
 
 \section{Conclusion and Future Work}\label{sec:conclusion}
-On six people, a distilled network for phone-camera hypoxemia screening is on par with a logistic chain of hand-built features on clean light (\WinLzero{} against \ChainLzero{}, paired \WinLzeroDiff{} \WinLzeroDiffCI{}) and does not beat it. Under a simulated distant flash it keeps more accuracy than the chain (paired \WinXoneDiff{} \WinXoneDiffCI{} at the out-of-family level X1) and abstains more as the light weakens, but a three-number colour control explains most of that gain. We expect the harness to be the most reusable part. Next steps: record real phones with distant flashes to check the simulation against measurements; record more people across skin tones with arterial references; pre-register the next candidate and its rule before any score on new people and test it once; and add an independently established baseline so that a person already low at the start can be detected.
+On six people, a distilled network for phone-camera hypoxemia screening loses narrowly to a logistic chain of hand-built features on clean light (\WinLzero{} against \ChainLzero{}, paired \WinLzeroDiff{} \WinLzeroDiffCI{}) and does not beat it. Under a simulated distant flash it keeps more accuracy than the chain (paired \WinXoneDiff{} \WinXoneDiffCI{} at the out-of-family level X1) and abstains more as the light weakens, but a three-number colour control explains most of that gain. We expect the harness to be the most reusable part. Next steps: record real phones with distant flashes to check the simulation against measurements; record more people across skin tones with arterial references; pre-register the next candidate and its rule before any score on new people and test it once; and add an independently established baseline so that a person already low at the start can be detected.
 
 \section*{Acknowledgments}
 We thank the authors of the Hoffman, MTHS, BUT PPG, OpenOximetry, PTT-PPG and BIDMC datasets, the maintainers of PhysioNet, and the authors of the published optical constants used by PhotonTwin.

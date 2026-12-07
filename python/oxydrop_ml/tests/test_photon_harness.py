@@ -135,6 +135,15 @@ def test_chain_threshold_and_C_ignore_the_test_person_even_when_its_features_are
     assert np.array_equal(fa.s_tr, fb.s_tr)
 
 
+def test_models_from_table_reads_evidence_scope(tmp_path):
+    p = tmp_path / 'TABLE.csv'
+    pd.DataFrame({'model': ['z_model', 'chain_v1', 'z_model']}).to_csv(p, index=False)
+    assert E.models_from_table(p) == ['chain_v1', 'z_model']
+    q = tmp_path / 'EVIDENCE_MODELS.txt'
+    q.write_text('z_model\nchain_v1\n', encoding='utf-8')
+    assert E.models_from_table(q) == ['chain_v1', 'z_model']
+
+
 def test_winner_report_is_generated_from_table_csv(tmp_path, monkeypatch):
     """WINNER.md is written from TABLE.csv: the shipped model's numbers appear verbatim and the no-win statement is present."""
     import shutil
