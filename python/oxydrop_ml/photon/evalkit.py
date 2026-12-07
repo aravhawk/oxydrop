@@ -1,6 +1,6 @@
 """Common evaluator of every photon-stress score file.
 
-    cd python && python -m oxydrop_ml.photon.evalkit [--boot 2000] [--scores DIR] [--out DIR] [--only chain_v1,flashgap]
+    cd python && python -m oxydrop_ml.photon.evalkit [--boot 2000] [--scores DIR] [--out DIR] [--only chain_v1,flashgap | --only-from TABLE.csv]
 
 Reads results/photon/scores/<model>__L<level>.csv (columns rec, t, sid, y_spo2, y, score, pred, answer, optional spo2_hat, spo2_lo, spo2_hi, conf; see
 results/photon/HARNESS.md) and writes results/photon/TABLE.csv, TABLE.md and STRESS.csv.
@@ -144,13 +144,22 @@ class Boot:
         return float(f(C.sum(0))), f(self.W @ C)
 
     def auroc(self, score):
+        """(point, boot [B]) AUROC. Bootstrap people are integer weights, so weighted ranks give the same statistic as duplicated rows."""
         score = np.asarray(score, float)
         point = M.auroc(self.y, score)
+        u, inv = np.unique(score, return_inverse=True)
+        pos = np.zeros((self.P, len(u))); neg = np.zeros((self.P, len(u)))
+        for i, r in enumerate(self.rows):
+            np.add.at(pos[i], inv[r], self.y[r] == 1)
+            np.add.at(neg[i], inv[r], self.y[r] == 0)
         out = np.empty(self.B)
-        for b in range(self.B):
-            w = self.W[b]
-            idx = np.concatenate([self.rows[i] for i in np.nonzero(w)[0] for _ in range(int(w[i]))])
-            out[b] = M.auroc(self.y[idx], score[idx])
+        chunk = 200
+        for a in range(0, self.B, chunk):
+            z = slice(a, min(a + chunk, self.B))
+            pw = self.W[z] @ pos; nw = self.W[z] @ neg
+            below = np.cumsum(nw, axis=1) - nw
+            den = pw.sum(1) * nw.sum(1)
+            out[z] = np.where(den > 0, (pw * (below + 0.5 * nw)).sum(1) / np.maximum(den, 1e-300), np.nan)
         return point, out
 
 
@@ -303,12 +312,24 @@ def to_markdown(T, B=2000):
     return '\n'.join(out) + '\n'
 
 
+def models_from_table(path):
+    """Model names in an evidence-scope file: either a plain-text model list or the model column of a TABLE.csv."""
+    path = str(path)
+    if path.endswith('.csv'):
+        t = pd.read_csv(path, usecols=['model'])
+        return sorted(t['model'].dropna().astype(str).unique())
+    return sorted(x for x in (ln.strip() for ln in open(path, encoding='utf-8')) if x and not x.startswith('#'))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--boot', type=int, default=2000); ap.add_argument('--scores', default=str(SCORES)); ap.add_argument('--out', default=str(RES))
-    ap.add_argument('--only', default=None, help='comma-separated model names')
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--only', default=None, help='comma-separated model names')
+    g.add_argument('--only-from', default=None, help='read the model list from a plain-text evidence manifest or the model column of an existing TABLE.csv')
     a = ap.parse_args(argv)
-    run(a.scores, a.out, B=a.boot, only=a.only.split(',') if a.only else None)
+    only = a.only.split(',') if a.only else (models_from_table(a.only_from) if a.only_from else None)
+    run(a.scores, a.out, B=a.boot, only=only)
 
 
 if __name__ == '__main__':

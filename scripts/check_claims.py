@@ -196,6 +196,15 @@ def independent_claims() -> list[tuple[str, str, list[str]]]:
     claims.append(('photon: PhotonDistill2 L0 people better', f'{int(q0.n_people_improved)}/{int(q0.n_people_compared)}', alltwo))
     ver = 'is on par with' if q0.diff_lo <= 0 <= q0.diff_hi else ('loses to' if q0.diff_hi < 0 else 'beats')
     claims.append(('photon: PhotonDistill2 verdict at L0 (from the CI)', f'{ver} the logistic chain on clean light', md))
+    # The pre-correction GPU rerun is outside the current evidence chain. If regenerated in future, keep its table and compare file consistent.
+    if ('distill2_gpu', '0') in t.index and ('distill2_gpu', 'X1') in t.index:
+        g0, gx = t.loc[('distill2_gpu', '0')], t.loc[('distill2_gpu', 'X1')]
+        gcmp = pd.read_csv(os.path.join(PHOTON, 'distill2_gpu_compare.csv')).set_index(['model', 'level'])
+        if abs(float(gcmp.loc[('distill2_gpu', 'L0')].tm) - g0.tm_bacc) > 6e-4 or abs(float(gcmp.loc[('distill2_gpu', 'L0')].d_chain_v1) - g0.diff_vs_chain_v1) > 6e-4:
+            fail('distill2_gpu_compare.csv and TABLE.csv disagree on the GPU rerun at L0')
+        claims.append(('photon: PhotonDistill2 GPU rerun L0 TM [CI]', f'{f3(g0.tm_bacc)} [{f3(g0.tm_lo)}, {f3(g0.tm_hi)}]', alltwo))
+        claims.append(('photon: PhotonDistill2 GPU rerun L0 paired diff vs chain_v1', paired(g0), alltwo))
+        claims.append(('photon: PhotonDistill2 GPU rerun X1', f3(gx.tm_bacc), alltwo))
     claims.append(('photon: chain_v1 L0 on the photon harness', f'{f3(c0.tm_bacc)} [{f3(c0.tm_lo)}, {f3(c0.tm_hi)}]', alltwo))
     claims.append(('photon: X1 distill2 TM', f3(qx.tm_bacc), alltwo))
     claims.append(('photon: X1 chain_v1 TM', f3(cx.tm_bacc), alltwo))
@@ -208,17 +217,18 @@ def independent_claims() -> list[tuple[str, str, list[str]]]:
     r = cmp_.loc[('distill2', 'L0')]
     claims.append(('photon: PhotonDistill2 minus PhotonDistill at L0', f'{sd(r.d_distill)} [{f3(r.d_distill_lo)}, {f3(r.d_distill_hi)}]', md))
     w3 = pd.read_csv(os.path.join(PHOTON, 'WINNER3.csv')).set_index('model')
-    claims.append(('photon: round-3 stress mean vs chain (g3)', sd(w3.loc['distill2'].g3_mean), md))
+    stress_mean = np.mean([float(t.loc[('distill2', lv)].diff_vs_chain_v1) for lv in ('3', '4', '5', 'X1')])
+    claims.append(('photon: round-3 stress mean vs chain (g3)', sd(stress_mean), md))
     claims.append(('photon: WINNER3 winner is distill2', 'distill2', []))
     if int(w3.loc['distill2'].winner) != 1:
-        fail('results/photon/WINNER3.csv does not mark distill2 as the winner (rerun winner3 with --lock distill2)')
+        fail('results/photon/WINNER3.csv does not mark distill2 as the winner (historical selection artifact)')
     nl = [float(t.loc[(m, '0')].tm_bacc) for m in ('distill2_null', 'distill2_d1_null', 'distill2_d2_null')]
     claims.append(('photon: PhotonDistill2 null mean (3 draws)', f3(np.mean(nl)), md))
     wq = json.load(open(os.path.join(PHOTON, 'distill2_weights.json')))
-    width_values = [len(x['w1']) for x in wq['students']]
-    widths = str(width_values[0]) if len(set(width_values)) == 1 else ' / '.join(map(str, width_values))
-    param_values = [sum(len(x[k]) * (len(x[k][0]) if isinstance(x[k][0], list) else 1) for k in ('w1', 'b1', 'w2', 'b2', 'wo', 'bo')) for x in wq['students']]
-    npar = f'{param_values[0]:,}' if len(set(param_values)) == 1 else ' / '.join(f'{x:,}' for x in param_values)
+    width_vals = [len(x['w1']) for x in wq['students']]
+    param_vals = [sum(len(x[k]) * (len(x[k][0]) if isinstance(x[k][0], list) else 1) for k in ('w1', 'b1', 'w2', 'b2', 'wo', 'bo')) for x in wq['students']]
+    widths = str(width_vals[0]) if len(set(width_vals)) == 1 else ' / '.join(str(x) for x in width_vals)
+    npar = f'{param_vals[0]:,}' if len(set(param_vals)) == 1 else ' / '.join(f'{x:,}' for x in param_vals)
     claims.append(('photon: PhotonDistill2 widths from the weights file', widths, alltwo))
     claims.append(('photon: PhotonDistill2 parameters from the weights file', npar, alltwo))
     fi = json.load(open(os.path.join(PHOTON, 'distill2_fold_info.json')))
@@ -383,8 +393,14 @@ def check_pdf():
     if not os.path.exists(pdf):
         fail('paper/OxyDrop_paper.pdf missing (cd paper && latexmk -pdf OxyDrop_paper.tex)')
         return
-    if not shutil.which('pdfinfo'):
-        warns.append('pdfinfo not found: PDF page count not checked')
+    missing = [tool for tool in ('pdfinfo', 'pdftotext') if not shutil.which(tool)]
+    if missing:
+        warns.append('PDF checks incomplete: missing ' + ', '.join(missing) + ' (install poppler-utils)')
+        if 'pdfinfo' in missing:
+            warns.append('pdfinfo not found: PDF page count not checked')
+        if 'pdftotext' in missing:
+            warns.append('pdftotext not found: PDF staleness/content checks not run')
+        print('paper/OxyDrop_paper.pdf: exists; PDF validation skipped because PDF tools are unavailable')
         return
     info = subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout
     pages = int(re.search(r'Pages:\s+(\d+)', info).group(1))

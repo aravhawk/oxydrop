@@ -71,7 +71,10 @@ if [ "$STAGE" = "openox-report" ]; then (cd python && "$PY" -m oxydrop_ml.openox
 if [ "$STAGE" = "hr-vote" ]; then (cd python && "$PY" -m oxydrop_ml.hr_vote run --res ../results/ml && "$PY" -m oxydrop_ml.hr_vote report --res ../results/ml); fi
 
 if [ "$STAGE" = "docs" ]; then
+  "$PY" scripts/check_artifacts.py
   "$PY" scripts/make_ml_figs.py
+  "$PY" scripts/make_photon_figs.py
+  "$PY" paper/make_numbers.py --winner distill2 --locked
   "$PY" scripts/render_docs.py
   "$PY" scripts/check_claims.py
 fi
