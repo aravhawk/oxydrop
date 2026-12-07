@@ -31,6 +31,8 @@ sudo apt-get install -y latexmk texlive-latex-recommended texlive-latex-extra \
 
 ## Clean-checkout validation
 
+Use a full Git clone rather than a shallow (`--depth 1`) checkout: the generated documentation resolves the commit that first added `python/oxydrop_ml/PREREGISTRATION.md`.
+
 Run these from the repository root:
 
 ```bash
@@ -66,7 +68,7 @@ The command recomputes all 549 model-level rows with the shared 2,000-draw perso
 
 ## Regenerate manuscript inputs
 
-`paper/make_numbers.py` is the sole generator of `paper/numbers.tex` and `paper/tables/*.tex` from `results/photon/TABLE.csv`, `results/photon/WINNER2.md`, and `results/photon/NULLS.csv`:
+`paper/make_numbers.py` is the sole generator of `paper/numbers.tex` and `paper/tables/*.tex` from `results/photon/TABLE.csv`, `results/photon/WINNER3.csv`/`WINNER2.md`, and `results/photon/NULLS.csv`:
 
 ```bash
 rm -rf /tmp/paper_numbers
