@@ -258,6 +258,8 @@ def main():
     src = 'command line' if a.winner else ('WINNER3.csv' if parsed3 else ('WINNER2.md' if parsed2 else 'default'))
     if win not in T.models:
         sys.exit(f'winner {win!r} has no rows in {a.table}')
+    if win != 'distill2':
+        sys.exit("this manuscript's low-outcome prose and tables are written for --winner distill2")
     if win not in MODELS:
         MODELS[win] = (re.sub(r'[^A-Za-z]', '', win.title()) or 'Wx', win)
     print(f'shipped model: {win} (from {src}); locked={a.locked}')
