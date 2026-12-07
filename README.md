@@ -96,7 +96,7 @@ tests/fixtures/ Reference fixtures and two MIT-licensed Hoffman sample recording
 
 ## Datasets and Licensing
 
-Code in this repository is licensed under the [MIT License](LICENSE). Raw datasets are not redistributed; full provenance, access requirements, and usage constraints are documented in [DATA_LICENSES.md](DATA_LICENSES.md):
+Code in this repository is licensed under the [MIT License](LICENSE). Raw datasets are not redistributed; full provenance, access requirements, and usage constraints are documented in [DATA_LICENSES.md](DATA_LICENSES.md). For the small cohorts, the public release is aggregate-only for restricted datasets and keeps Hoffman person-level results separate from demographic attributes. It does not republish Hoffman age, sex, ethnicity, skin-tone colour or subject-level demographic/performance joins; cohort-level composition is in `results/SUBGROUPS.md` and demographic-free held-out performance is in `results/table_b_per_person.csv`.
 
 - **UW Hoffman et al. (2022)** (MIT): 6 participants, 12 fingertip recordings, pulse-oximeter SpO2 reference.
 - **BUT PPG v2.0** (CC BY 4.0): 3,840 smartphone PPG clips from 38 participants with ECG reference for heart-rate validation.
@@ -104,7 +104,7 @@ Code in this repository is licensed under the [MIT License](LICENSE). Raw datase
 - **OpenOximetry** (PhysioNet credentialed): contact red/IR PPG with arterial SaO2 and skin-tone metadata; used for CNN pretraining and held-out skin-tone analysis; aggregates only.
 - **PhysioNet PTT-PPG, BIDMC, apnoea neck PPG, and moshekam exercise PPG** (MIT): unlabeled pretraining windows and exercise false-alarm evaluation.
 
-The logistic chain (`models/weights.json`) and PhotonDistill2 (`models/distill.json`, `results/photon/distill2_weights.json`) are fit on Hoffman data (MIT) only. The earlier CNN weights (`models/hybrid_R_s*.json`, `models/oxynet.onnx`) were trained on MTHS and OpenOximetry and are **not** under the MIT license; they are shared for non-commercial research and education use only with attribution (see [models/WEIGHTS_LICENSE.md](models/WEIGHTS_LICENSE.md) and [DATA_LICENSES.md](DATA_LICENSES.md)).
+The logistic chain (`models/weights.json`) and PhotonDistill2 (`models/distill.json`, `results/photon/distill2_weights.json`) are fit on Hoffman data (MIT) only. The earlier CNN weights (`models/hybrid_R_s*.json`, `models/oxynet.onnx`) were trained on MTHS and OpenOximetry and are **not** under the MIT license; their redistribution rights are unresolved and no reuse or redistribution licence is granted; exclude them from submission packages unless the rights holders confirm permission (see [models/WEIGHTS_LICENSE.md](models/WEIGHTS_LICENSE.md) and [DATA_LICENSES.md](DATA_LICENSES.md)).
 
 ## Citation
 

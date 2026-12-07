@@ -117,15 +117,9 @@ def p1_section():
     L += [table(['person (sid)'] + [LABEL.get(m, m) for m in show] + ['v2 pulse-lock coverage'], rows), '',
           'The v2 pulse-lock coverage column is the share of that person\'s windows on which the v2 pulse detector locks. A person whose resting pulse is below the 51 bpm band edge of `hr.py` '
           '(person 4, about 43 bpm) never locks: v2 abstains on all of that person\'s windows under `nolock_*` and answers from forward-filled features under the forced `full` variant.', '']
-    sk = RES / 'baselines_P1_skin.csv'
-    if sk.exists():
-        K = pd.read_csv(sk)
-        K = K[(K.variant == 'full') & K.model.isin(['chain_v1', 'chain_v2', 'xgb_fusion19_v1', 'xgb_hand26_cal', 'lgbm_hand26_cal'])]
-        rows = [[LABEL.get(r.model, r.model), f3(r.dark_acc), f3(r.light_mean_acc), f'{r.gap_acc:+.3f}', f3(r.dark_bacc), f3(r.light_mean_bacc), f'{r.gap_bacc:+.3f}',
-                 f3(r.dark_sens), f3(r.light_mean_sens), f3(r.dark_spec), f3(r.light_mean_spec)] for r in K.itertuples()]
-        L += ['### Skin-tone gap (Hoffman documents one dark-skinned participant, hex #32210F, against five lighter ones: n = 1 versus 5, so this is an anecdote, not an estimate)', '',
-              table(['model', 'dark acc', 'light mean acc', 'gap (light - dark)', 'dark bal. acc', 'light bal. acc', 'gap', 'dark sens', 'light sens', 'dark spec', 'light spec'], rows), '',
-              'Per-skin-tone gaps with enough people (Monk and ITA groups) can only be measured on OpenOximetry (contact sensor); the BUT PPG and MTHS releases publish no skin tone.', '']
+    L += ['### Skin tone', '',
+          'Hoffman documents one dark-skinned participant, so every skin-tone group is below the release minimum of five people and no phone skin-tone gap is reported. Per-person rows above are not joined to demographic attributes.', '',
+          'Per-skin-tone gaps with enough people (Monk and ITA groups) can only be measured on OpenOximetry (contact sensor); the BUT PPG and MTHS releases publish no skin tone.', '']
     # train vs test gaps
     L += ['### Train-vs-held-out gap, full coverage (per fold, mean ± SD)', '']
     rows = []

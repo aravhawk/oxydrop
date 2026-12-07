@@ -291,8 +291,7 @@ def main(argv=None):
         P(f'{i}. {s}')
     P('')
     P('## 9. Skin tone\n')
-    P('Hoffman has exactly one dark-skinned participant (person 100002, n = 1) and no skin-tone group has >= 5 people. **No skin-tone claim is made.** The optional OpenOximetry skin-group step was not run (cut for time), so there is no group-wise number. '
-      f'Per-person TM of person 100002 at L0: chain_v1 {f3(ref.tm_100002)}, {SHIPPED} {f3(sg0.tm_100002)} (identical), twin_inverse {f3(g("twin_inverse", "0").tm_100002)}, oxytrack {f3(g("oxytrack", "0").tm_100002)}; this is one person and is not a subgroup estimate.\n')
+    P('Hoffman has exactly one dark-skinned participant (n = 1) and no skin-tone group has >= 5 people. **No skin-tone claim is made.** The optional OpenOximetry skin-group step was not run (cut for time), so there is no group-wise number. Per-person results are reported separately without demographic joins.\n')
     P('## 10. Reproduce\n')
     P('```\ncd python && python -m oxydrop_ml.photon.evalkit && python -m oxydrop_ml.photon.winner\ncd .. && python scripts/make_photon_figs.py --winner twin_gate --mark-winner\n```\n')
     (RES / 'WINNER.md').write_text('\n'.join(L), encoding='utf-8')
