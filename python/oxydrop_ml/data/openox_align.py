@@ -64,6 +64,25 @@ def ppg_hr(red: np.ndarray, ir: np.ndarray, fs: float) -> np.ndarray:
     return out
 
 
+def trailing_mean(x: np.ndarray, win: int = WIN, min_valid: int = 5) -> np.ndarray:
+    """Trailing `win`-second means at integer endpoints, indexable like `ppg_hr`.
+
+    Entry s is the mean over source samples [s - win, s), matching the interval
+    convention used for labelled windows in `openox.py`.
+    """
+    x = np.asarray(x, float)
+    out = np.full(len(x) + 1, np.nan)
+    ok = np.isfinite(x)
+    cs = np.concatenate([[0.0], np.cumsum(np.where(ok, x, 0.0))])
+    cc = np.concatenate([[0], np.cumsum(ok)])
+    for sec in range(win, len(out)):
+        a, b = sec - win, sec
+        n = cc[b] - cc[a]
+        if n >= min_valid:
+            out[sec] = (cs[b] - cs[a]) / n
+    return out
+
+
 def _corr(x, y):
     ok = np.isfinite(x) & np.isfinite(y)
     if ok.sum() < 30 or x[ok].std() < 1e-9 or y[ok].std() < 1e-9:
@@ -125,8 +144,9 @@ def generate(raw=None, out=None, min_corr=0.20, min_overlap=180, min_margin=0.02
             pstart = pp['tod'] + 86400 * kk
             hr_ppg = ppg_hr(pp['red'], pp['ir'], pp['fs'])
             hr_ref = per_second(ref_median(d, ref_cols(d)['hr'], 30, 220), d.t.values - pstart, len(hr_ppg))
-            m = min(len(hr_ref), len(hr_ppg))
-            z = choose_lag(hr_ppg[:m], hr_ref[:m])
+            hr_ref_win = trailing_mean(hr_ref)
+            m = min(len(hr_ref_win), len(hr_ppg))
+            z = choose_lag(hr_ppg[:m], hr_ref_win[:m])
             ok = bool(np.isfinite(z['corr']) and z['corr'] >= min_corr and z['n_overlap'] >= min_overlap and z['margin'] >= min_margin)
             row.update(aligned=ok, Lstar=float(z['lag']) if ok else np.nan, corr=z['corr'], n_overlap=int(z['n_overlap']))
         except Exception as exc:

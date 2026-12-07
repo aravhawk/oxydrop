@@ -1,6 +1,6 @@
 import numpy as np
 
-from oxydrop_ml.data.openox_align import choose_lag, ppg_hr
+from oxydrop_ml.data.openox_align import choose_lag, ppg_hr, trailing_mean
 
 
 def test_choose_lag_recovers_reference_delay():
@@ -32,3 +32,12 @@ def test_ppg_hr_recovers_synthetic_rate():
     hr = ppg_hr(red, ir, fs)
     assert np.isfinite(hr[10:]).all()
     assert abs(np.nanmedian(hr) - 72.0) < 0.5
+
+
+
+def test_trailing_mean_uses_window_endpoints():
+    x = np.arange(1.0, 13.0)
+    y = trailing_mean(x, win=10, min_valid=10)
+    assert np.isnan(y[9])
+    assert y[10] == np.mean(np.arange(1.0, 11.0))
+    assert y[11] == np.mean(np.arange(2.0, 12.0))
