@@ -10,6 +10,13 @@ FORBIDDEN_PATHS = [
     'results/ml/baselines_P1_skin.csv',
     'results/ml/baselines_P3_perperson.csv',
     'results/mths_spo2/per_person.csv',
+    'docs/REVIEW_RESPONSE.md',
+    'docs/WRITEUP.md',
+    'docs/templates/WHITEPAPER.md.in',
+    'WHITEPAPER.md',
+    'paper/oxydrop_photon.tex',
+    'paper/oxydrop_photon.pdf',
+    'scripts/export_scores.py',
 ]
 REGEXES = [r'20-year-' + 'old', r'African American/' + 'Black', r'P2 \(the only dark-skinned ' + 'participant\)']
 
