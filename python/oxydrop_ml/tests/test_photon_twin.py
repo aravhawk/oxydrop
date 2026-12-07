@@ -255,3 +255,9 @@ def test_support_gate_abstains_below_training_snr_and_is_idempotent():
     g2 = TI.apply_support_gate(g1, Fl, F0)
     np.testing.assert_array_equal(g1.answer.values, g2.answer.values)
     np.testing.assert_allclose(g1.conf.values, g2.conf.values)
+
+
+def test_twin_inverse_feature_cache_keyed_by_simulator_inputs():
+    from oxydrop_ml.photon import twin_inverse as TI
+    assert TI.simulator_hash() in TI.feat_cache_path(1).name
+    assert TI.simulator_hash() in TI.feat_cache_path('X1').name

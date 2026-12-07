@@ -78,7 +78,7 @@ def null_row(t, m):
 
 def draw_nulls(n=N_NULL):
     from oxydrop_ml.photon import twin_inverse as T
-    F0 = pd.read_pickle(T.CDIR / 'feats_L0.pkl')
+    F0 = pd.read_pickle(T.feat_cache_path(0))
     v = np.array(T.chain_null_distribution(F0, n=n))
     df = pd.DataFrame(dict(draw=np.arange(len(v)), tm_bacc=v))
     df.to_csv(RES / 'NULLS.csv', index=False)
