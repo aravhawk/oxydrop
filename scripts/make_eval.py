@@ -213,7 +213,7 @@ fig.tight_layout(); fig.savefig(FIG + 'fig_coverage_accuracy.png', bbox_inches='
 # ---------------------------------------------------------------- Fig 4 timelines
 worst_p = int(TB.person[TB.acc.values[:6].argmin()]); good_p = 5
 shown = [(worst_p, 'L', 'worst person'), (worst_p, 'R', 'worst person'), (good_p, 'L', 'a good person')]
-fig, axs = plt.subplots(2, 3, figsize=(20, 9), sharex=True, sharey='row', gridspec_kw=dict(height_ratios=[1, 1.2]))
+fig, axs = plt.subplots(6, 1, figsize=(7.1, 9.0), sharex=True, gridspec_kw=dict(hspace=0.58))
 notes = {}
 for j, (pn, hand, tag) in enumerate(shown):
     r = f'{100000 + pn}{hand}'; m = rec == r; tt = t[m]; yy = yref[m]; pp = S['tiny'][m]; lab = y_all[m]; e = ev[m]
@@ -226,28 +226,34 @@ for j, (pn, hand, tag) in enumerate(shown):
              FA_first_s=int(tt[fa].min()) if fa.any() else None, FA_ref_spo2_range=[round(float(yy[fa].min()), 1), round(float(yy[fa].max()), 1)] if fa.any() else None,
              FN_first_s=int(tt[fn].min()) if fn.any() else None, FN_last_s=int(tt[fn].max()) if fn.any() else None)
     notes[r] = d
-    for ax_ in axs[:, j]:
+    a0, a1 = axs[2*j], axs[2*j+1]
+    for ax_ in (a0, a1):
         ax_.axvspan(0, 60, color=SKY, alpha=0.18, lw=0)
-        ax_.fill_between(tt, 0, 1, where=wrong_ans, step='post', color=VERM, alpha=0.30, lw=0, transform=ax_.get_xaxis_transform())
-        ax_.fill_between(tt, 0, 1, where=ab_e, step='post', color=GREY, alpha=0.30, lw=0, transform=ax_.get_xaxis_transform())
-    a0 = axs[0, j]; a0.plot(tt, yy, color='k', lw=2.4); a0.axhline(90, color=VERM, ls='--', lw=1.5); a0.set_ylim(64, 102)
-    a0.text(tt.max(), 90.6, 'hypoxemia threshold (90 %)', ha='right', color=VERM, fontsize=10.5)
-    a0.set_title(f"P{pn} {'left' if hand == 'L' else 'right'} hand ({tag}): accuracy {acc_hand:.2f}", fontsize=14)
-    a0.text(30, 66, 'calibration\n(not scored)', ha='center', fontsize=10, color='#1a6a96', va='bottom')
-    a1 = axs[1, j]; a1.plot(tt, pp, color=BLUE, lw=2.2); a1.axhline(0.5, color='k', lw=1)
-    a1.step(tt, np.where(e, dec * 0.07 - 0.10, np.nan), where='post', color=ORANGE, lw=3); a1.step(tt, lab * 0.07 - 0.20, where='post', color='k', lw=2)
-    a1.set_ylim(-0.24, 1.45); a1.set_xlabel('Time since start of recording (s)'); a1.set_xlim(0, 1115)
-    a1.text(1112, -0.065, 'TINY decision (hypoxic = high)', color='#8a5d00', fontsize=9.5, va='center', ha='right'); a1.text(1112, -0.165, 'reference < 90 (high)', color='k', fontsize=9.5, va='center', ha='right')
-    # factual annotation box
-    lines = [f"false alarms: {d['FA_windows']} windows" + (f" (ref SpO2 {d['FA_ref_spo2_range'][0]:.0f}-{d['FA_ref_spo2_range'][1]:.0f}, first at {d['FA_first_s']} s)" if d['FA_windows'] else ''),
-             f"missed hypoxemia: {d['FN_windows']} windows" + (f" ({d['FN_first_s']}-{d['FN_last_s']} s)" if d['FN_windows'] else ''),
-             f"abstained: {100 * d['abstain']:.0f} % of windows"]
-    a1.text(0.985, 0.985, '\n'.join(lines), transform=a1.transAxes, ha='right', va='top', fontsize=10.5, bbox=dict(boxstyle='round', fc='white', ec='#999', alpha=0.95))
-axs[0, 0].set_ylabel('Reference SpO2 (%)'); axs[1, 0].set_ylabel('TINY p(hypoxic)')
-axs[1, 0].legend(handles=[Line2D([], [], color=BLUE, lw=2.2, label='p(hypoxic)'), Patch(color=VERM, alpha=0.3, label='answered but wrong'), Patch(color=GREY, alpha=0.3, label='abstained (|p-0.5|<0.10)'),
-                          Patch(color=SKY, alpha=0.3, label='calibration, not scored')], loc='center left', bbox_to_anchor=(0.0, 0.62), fontsize=10, frameon=True, framealpha=0.95)
-fig.suptitle('Failure and success cases (leave-one-person-out, default threshold; hands of one person shown separately)', fontsize=16, y=0.995)
-fig.tight_layout(); fig.savefig(FIG + 'fig_timeline_failure.png', bbox_inches='tight'); plt.close(fig)
+        ax_.fill_between(tt, 0, 1, where=wrong_ans, step='post', color=VERM, alpha=0.26, lw=0, transform=ax_.get_xaxis_transform())
+        ax_.fill_between(tt, 0, 1, where=ab_e, step='post', color=GREY, alpha=0.25, lw=0, transform=ax_.get_xaxis_transform())
+        ax_.tick_params(labelsize=7)
+        ax_.set_xlim(0, 1115)
+    a0.plot(tt, yy, color='k', lw=1.25)
+    a0.axhline(90, color=VERM, ls='--', lw=0.9)
+    a0.set_ylim(64, 102)
+    a0.set_ylabel('reference\nSpO2 (%)', fontsize=8)
+    a0.set_title(f'P{pn} {"left" if hand == "L" else "right"} hand ({tag}): accuracy {acc_hand:.2f}', fontsize=8.8, loc='left')
+    a0.text(30, 67, 'calibration\n(not scored)', ha='center', fontsize=6.7, color='#1a6a96', va='bottom')
+    a0.text(1110, 90.7, 'low threshold (90%)', ha='right', color=VERM, fontsize=6.8)
+    a1.plot(tt, pp, color=BLUE, lw=1.25)
+    a1.axhline(0.5, color='k', lw=0.8)
+    a1.step(tt, np.where(e, dec * 0.07 - 0.10, np.nan), where='post', color=ORANGE, lw=1.8)
+    a1.step(tt, lab * 0.07 - 0.20, where='post', color='k', lw=1.2)
+    a1.set_ylim(-0.24, 1.45)
+    a1.set_ylabel('chain\np(low)', fontsize=8)
+    note = f"false alarms {d['FA_windows']}; missed low {d['FN_windows']}; abstained {100*d['abstain']:.0f}%"
+    a1.text(0.995, 0.96, note, transform=a1.transAxes, ha='right', va='top', fontsize=6.8, bbox=dict(boxstyle='round', fc='white', ec='#aaa', alpha=0.92))
+    if j == len(shown) - 1:
+        a1.set_xlabel('Time since start of recording (s)', fontsize=8)
+axs[1].legend(handles=[Line2D([], [], color=BLUE, lw=1.5, label='chain p(low)'), Patch(color=VERM, alpha=0.3, label='answered but wrong'), Patch(color=GREY, alpha=0.3, label='abstained'), Patch(color=SKY, alpha=0.3, label='calibration')],
+              loc='upper left', bbox_to_anchor=(0.0, 0.92), fontsize=6.8, frameon=True, framealpha=0.95)
+fig.suptitle('Failure and success cases (leave-one-person-out; hands shown separately)', fontsize=10, y=0.995)
+fig.tight_layout(rect=(0, 0, 1, 0.985)); fig.savefig(FIG + 'fig_timeline_failure.png', bbox_inches='tight'); plt.close(fig)
 json.dump(notes, open(RES + 'timeline_notes.json', 'w'), indent=1); print(json.dumps(notes, indent=0))
 
 # ---------------------------------------------------------------- Fig 5 pipeline diagram
@@ -292,16 +298,16 @@ ex_pooled = float((EXu.fp_rate_normoxic * EXu.n_norm).sum() / EXu.n_norm.sum());
 ex_pooled14 = float((EX.fp_rate_normoxic * EX.n_norm).sum() / EX.n_norm.sum())   # all 14 csv rows: this is the 63 % quoted in RESULTS.md
 rest_fpr_tiny = m_tiny['FPR']; rest_fpr_dhr = m_dhr['FPR']
 rest_pp = [1 - TB.spec.values[i] for i in range(6)]
-fig, ax = plt.subplots(figsize=(8.6, 6.4)); lab_ = ['Normoxic exercise\n(DeltaHR rule; moshekam,\n%d usable people)' % len(EXu), 'At rest, TINY\n(Hoffman, 6 people)', 'At rest, DeltaHR only\n(Hoffman, 6 people)']
+fig, ax = plt.subplots(figsize=(6.7, 5.2)); lab_ = ['Normoxic exercise\n(DeltaHR rule; moshekam,\n%d usable people)' % len(EXu), 'At rest, chain\n(Hoffman, 6 people)', 'At rest, DeltaHR only\n(Hoffman, 6 people)']
 vals = [ex_pooled, rest_fpr_tiny, rest_fpr_dhr]; ax.bar(range(3), vals, color=[VERM, BLUE, GREEN], width=0.55)
-for i, v in enumerate(vals): ax.text(i, v / 2, f'{100 * v:.0f} %', ha='center', va='center', fontsize=17, fontweight='bold', color='white')
+for i, v in enumerate(vals): ax.text(i, v / 2, f'{100 * v:.0f} %', ha='center', va='center', fontsize=13, fontweight='bold', color='white')
 rng_ = np.random.default_rng(0); ax.scatter(rng_.uniform(-0.12, 0.12, len(EXu)), EXu.fp_rate_normoxic, color='k', s=28, zorder=4, label='per person')
 ax.scatter(rng_.uniform(0.88, 1.12, 6), rest_pp, color='k', s=28, zorder=4)
-ax.set_xticks(range(3)); ax.set_xticklabels(lab_, fontsize=11.5); ax.set_ylim(0, 1.12); ax.set_ylabel('False-positive rate\n(flagged hypoxic while SpO2 normal)')
-ax.set_title('Exercise raises heart rate: false alarms when not at rest', fontsize=14.5); ax.legend(loc='upper right')
-fig.text(0.5, -0.06, 'Exercise bar: windows with Nonin SpO2 >= 92 after the first 60 s, window-weighted over the %d people with an extracted heart rate (median person %.0f %%).\nPooling all 14 csv rows, incl. Subject4 with no extracted HR (never flagged), gives %.0f %% (the 63 %% quoted in RESULTS.md). Rest bars: 1 - specificity.\nThe app therefore requires 60 s seated rest and a motion gate; the claim is limited to "at rest".' % (len(EXu), 100 * ex_median, 100 * ex_pooled14), ha='center', fontsize=10.5)
+ax.set_xticks(range(3)); ax.set_xticklabels(lab_, fontsize=8.8); ax.set_ylim(0, 1.12); ax.set_ylabel('False-positive rate\n(flagged hypoxic while SpO2 normal)')
+ax.set_title('Exercise raises heart rate: false alarms when not at rest', fontsize=11); ax.legend(loc='upper right')
+fig.text(0.5, -0.08, 'Exercise bar: windows with Nonin SpO2 >= 92 after the first 60 s, window-weighted over the %d people with an extracted heart rate\n(median person %.0f %%). Pooling all 14 rows, including Subject4 with no extracted HR, gives %.0f %%. Rest bars: 1 - specificity.\nWindow weighting and equal-per-person aggregation are not interchangeable; the black dots show the per-person spread.' % (len(EXu), 100 * ex_median, 100 * ex_pooled14), ha='center', fontsize=8.2)
 fig.tight_layout(); fig.savefig(FIG + 'fig_exercise_false_alarm.png', bbox_inches='tight'); plt.close(fig)
-pd.DataFrame(dict(setting=['exercise normoxic (moshekam, window-weighted, %d people)' % len(EXu), 'rest TINY (1-spec)', 'rest DeltaHR-only (1-spec)'], false_positive_rate=vals)).to_csv(RES + 'exercise_vs_rest_fpr.csv', index=False)
+pd.DataFrame(dict(setting=['exercise normoxic (moshekam, window-weighted, %d people)' % len(EXu), 'rest chain (1-spec)', 'rest DeltaHR-only (1-spec)'], false_positive_rate=vals)).to_csv(RES + 'exercise_vs_rest_fpr.csv', index=False)
 print('exercise pooled FP %.3f over %d people (median %.3f); all 14 rows %.3f' % (ex_pooled, len(EXu), ex_median, ex_pooled14))
 
 # ---------------------------------------------------------------- SUBGROUPS.md

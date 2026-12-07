@@ -265,7 +265,7 @@ def fig_openox_skin():
         ax[0].bar(x + (k - 0.5) * 0.38, [r.mae for r in rr], 0.38, color=col, label=lab, yerr=np.array([[r.mae - r.mae_lo, r.mae_hi - r.mae] for r in rr]).T, capsize=2)
     ax[0].set_xticks(x)
     ax[0].set_xticklabels([f'{lab}\n(n={int(N._row(sk, scheme=s, group=g, model="R").n_people)})' for s, g, lab in groups], fontsize=8)
-    ax[0].set_ylabel('SaO2 MAE, SpO2 points')
+    ax[0].set_ylabel('arterial SaO2 MAE (percentage points)')
     ax[0].set_title('Error by skin tone, 24 held-out people (n = people)\nMonk 7+ has 2 people: suppressed (minimum group size 5)', fontsize=9.5)
     ax[0].legend(fontsize=8, loc='upper left')
     ax[0].set_ylim(0, 6)
@@ -274,9 +274,9 @@ def fig_openox_skin():
     ax[1].set_xticks(xb)
     ax[1].set_xticklabels([f'{"Monk" if s == "monk" else "ITA"} {g.replace(" tertile", "")}\n(n={int(n)})' for s, g, n in zip(cb.scheme, cb.group, cb.n_people)], fontsize=8)
     ax[1].axhline(0, color='k', lw=1)
-    ax[1].set_ylabel('device display minus blood-gas SaO2')
-    ax[1].set_title('The reference over-reads more in darker skin\n(all people with draws)', fontsize=9.5)
-    fig.suptitle('OpenOximetry contact red/infrared sensor with arterial blood gas: not a phone test', fontsize=10, y=1.0)
+    ax[1].set_ylabel('pulse-oximeter SpO2 minus arterial SaO2')
+    ax[1].set_title('Contact pulse oximeter minus arterial reference\n(all people with draws)', fontsize=9.5)
+    fig.suptitle('OpenOximetry contact red/infrared sensor: arterial SaO2 reference, not a phone test', fontsize=10, y=1.0)
     fig.tight_layout()
     save(fig, 'ml_openox_skin.png')
 
@@ -370,8 +370,8 @@ def _ppg(t, hr=72, notch=0.25):
 def fig_failure():
     rng = np.random.default_rng(3)
     t = np.arange(0, 10, 1 / 30)
-    fig = plt.figure(figsize=(12.5, 7.4))
-    gs = fig.add_gridspec(2, 3, hspace=0.55, wspace=0.28)
+    fig = plt.figure(figsize=(6.9, 8.8))
+    gs = fig.add_gridspec(3, 2, hspace=0.72, wspace=0.30)
     panels = []
     clean = 1.0 * _ppg(t) + 0.03 * rng.standard_normal(len(t))
     motion = clean.copy()
@@ -383,19 +383,19 @@ def fig_failure():
              ('Cold finger, low perfusion', cold, 'Pulse amplitude is a fraction of the noise:\nthe quality score falls,\nthe app answers Unsure.'),
              ('Far-flash phone (weak diffuse signal)', far, 'Low AC/DC and more noise: the lens probe and\nexposure adaptation try to compensate;\nuntested on any such phone.'),
              ('Saturated red channel', sat, 'Clipping removes the pulse peaks:\nthe saturation gate fires\nand the answer is Unsure.')]
-    for k, (ttl, sig, txt) in enumerate(schem[:3]):
+    for k, (ttl, sig, txt) in enumerate(schem[:2]):
         ax = fig.add_subplot(gs[0, k])
         ax.plot(t, sig, color=BLUE, lw=1)
-        ax.set_title(ttl, fontsize=10)
+        ax.set_title(ttl, fontsize=9)
         ax.set_xlabel('s (schematic, synthetic)')
-        ax.text(0.02, 0.97, txt, transform=ax.transAxes, va='top', fontsize=7.6, bbox=dict(fc='white', ec='#ccc', alpha=0.9))
+        ax.text(0.02, 0.97, txt, transform=ax.transAxes, va='top', fontsize=7.1, bbox=dict(fc='white', ec='#ccc', alpha=0.9))
         ax.set_yticks([])
     h = pd.read_csv(os.path.join(RES, 'scores', 'hybrid_final_hoffman.csv'))
     h = h[h['eval'].astype(bool)]
     c = pd.read_csv(os.path.join(RES, 'scores', 'cnn_full_hoffman.csv'))
     c = c[c['eval'].astype(bool)]
     for k, (sub, ttl) in enumerate((('hof_100001', 'Real: person 1, the hybrid lags the chain at onset'), ('hof_100006', 'Real: person 6, all scores lag the onset'))):
-        ax = fig.add_subplot(gs[1, k])
+        ax = fig.add_subplot(gs[2, k])
         d = h[(h.subject == sub)]
         rec = d.rec.iloc[0]
         d = d[d.rec == rec]
@@ -404,22 +404,23 @@ def fig_failure():
         cc = c[(c.subject == sub) & (c.rec == rec)]
         cs = cc.groupby('t_start').p_low.mean()
         lg = np.log(np.clip(cs, 1e-4, 1 - 1e-4) / (1 - np.clip(cs, 1e-4, 1 - 1e-4)))
-        ax.plot(cs.index, lg, color=BLUE, lw=1, label='CNN alone logit (3-seed mean prob.)')
+        ax.plot(cs.index, lg, color=BLUE, lw=1, label='CNN: logit of 3-seed mean probability')
         ax.axhline(0, color='k', lw=0.8)
         lo = d.low.to_numpy().astype(float)
         ax.fill_between(d.t_start, -8, 8, where=lo > 0, color=ORANGE, alpha=0.15, label='reference SpO2 < 90')
         ax.set_ylim(-8, 8)
         ax.set_xlabel('s since start (' + rec + ')')
-        ax.set_title(ttl, fontsize=10)
+        ax.set_title(ttl, fontsize=9)
         if k == 0:
             ax.legend(fontsize=6.8, loc='lower right')
-    ax = fig.add_subplot(gs[1, 2])
-    ax.set_title('Saturated red channel (schematic)', fontsize=10)
-    ax.plot(t, schem[3][1], color=BLUE, lw=1)
-    ax.text(0.02, 0.97, schem[3][2], transform=ax.transAxes, va='top', fontsize=7.6, bbox=dict(fc='white', ec='#ccc', alpha=0.9))
-    ax.set_yticks([])
-    ax.set_xlabel('s (schematic, synthetic)')
-    fig.suptitle('Failure modes: top row and bottom right are synthetic schematics of the mechanism; bottom left and middle are real out-of-fold scores', fontsize=10.5, y=0.97)
+    for k, (ttl, sig, txt) in enumerate(schem[2:]):
+        ax = fig.add_subplot(gs[1, k])
+        ax.set_title(ttl + ' (schematic)', fontsize=9)
+        ax.plot(t, sig, color=BLUE, lw=1)
+        ax.text(0.02, 0.97, txt, transform=ax.transAxes, va='top', fontsize=7.1, bbox=dict(fc='white', ec='#ccc', alpha=0.9))
+        ax.set_yticks([])
+        ax.set_xlabel('s (schematic, synthetic)')
+    fig.suptitle('Failure modes: rows 1-2 are synthetic schematics; row 3 is real out-of-fold scores', fontsize=10, y=0.985)
     save(fig, 'ml_failure_modes.png')
 
 
