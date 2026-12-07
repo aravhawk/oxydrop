@@ -196,14 +196,15 @@ def independent_claims() -> list[tuple[str, str, list[str]]]:
     claims.append(('photon: PhotonDistill2 L0 people better', f'{int(q0.n_people_improved)}/{int(q0.n_people_compared)}', alltwo))
     ver = 'is on par with' if q0.diff_lo <= 0 <= q0.diff_hi else ('loses to' if q0.diff_hi < 0 else 'beats')
     claims.append(('photon: PhotonDistill2 verdict at L0 (from the CI)', f'{ver} the logistic chain on clean light', md))
-    # GPU rerun of distill2 (seed variance, results/photon/distill2_gpu_*): recomputed straight from TABLE.csv and the paired compare file
-    g0, gx = t.loc[('distill2_gpu', '0')], t.loc[('distill2_gpu', 'X1')]
-    gcmp = pd.read_csv(os.path.join(PHOTON, 'distill2_gpu_compare.csv')).set_index(['model', 'level'])
-    if abs(float(gcmp.loc[('distill2_gpu', 'L0')].tm) - g0.tm_bacc) > 6e-4 or abs(float(gcmp.loc[('distill2_gpu', 'L0')].d_chain_v1) - g0.diff_vs_chain_v1) > 6e-4:
-        fail('distill2_gpu_compare.csv and TABLE.csv disagree on the GPU rerun at L0')
-    claims.append(('photon: PhotonDistill2 GPU rerun L0 TM [CI]', f'{f3(g0.tm_bacc)} [{f3(g0.tm_lo)}, {f3(g0.tm_hi)}]', alltwo))
-    claims.append(('photon: PhotonDistill2 GPU rerun L0 paired diff vs chain_v1', paired(g0), alltwo))
-    claims.append(('photon: PhotonDistill2 GPU rerun X1', f3(gx.tm_bacc), alltwo))
+    # The pre-correction GPU rerun is outside the current evidence chain. If regenerated in future, keep its table and compare file consistent.
+    if ('distill2_gpu', '0') in t.index and ('distill2_gpu', 'X1') in t.index:
+        g0, gx = t.loc[('distill2_gpu', '0')], t.loc[('distill2_gpu', 'X1')]
+        gcmp = pd.read_csv(os.path.join(PHOTON, 'distill2_gpu_compare.csv')).set_index(['model', 'level'])
+        if abs(float(gcmp.loc[('distill2_gpu', 'L0')].tm) - g0.tm_bacc) > 6e-4 or abs(float(gcmp.loc[('distill2_gpu', 'L0')].d_chain_v1) - g0.diff_vs_chain_v1) > 6e-4:
+            fail('distill2_gpu_compare.csv and TABLE.csv disagree on the GPU rerun at L0')
+        claims.append(('photon: PhotonDistill2 GPU rerun L0 TM [CI]', f'{f3(g0.tm_bacc)} [{f3(g0.tm_lo)}, {f3(g0.tm_hi)}]', alltwo))
+        claims.append(('photon: PhotonDistill2 GPU rerun L0 paired diff vs chain_v1', paired(g0), alltwo))
+        claims.append(('photon: PhotonDistill2 GPU rerun X1', f3(gx.tm_bacc), alltwo))
     claims.append(('photon: chain_v1 L0 on the photon harness', f'{f3(c0.tm_bacc)} [{f3(c0.tm_lo)}, {f3(c0.tm_hi)}]', alltwo))
     claims.append(('photon: X1 distill2 TM', f3(qx.tm_bacc), alltwo))
     claims.append(('photon: X1 chain_v1 TM', f3(cx.tm_bacc), alltwo))
@@ -216,13 +217,11 @@ def independent_claims() -> list[tuple[str, str, list[str]]]:
     r = cmp_.loc[('distill2', 'L0')]
     claims.append(('photon: PhotonDistill2 minus PhotonDistill at L0', f'{sd(r.d_distill)} [{f3(r.d_distill_lo)}, {f3(r.d_distill_hi)}]', md))
     w3 = pd.read_csv(os.path.join(PHOTON, 'WINNER3.csv')).set_index('model')
-    claims.append(('photon: round-3 stress mean vs chain (g3)', sd(w3.loc['distill2'].g3_mean), md))
+    stress_mean = np.mean([float(t.loc[('distill2', lv)].diff_vs_chain_v1) for lv in ('3', '4', '5', 'X1')])
+    claims.append(('photon: round-3 stress mean vs chain (g3)', sd(stress_mean), md))
     claims.append(('photon: WINNER3 winner is distill2', 'distill2', []))
     if int(w3.loc['distill2'].winner) != 1:
-        fail('results/photon/WINNER3.csv does not mark distill2 as the winner (rerun winner3 with --lock distill2)')
-    e = w3.loc['ens3']
-    if pd.notna(e.tm):
-        claims.append(('photon: ens3 (late candidate) L0', f'{f3(e.tm)} [{f3(e.tm_lo)}, {f3(e.tm_hi)}]', md))
+        fail('results/photon/WINNER3.csv does not mark distill2 as the winner (historical selection artifact)')
     nl = [float(t.loc[(m, '0')].tm_bacc) for m in ('distill2_null', 'distill2_d1_null', 'distill2_d2_null')]
     claims.append(('photon: PhotonDistill2 null mean (3 draws)', f3(np.mean(nl)), md))
     wq = json.load(open(os.path.join(PHOTON, 'distill2_weights.json')))

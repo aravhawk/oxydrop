@@ -17,16 +17,8 @@ README.md,ph:distill2:4,0.705
 README.md,ph:distill2:4|d,"+0.146 [0.025, 0.239]"
 README.md,ph:distill2:X1,0.684
 README.md,ph:distill2:X1|d,"+0.195 [0.022, 0.309]"
-README.md,ph:distill2_gpu:0|full,"0.761 [0.561, 0.830]"
-README.md,ph:distill2_gpu:0|d,"-0.035 [-0.127, -0.006]"
-README.md,ph:distill2_gpu:4,0.692
-README.md,ph:distill2_gpu:4|d,"+0.133 [0.035, 0.222]"
-README.md,ph:distill2_gpu:X1,0.685
-README.md,ph:distill2_gpu:X1|d,"+0.196 [0.018, 0.299]"
 README.md,ph:distill2:0|d,"-0.040 [-0.092, -0.003]"
 README.md,ph:distill2:0|nb,2/6
-README.md,ph:distill2_gpu:0|full,"0.761 [0.561, 0.830]"
-README.md,ph:distill2_gpu:0|d,"-0.035 [-0.127, -0.006]"
 README.md,ph:distill2:4|d,"+0.146 [0.025, 0.239]"
 README.md,ph:distill2:5|d,"+0.178 [0.020, 0.258]"
 README.md,ph:distill2:X1|d,"+0.195 [0.022, 0.309]"
@@ -43,8 +35,6 @@ MODEL.md,ph:chain_v1:0,0.796
 MODEL.md,ph:distill2:0|d,"-0.040 [-0.092, -0.003]"
 MODEL.md,ph:distill2:X1,0.684
 MODEL.md,ph:chain_v1:X1,0.489
-MODEL.md,ph:distill2_gpu:0,0.761
-MODEL.md,ph:distill2:0,0.756
 MODEL.md,phw2:n_in,39
 MODEL.md,phw2:n_in,39
 MODEL.md,phw2:hidden,32
@@ -60,17 +50,14 @@ MODEL.md,ph:distill2:0,0.756
 MODEL.md,ph:distill:0,0.739
 MODEL.md,phd:distill2:0,"+0.017 [-0.007, 0.048]"
 MODEL.md,phd:distill2:0|nb,3/4
-MODEL.md,w3:distill2:g3_mean,+0.144
+MODEL.md,phg3:distill2,+0.174
 MODEL.md,phnull:distill2,0.531
 MODEL.md,ph:chain_v1:0|full,"0.796 [0.636, 0.857]"
 MODEL.md,b1:chain_v1:tm_bacc|full,"0.796 [0.635, 0.856]"
 MODEL.md,hy:default_R:tm_bacc|full,"0.809 [0.644, 0.863]"
 MODEL.md,ab:full/p23:p1_tm_bacc|full,"0.739 [0.574, 0.811]"
 MODEL.md,ph:cnn_full:0,0.753
-MODEL.md,@photon_candidates,<block 2866 chars>
-MODEL.md,w3:ens3:tm|full,"0.789 [0.621, 0.842]"
-MODEL.md,w3:ens3:d_chain,"-0.007 [-0.092, 0.043]"
-MODEL.md,w3:ens3:nb_chain,4/6
+MODEL.md,@photon_candidates,<block 1492 chars>
 MODEL.md,ph:distill2:0|d,"-0.040 [-0.092, -0.003]"
 MODEL.md,ph:distill2:0|nb,2/6
 MODEL.md,ph:distill2:0|worst,0.500
@@ -79,34 +66,21 @@ MODEL.md,ph:distill:0|dabs,0.057
 MODEL.md,ph:distill:0|d,"-0.057 [-0.129, -0.015]"
 MODEL.md,ph:distill2:0|full,"0.756 [0.601, 0.814]"
 MODEL.md,ph:distill2:0|d,"-0.040 [-0.092, -0.003]"
-MODEL.md,ph:distill2_gpu:0|full,"0.761 [0.561, 0.830]"
-MODEL.md,ph:distill2_gpu:0|d,"-0.035 [-0.127, -0.006]"
-MODEL.md,ph:distill2_gpu:0|nb,3/6
-MODEL.md,ph:distill2_gpu:0|worst,0.480
-MODEL.md,ph:distill2_gpu_s0:0,0.771
-MODEL.md,ph:distill2_gpu_s1:0,0.760
-MODEL.md,ph:distill2_gpu_s2:0,0.750
-MODEL.md,ph:distill2_gpu:0|d,"-0.035 [-0.127, -0.006]"
-MODEL.md,ph:distill2_gpu:X1,0.685
-MODEL.md,ph:distill2:X1,0.684
+MODEL.md,ph:distill2_s0:0,0.760
+MODEL.md,ph:distill2_s1:0,0.740
+MODEL.md,ph:distill2_s2:0,0.776
 MODEL.md,ph:distill2:3|d,"+0.178 [0.031, 0.291]"
 MODEL.md,ph:distill2:4|d,"+0.146 [0.025, 0.239]"
 MODEL.md,ph:distill2:4|nb,6/6
 MODEL.md,ph:distill2:5|d,"+0.178 [0.020, 0.258]"
 MODEL.md,ph:distill2:X1|d,"+0.195 [0.022, 0.309]"
 MODEL.md,ph:distill2:X1|nb,5/6
-MODEL.md,@photon_stress,<block 2847 chars>
-MODEL.md,@photon_abstain,<block 690 chars>
+MODEL.md,@photon_stress,<block 1314 chars>
+MODEL.md,@photon_abstain,<block 574 chars>
 MODEL.md,ph:ctl_dc_lr:X1,0.630
 MODEL.md,phnull:distill2|draws,"0.534, 0.589, 0.468"
 MODEL.md,phnull:distill2,0.531
 MODEL.md,phnull:distill2|n,3
-MODEL.md,phnull:distill2_gpu|draws,"0.556, 0.509, 0.458"
-MODEL.md,phnull:distill2_gpu,0.508
-MODEL.md,ph:multida:0|d,"-0.053 [-0.142, -0.010]"
-MODEL.md,ph:photonnet_xl:0|d,"-0.136 [-0.210, -0.033]"
-MODEL.md,phnull:photonnet,0.618
-MODEL.md,phnull:oxyssl,0.643
 MODEL.md,v:params,"167,588"
 MODEL.md,hy:default_R:tm_bacc|full,"0.809 [0.644, 0.863]"
 MODEL.md,hy:HYBRID_FINAL:tm_bacc|full,"0.779 [0.638, 0.831]"
