@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history: generated docs embed the PREREGISTRATION commit
 
       - uses: actions/setup-python@v5
         with:
@@ -67,9 +69,9 @@ jobs:
           diff -u paper/numbers.tex /tmp/paper_numbers/numbers.tex
           diff -r paper/tables /tmp/paper_numbers/tables
 
+      - name: Check committed documentation and manuscript claims
+        run: python scripts/check_claims.py
+
       - name: Rebuild paper PDF
         working-directory: paper
         run: latexmk -pdf -interaction=nonstopmode -halt-on-error OxyDrop_paper.tex
-
-      - name: Check documentation and manuscript claims
-        run: python scripts/check_claims.py
