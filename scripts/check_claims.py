@@ -226,8 +226,10 @@ def independent_claims() -> list[tuple[str, str, list[str]]]:
     nl = [float(t.loc[(m, '0')].tm_bacc) for m in ('distill2_null', 'distill2_d1_null', 'distill2_d2_null')]
     claims.append(('photon: PhotonDistill2 null mean (3 draws)', f3(np.mean(nl)), md))
     wq = json.load(open(os.path.join(PHOTON, 'distill2_weights.json')))
-    widths = ' / '.join(str(len(x['w1'])) for x in wq['students'])
-    npar = ' / '.join(f"{sum(len(x[k]) * (len(x[k][0]) if isinstance(x[k][0], list) else 1) for k in ('w1', 'b1', 'w2', 'b2', 'wo', 'bo')):,}" for x in wq['students'])
+    width_vals = [len(x['w1']) for x in wq['students']]
+    param_vals = [sum(len(x[k]) * (len(x[k][0]) if isinstance(x[k][0], list) else 1) for k in ('w1', 'b1', 'w2', 'b2', 'wo', 'bo')) for x in wq['students']]
+    widths = str(width_vals[0]) if len(set(width_vals)) == 1 else ' / '.join(str(x) for x in width_vals)
+    npar = f'{param_vals[0]:,}' if len(set(param_vals)) == 1 else ' / '.join(f'{x:,}' for x in param_vals)
     claims.append(('photon: PhotonDistill2 widths from the weights file', widths, alltwo))
     claims.append(('photon: PhotonDistill2 parameters from the weights file', npar, alltwo))
     fi = json.load(open(os.path.join(PHOTON, 'distill2_fold_info.json')))
