@@ -24,6 +24,7 @@ Run from a machine with Python 3 and `git-filter-repo` installed (`python3 -m pi
 
 ```bash
 # 0. Start only after the current-tree cleanup PR is merged and main is the intended release tree.
+umask 077
 git clone --mirror https://github.com/aravhawk/oxydrop.git /tmp/oxydrop-pre-rewrite-backup.git
 git clone --no-single-branch https://github.com/aravhawk/oxydrop.git /tmp/oxydrop-rewrite-work
 cd /tmp/oxydrop-rewrite-work
@@ -56,6 +57,10 @@ docs/REVIEW_RESPONSE.md
 docs/WRITEUP.md
 docs/templates/WHITEPAPER.md.in
 WHITEPAPER.md
+paper/OxyDrop_paper.tex
+paper/OxyDrop_paper.pdf
+paper/oxydrop_photon.tex
+paper/oxydrop_photon.pdf
 python/oxydrop_ml/amendments/AMENDMENT_6_photon.md
 python/oxydrop_ml/photon/winner.py
 results/photon/WINNER.md
@@ -89,6 +94,7 @@ Generate the private replacement file. It extracts literal Hoffman skin-tone col
 
 ```bash
 python3 scripts/prepare_history_redactions.py /tmp/oxydrop-history-replacements.private.txt
+chmod 600 /tmp/oxydrop-history-replacements.private.txt
 ```
 
 Run the rewrite:
@@ -103,6 +109,9 @@ Restore the safe current files as one new commit on top of the sanitized history
 
 ```bash
 cp -a /tmp/oxydrop-restore/. .
+python3 scripts/ml_numbers.py
+python3 scripts/render_docs.py
+# Rebuild paper/OxyDrop_paper.pdf in the same TeX environment used for the release.
 git add -A
 git commit -m "Restore sanitized public release files"
 ```
@@ -116,7 +125,7 @@ python3 scripts/check_claims.py
 python3 -m pytest python/oxydrop_ml/tests -q
 ```
 
-Then compare the final tree to the approved pre-rewrite release tree. It should differ only in the restoration commit metadata, not in file content:
+Then compare the final tree to the approved pre-rewrite release tree. It should differ only in the restoration commit metadata and regenerated embedded commit hashes:
 
 ```bash
 git archive HEAD | sha256sum
@@ -128,8 +137,17 @@ Only after Arav approves the exact force-push, update the public remote and inva
 
 ```bash
 git remote add rewrite-origin https://github.com/aravhawk/oxydrop.git || true
-git push --force-with-lease rewrite-origin --all
-git push --force-with-lease rewrite-origin --tags
+# This is intentionally a force push after explicit owner approval: filter-repo removes
+# the origin tracking refs needed for a first-use lease. First preserve the branch list.
+git ls-remote --heads rewrite-origin | awk '{print $2}' > /tmp/oxydrop-pre-rewrite-branches.txt
+git push --force rewrite-origin main
+git push --force rewrite-origin --tags
+# Every other pre-rewrite branch still points at unsanitized objects. Merge or recreate any
+# still-needed topic branch after the rewrite, then delete the stale remote branches.
+while read -r ref; do
+  branch=${ref#refs/heads/}
+  [ "$branch" = main ] || git push rewrite-origin --delete "$branch"
+done < /tmp/oxydrop-pre-rewrite-branches.txt
 shred -u /tmp/oxydrop-history-replacements.private.txt 2>/dev/null || rm -f /tmp/oxydrop-history-replacements.private.txt
 ```
 

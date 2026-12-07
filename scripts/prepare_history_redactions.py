@@ -21,6 +21,7 @@ def main():
     lines = []
     lines += [f'literal:{value}==>#REDACT' for value in sorted(skin_hexes)]
     out.write_text('\n'.join(lines) + '\n')
+    out.chmod(0o600)
     print(f'wrote {out} with {len(lines)} replacement rules ({len(skin_hexes)} skin-tone colours); keep this file private')
 
 
