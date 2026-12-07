@@ -13,6 +13,30 @@ def _k(n, v):
     return torch.full((n,), float(v), dtype=torch.float64)
 
 
+def test_hemoglobin_conversion_matches_omlc_reference_wavelengths():
+    """Hand-check the published Prahl/OMLC conversion at tabulated wavelengths.
+
+    At 660 nm the table gives eps(HbO2)=319.6 and eps(Hb)=3226.56 cm^-1/M of hemoglobin tetramer. With x=150 g/L and
+    MW=64,500 g/mol, mu_a [cm^-1] = 2.303 eps x/MW. Dividing by 10 converts cm^-1 to mm^-1. No factor of four is applied.
+    """
+    assert SP.C_HB_M == pytest.approx(150.0 / 64500.0)
+    i660 = int(np.argmin(np.abs(SP.LAM - 660.0)))
+    i540 = int(np.argmin(np.abs(SP.LAM - 540.0)))
+    assert SP.EPS_HBO2[i660] == pytest.approx(319.6)
+    assert SP.EPS_HB[i660] == pytest.approx(3226.56)
+    assert SP.mu_a_blood(1.0)[i660] == pytest.approx(2.303 * 319.6 * 150.0 / 64500.0 / 10.0)
+    assert SP.mu_a_blood(0.0)[i660] == pytest.approx(2.303 * 3226.56 * 150.0 / 64500.0 / 10.0)
+    assert SP.mu_a_blood(1.0)[i540] == pytest.approx(2.303 * 53236.0 * 150.0 / 64500.0 / 10.0)
+
+
+def test_hemoglobin_absorption_has_no_haem_group_factor():
+    """Regression test for the simulator-unit audit finding: the old code multiplied by four haem groups."""
+    i660 = int(np.argmin(np.abs(SP.LAM - 660.0)))
+    assert SP.mu_a_blood(1.0)[i660] == pytest.approx(0.17117181395348838)
+    assert SP.mu_a_blood(1.0)[i660] < 0.2
+    assert SP.summary()['c_hb_mM'] == pytest.approx(2.3255813953488373)
+
+
 def _farrell_eq10(mua, musp, rho):
     """Independent numpy evaluation of Farrell, Patterson and Wilson 1992 Eq. 10 (the two dipole terms ADDED), linear space."""
     mut = mua + musp
@@ -231,3 +255,10 @@ def test_support_gate_abstains_below_training_snr_and_is_idempotent():
     g2 = TI.apply_support_gate(g1, Fl, F0)
     np.testing.assert_array_equal(g1.answer.values, g2.answer.values)
     np.testing.assert_allclose(g1.conf.values, g2.conf.values)
+
+
+def test_twin_inverse_feature_cache_keyed_by_simulator_inputs():
+    from oxydrop_ml.photon import twin_inverse as TI
+    assert TI.simulator_hash() in TI.feat_cache_path(1).name
+    assert TI.simulator_hash() in TI.feat_cache_path('X1').name
+    assert TI.simulator_hash() in TI.state_cache_path('twin_inverse_ens').name

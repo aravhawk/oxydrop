@@ -187,7 +187,7 @@ def fit_fold(Xd, conds, tr, y_tr, s_tr, t_tr, g_tr, seed, log=print):
 
 
 def fold_path(name, k):
-    return CACHE2 / 'models' / f'{name}_f{k}.pkl'
+    return CACHE2 / 'models' / f'{name}_st{D.optics_key()}_f{k}.pkl'
 
 
 def run_fold(name, k, log=print):

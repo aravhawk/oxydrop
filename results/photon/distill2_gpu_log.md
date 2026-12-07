@@ -1,3 +1,5 @@
+> **Superseded optics warning (2026-12):** this historical round report used the pre-correction haemoglobin conversion (an erroneous factor of four). Its stress-dependent numbers are not current evidence; see `HARNESS.md` for the regenerated evidence chain.
+
 # distill2_gpu: remote GPU rerun of distill2 (round 3, GPU addendum)
 
 Status: candidate only. The final lock was made at 21:46 CT (`ens3_gpu_s0` ships). These files arrived after the 21:00 / 21:05 CT GPU deadlines:

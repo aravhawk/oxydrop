@@ -39,7 +39,7 @@ def modal(vals):
 
 
 def recipe(seed):
-    with open(D.CACHE_DIR / 'models' / f'distill_s{seed}.pkl', 'rb') as fh:
+    with open(D.model_path(f'distill_s{seed}'), 'rb') as fh:
         folds = pickle.load(fh)
     return (modal([fo['info']['lam'] for fo in folds]), modal([fo['info'].get('wd', D.WD) for fo in folds]), modal([fo['info']['epochs'] for fo in folds]),
             float(np.median([fo['tau'] for fo in folds])))

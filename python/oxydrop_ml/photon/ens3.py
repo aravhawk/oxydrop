@@ -75,8 +75,8 @@ def inner_distill(name, seeds, kd, pickles, null=None, log=print):
     for seed, pk in zip(seeds, pickles):
         conds = DS.train_conds(seed)
         folds = None
-        if pk is not None and (DS.CACHE_DIR / 'models' / f'{pk}.pkl').exists():
-            with open(DS.CACHE_DIR / 'models' / f'{pk}.pkl', 'rb') as fh:
+        if pk is not None and DS.model_path(pk).exists():
+            with open(DS.model_path(pk), 'rb') as fh:
                 folds = pickle.load(fh)
         for fi, f in enumerate(SP.loso(sid)):
             t0 = time.time()
