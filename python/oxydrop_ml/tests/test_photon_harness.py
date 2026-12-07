@@ -139,6 +139,9 @@ def test_models_from_table_reads_evidence_scope(tmp_path):
     p = tmp_path / 'TABLE.csv'
     pd.DataFrame({'model': ['z_model', 'chain_v1', 'z_model']}).to_csv(p, index=False)
     assert E.models_from_table(p) == ['chain_v1', 'z_model']
+    q = tmp_path / 'EVIDENCE_MODELS.txt'
+    q.write_text('z_model\nchain_v1\n', encoding='utf-8')
+    assert E.models_from_table(q) == ['chain_v1', 'z_model']
 
 
 def test_winner_report_is_generated_from_table_csv(tmp_path, monkeypatch):

@@ -52,7 +52,7 @@ jobs:
         run: |
           rm -rf /tmp/photon_eval
           mkdir -p /tmp/photon_eval
-          (cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/TABLE.csv --out /tmp/photon_eval)
+          (cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/EVIDENCE_MODELS.txt --out /tmp/photon_eval)
           diff -u results/photon/TABLE.csv /tmp/photon_eval/TABLE.csv
           diff -u results/photon/STRESS.csv /tmp/photon_eval/STRESS.csv
           diff -u results/photon/TABLE.md /tmp/photon_eval/TABLE.md
@@ -60,6 +60,7 @@ jobs:
       - name: Regenerate manuscript figures
         run: |
           python scripts/make_photon_figs.py
+          python scripts/make_ieee_figs.py
           python scripts/make_ml_figs.py
 
       - name: Regenerate manuscript inputs and compare
