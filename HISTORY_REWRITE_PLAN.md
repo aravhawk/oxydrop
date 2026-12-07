@@ -129,9 +129,10 @@ python3 -m pytest python/oxydrop_ml/tests -q
 Then compare the final tree to the approved pre-rewrite release tree. It should differ only in the restoration commit metadata and regenerated embedded commit hashes:
 
 ```bash
-git archive HEAD | sha256sum
-# Optionally diff a fresh checkout of the approved pre-rewrite main against this tree;
-# the working file contents should be identical.
+git ls-tree -r --full-tree HEAD | sort > /tmp/oxydrop-post-rewrite-tree.txt
+git --git-dir=/tmp/oxydrop-pre-rewrite-backup.git ls-tree -r --full-tree refs/heads/main | sort > /tmp/oxydrop-pre-rewrite-tree.txt
+diff -u /tmp/oxydrop-pre-rewrite-tree.txt /tmp/oxydrop-post-rewrite-tree.txt || true
+# Inspect the diff: it should be limited to regenerated embedded commit hashes and the restoration commit metadata.
 ```
 
 Only after Arav approves the exact force-push, update the public remote and invalidate old clones:
