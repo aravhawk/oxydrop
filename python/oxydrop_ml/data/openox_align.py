@@ -122,10 +122,15 @@ def choose_lag(ppg: np.ndarray, ref: np.ndarray, grid=range(-30, 31)) -> dict:
 def generate(raw=None, out=None, min_corr=0.20, min_overlap=180, min_margin=0.02, limit=None):
     """Write the alignment CSV and return its frame."""
     raw = raw or os.environ.get('OXY_OPENOX', f'{OXY_DATA}/openox')
+    explicit_out = out is not None
     out = out or os.environ.get('OXY_OPENOX_ALIGN', f'{OXY_DATA}/openox_align.csv')
     rows = []
     paths = sorted(glob.glob(f'{raw}/waveforms/*/*_ppg.hea'))
+    if not paths:
+        raise FileNotFoundError(f'no OpenOximetry PPG headers under {raw}/waveforms')
     if limit:
+        if not explicit_out:
+            raise ValueError('--limit is diagnostic only: pass an explicit --out path so the active alignment CSV is not overwritten')
         paths = paths[:limit]
     for k, hea in enumerate(paths):
         e = os.path.basename(hea)[:-8]
@@ -155,8 +160,12 @@ def generate(raw=None, out=None, min_corr=0.20, min_overlap=180, min_margin=0.02
         if k % 25 == 0:
             print(f'openox_align {k}/{len(paths)}', flush=True)
     ans = pd.DataFrame(rows)
+    if not ans.corr.notna().any():
+        raise RuntimeError('no encounter produced a usable alignment correlation; not overwriting the alignment CSV')
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    ans.to_csv(out, index=False)
+    tmp = out + '.tmp'
+    ans.to_csv(tmp, index=False)
+    os.replace(tmp, out)
     print(f'wrote {out}: {int(ans.aligned.sum())}/{len(ans)} aligned')
     return ans
 
