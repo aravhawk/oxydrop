@@ -91,8 +91,8 @@ def _torch():
 
 # ------------------------------------------------------------------------------------------------ features (FlashGap's cache, read-only; stress levels in our cache)
 def _patch_cache():
-    """Clean and augmented features are read from FlashGap's cache (identical code, read only). Stress-level features depend on the current stress.py, so
-    they live in this candidate's own cache keyed by the stress.py hash (FlashGap's stress cache is for an older stress.py)."""
+    """Clean and augmented features are read from FlashGap's cache (identical code, read only). Stress-level features live in this candidate's own cache;
+    all optics-dependent paths are keyed by FlashGap's simulator-input hash (stress.py, spectra.py, optics.py and the haemoglobin table)."""
     orig = F._cache_path
 
     def path(cond, ri):
@@ -113,11 +113,11 @@ def pack_conds(seeds=(0, 1, 2), levels=LEVELS):
     return list(dict.fromkeys(sum([train_conds(s) for s in seeds], []) + [eval_cond(l) for l in levels]))
 
 
-def build_pack(path, seeds=(0, 1, 2), levels=LEVELS, log=print):
+def build_pack(path, seeds=(0, 1, 2), levels=LEVELS, jobs=1, log=print):
     """Compact float32 pack of every feature matrix this candidate needs (for training on a remote machine without the raw recordings or the legacy
     `oxydrop` package). The augmentation / stress disjointness is asserted here, on the box that has the stress module and the draws."""
     conds = pack_conds(seeds, levels)
-    Xd, params = features(conds, jobs=1, log=log)
+    Xd, params = features(conds, jobs=jobs, log=log)
     keys = [F.aug_key(s, ri, k) for s in seeds for ri in range(len(F.recordings())) for k in range(F.K_COPIES)]
     F.assert_disjoint(keys, [(l, 0) for l in levels], [params[(s, ri, k)] for s in seeds for ri in range(len(F.recordings())) for k in range(F.K_COPIES)])
     mt = F.meta()
@@ -405,12 +405,13 @@ def main(argv=None):
     ap.add_argument('--ensemble', action='store_true')
     ap.add_argument('--info', action='store_true')
     ap.add_argument('--build-pack', default=None, help='write the compact feature pack to this path and exit')
+    ap.add_argument('--pack-jobs', type=int, default=1, help='worker processes for --build-pack feature computation')
     a = ap.parse_args(argv)
     import warnings
     warnings.filterwarnings('ignore')
     lv = LEVELS if a.levels is None else [int(x) if x.isdigit() else x for x in a.levels]
     if a.build_pack:
-        print(build_pack(a.build_pack)); return
+        print(build_pack(a.build_pack, jobs=a.pack_jobs)); return
     if a.info:
         print(json.dumps(fold_info(list(MODELS)), indent=1)); return
     if a.ensemble:
