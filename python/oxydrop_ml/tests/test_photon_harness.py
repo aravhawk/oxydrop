@@ -140,6 +140,9 @@ def test_winner_report_is_generated_from_table_csv(tmp_path, monkeypatch):
     import shutil
     if not (W.RES / 'TABLE.csv').exists() or not (W.RES / 'NULLS.csv').exists():
         pytest.skip('results/photon/TABLE.csv or NULLS.csv not present')
+    t0 = pd.read_csv(W.RES / 'TABLE.csv', dtype={'level': str})
+    if t0[(t0.model == W.SHIPPED) & (t0.level == '3')].empty:
+        pytest.skip('the corrected-optics TABLE.csv excludes the legacy round-1 candidates')
     for f in ('TABLE.csv', 'NULLS.csv'):
         shutil.copy(W.RES / f, tmp_path / f)
     monkeypatch.setattr(W, 'RES', tmp_path)

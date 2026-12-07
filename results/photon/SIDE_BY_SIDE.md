@@ -1,3 +1,5 @@
+> **Superseded optics warning (2026-12):** this historical round report used the pre-correction haemoglobin conversion (an erroneous factor of four). Its stress-dependent numbers are not current evidence; see `HARNESS.md` for the regenerated evidence chain.
+
 # Side by side: round-2 trained models against the round-1 baselines
 
 Written by `python -m oxydrop_ml.photon.winner2` from `results/photon/scores/*.csv` (the same bootstrap as `TABLE.csv`: TM = Hoffman time-matched balanced accuracy at the forced decision `pred`, 95 % person-bootstrap CI, paired differences to `chain_v1` at the same level, same resampled people). Clean light (L0) next to the simulated distant-flash levels L3 to L5 and the out-of-family stress X1. All stress levels are simulations, not measurements of any phone. A difference is a **win** only when its paired CI excludes 0; otherwise it is a tie. Missing files show `n/a`. Models are not refit per level. Round-2 models were designed after the round-1 outer results were seen (Amendment 7), so their L0 numbers are optimistic.

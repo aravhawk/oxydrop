@@ -199,3 +199,7 @@ def test_gate_choices_are_hard_snr_gates_and_tau_meets_the_clean_inner_target():
             assert i['inner_answered_acc'] >= F.SEL_TARGET
         assert 0.0 <= i['inner_aug_coverage'] <= 1.0
         assert not np.any(np.isin(fo['te'], np.nonzero(sid != fo['sid'])[0]))
+
+
+def test_fold_model_cache_keyed_by_simulator_inputs():
+    assert F.stress_hash() in F.model_path('flashgap').name

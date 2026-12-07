@@ -38,8 +38,9 @@ DEVIATIONS FROM A PLAIN CALL OF PhotonTwin (stated so nobody is surprised):
 
 PARAMETERS (module constants; LEVEL_INFO lists the per-level numbers): RHO0 = 3.0 mm, d_rho = 0, 2, 4, 6, 8, 10 mm, PATH_SCALE = 0.25, GAIN_CAP = 1024,
 K = 2e5 e-/DN, READ_NOISE = 0.002 DN at unit gain, QUANT_STEP = 1/32 DN, leak fractions AMBIENT = 0, 0.02, 0.05, 0.10, 0.20, 0.35.
-Constants were set once, from the input-side pulsatile-band SNR of the 12 Hoffman recordings (median red channel: 32, 24, 13, 0, -13 dB at levels 1-5),
-before any model was scored on a degraded recording. Changing them after seeing model results would be a selection on the test people.
+Constants were set once, from the input-side pulsatile-band SNR of the 12 Hoffman recordings, before any model was scored on a degraded recording.
+With the corrected haemoglobin conversion the diagnostic median red-channel values are 31, 22, 11, -3, -16 dB at levels 1-5. Changing the constants
+after seeing model results would be a selection on the test people.
 """
 from __future__ import annotations
 

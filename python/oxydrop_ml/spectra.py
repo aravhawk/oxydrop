@@ -8,7 +8,9 @@ Sources, all fetched 2026-11-15 and listed with their exact citation in `optics_
   * haemoglobin molar extinction, 400-1000 nm in 2 nm steps: S. Prahl, "Tabulated Molar Extinction Coefficient for
     Hemoglobin in Water", Oregon Medical Laser Centre, https://omlc.org/spectra/hemoglobin/summary.html (data of
     Gratzer and Kollias). Stored verbatim in `optics_data/hemoglobin_prahl.csv` (lambda_nm, eps_hbo2, eps_hb in
-    cm^-1 per mol/l). The page's conversion is mu_a [cm^-1] = 2.303 * eps * x / 64500 with x in g/l, 64500 g/mol.
+    cm^-1 per mol/l of hemoglobin tetramer). The page's conversion is mu_a [cm^-1] = 2.303 * eps * x / 64500
+    with x in g/l, 64500 g/mol; it does not multiply by the four haem groups because eps is tabulated per mole
+    of hemoglobin, not per mole of haem.
   * reduced scattering, melanin absorption and bloodless-skin baseline absorption: S. L. Jacques, "Skin Optics",
     OMLC News, January 1998, https://omlc.org/news/jan98/skinoptics.html --
       mu_s' = 2e5 lam^-1.5 + 2e12 lam^-4  [cm^-1]   (Mie fibres + Rayleigh; epidermis = dermis to first order)
@@ -35,9 +37,9 @@ LAM = np.arange(LAM_LO, LAM_HI + LAM_STEP / 2, LAM_STEP)       # [n_lam] nm
 N_LAM = len(LAM)
 
 # --- haemoglobin ---------------------------------------------------------------------------------------------
-HB_MW = 64500.0            # g/mol of haemoglobin (4 haems), the constant used by the OMLC conversion
-HB_BLOOD_G_L = 150.0       # g/L haemoglobin in whole blood (adult reference)
-C_HAEM_M = HB_BLOOD_G_L / HB_MW * 4.0   # mol/L of haem groups in whole blood (~9.3 mM)
+HB_MW = 64500.0            # g/mol of hemoglobin tetramer, the constant used by the OMLC conversion
+HB_BLOOD_G_L = 150.0       # g/L hemoglobin in whole blood (adult reference)
+C_HB_M = HB_BLOOD_G_L / HB_MW           # mol/L of hemoglobin tetramer in whole blood (~2.33 mM)
 
 
 def _load_hb():
@@ -54,16 +56,17 @@ def _load_hb():
     return o, d
 
 
-EPS_HBO2, EPS_HB = _load_hb()        # [n_lam] cm^-1 / M (per haem, base-10 molar extinction)
+EPS_HBO2, EPS_HB = _load_hb()        # [n_lam] cm^-1 / M of hemoglobin tetramer (base-10 molar extinction)
 
 
 def mu_a_blood(s):
     """Absorption coefficient of whole blood [1/mm] at saturation `s` (0..1), on LAM.
-    mu_a = 2.303 * (s eps_HbO2 + (1-s) eps_Hb) * C_haem, converted cm^-1 -> mm^-1.
+    mu_a = 2.303 * (s eps_HbO2 + (1-s) eps_Hb) * C_HB, converted cm^-1 -> mm^-1.
+    eps is per mole of hemoglobin tetramer, so C_HB is 150/64500 mol/L with no factor of four.
     `s` may be a scalar or an array; the wavelength axis is appended last."""
     s = np.asarray(s, float)[..., None]
     eps = s * EPS_HBO2 + (1.0 - s) * EPS_HB
-    return 2.303 * eps * C_HAEM_M / 10.0
+    return 2.303 * eps * C_HB_M / 10.0
 
 
 # --- scattering, melanin and bloodless-skin baseline (OMLC "Skin Optics", Jan 1998) ---------------------------
@@ -118,7 +121,7 @@ def cam_response(centre=None, fwhm=None):
 def summary():
     """Dict of the constants, for the docs generator and the claim check."""
     return dict(lam_lo=LAM_LO, lam_hi=LAM_HI, lam_step=LAM_STEP, n_lam=N_LAM, hb_mw=HB_MW,
-                hb_blood_g_l=HB_BLOOD_G_L, c_haem_mM=1e3 * C_HAEM_M,
+                hb_blood_g_l=HB_BLOOD_G_L, c_hb_mM=1e3 * C_HB_M,
                 musp_500_per_mm=float(np.interp(500.0, LAM, mu_s_prime())), musp_660_per_mm=float(np.interp(660.0, LAM, mu_s_prime())),
                 mel_a=MEL_A, mel_p=MEL_P, mu_a_base_660_per_mm=float(np.interp(660.0, LAM, mu_a_baseline())),
                 eps_hbo2_660=float(np.interp(660.0, LAM, EPS_HBO2)), eps_hb_660=float(np.interp(660.0, LAM, EPS_HB)),
