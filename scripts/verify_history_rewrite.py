@@ -25,6 +25,34 @@ def commits():
     return subprocess.check_output(['git', 'rev-list', '--all'], text=True).split()
 
 
+def object_paths():
+    lines = subprocess.check_output(['git', 'rev-list', '--objects', '--all'], text=True).splitlines()
+    return {line.split(' ', 1)[1] for line in lines if ' ' in line}
+
+
+def grep_lines(cs, pattern, fixed=False):
+    lines = []
+    mode = '-F' if fixed else '-E'
+    for start in range(0, len(cs), 100):
+        probe = subprocess.run(
+            ['git', 'grep', '-I', mode, pattern, *cs[start:start + 100]],
+            capture_output=True,
+            text=True,
+        )
+        if probe.returncode not in (0, 1):
+            raise RuntimeError(f'git grep failed for {pattern!r}: {probe.stderr.strip()}')
+        lines.extend(probe.stdout.splitlines())
+    return lines
+
+
+def hit_parts(line):
+    if len(line) < 42 or line[40] != ':':
+        return None, None
+    rest = line[41:]
+    path = rest.split(':', 1)[0]
+    return line[:40], path
+
+
 def main():
     repl = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     literals = []
@@ -34,32 +62,25 @@ def main():
                 literals.append(line.split('==>', 1)[0].split(':', 1)[1])
     failures = []
     cs = commits()
-    for path in FORBIDDEN_PATHS:
-        present = [c[:12] for c in cs if subprocess.run(['git', 'cat-file', '-e', f'{c}:{path}'], capture_output=True).returncode == 0]
-        if present:
-            failures.append(f'forbidden path still exists in {len(present)} commits: {path}')
-    mths_hits = []
-    for c in cs:
-        probe = subprocess.run(['git', 'grep', '-I', '-E', r'mths_[0-9]+', c], capture_output=True, text=True)
-        lines = [x for x in probe.stdout.splitlines() if not x.split(':', 2)[1].startswith('python/oxydrop_ml/tests/')]
-        if lines:
-            mths_hits.append(c[:12])
+    paths = object_paths()
+    present = sorted(path for path in FORBIDDEN_PATHS if path in paths)
+    for path in present:
+        failures.append(f'forbidden path still exists in history: {path}')
+
+    mths_hits = set()
+    for line in grep_lines(cs, r'mths_[0-9]+'):
+        commit, path = hit_parts(line)
+        if commit and path and not path.startswith('python/oxydrop_ml/tests/'):
+            mths_hits.add(commit[:12])
     if mths_hits:
-        failures.append(f'numeric MTHS ids remain outside synthetic tests in {len(mths_hits)} commits: {mths_hits[:5]}')
+        failures.append(f'numeric MTHS ids remain outside synthetic tests in {len(mths_hits)} commits: {sorted(mths_hits)[:5]}')
+
     for pat in REGEXES:
-        hits = []
-        for c in cs:
-            probe = subprocess.run(['git', 'grep', '-I', '-E', pat, c], capture_output=True, text=True)
-            if probe.stdout:
-                hits.append(c[:12])
+        hits = {commit[:12] for line in grep_lines(cs, pat) for commit, _ in [hit_parts(line)] if commit}
         if hits:
-            failures.append(f'pattern {pat!r} remains in {len(hits)} commits: {hits[:5]}')
+            failures.append(f'pattern {pat!r} remains in {len(hits)} commits: {sorted(hits)[:5]}')
     for lit in literals:
-        hits = []
-        for c in cs:
-            probe = subprocess.run(['git', 'grep', '-I', '-F', lit, c], capture_output=True, text=True)
-            if probe.stdout:
-                hits.append(c[:12])
+        hits = {commit[:12] for line in grep_lines(cs, lit, fixed=True) for commit, _ in [hit_parts(line)] if commit}
         if hits:
             failures.append('a private replacement literal remains in history')
     if failures:
