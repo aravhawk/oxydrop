@@ -89,7 +89,8 @@ def main():
     failures = []
     cs = revisions()
     paths = object_paths()
-    for path in sorted(path for path in FORBIDDEN_PATHS if path in paths):
+    all_paths = set().union(*paths.values()) if paths else set()
+    for path in sorted(path for path in FORBIDDEN_PATHS if path in all_paths):
         failures.append(f'forbidden path still exists in history: {path}')
 
     regexes = [(pat, re.compile(pat.encode())) for pat in REGEXES]
