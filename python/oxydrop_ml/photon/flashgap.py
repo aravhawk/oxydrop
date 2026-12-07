@@ -873,10 +873,15 @@ def eval_cond(level, seed):
     return ('L', int(level), int(seed))
 
 
+def model_path(name):
+    """Fold-model cache keyed by the same simulator inputs as the feature cache."""
+    return CACHE_DIR / 'models' / f'{FEAT_VERSION}_st{stress_hash()}_{name}.pkl'
+
+
 def fit_model(name, Xd=None, params=None, log=print):
     """Fit (or load) the six outer folds of a model. Returns list of dict(sid, model, head, tau, info)."""
     spec = MODELS[name]
-    path = CACHE_DIR / 'models' / f'{FEAT_VERSION}_{name}.pkl'
+    path = model_path(name)
     if path.exists():
         with open(path, 'rb') as fh:
             return pickle.load(fh)
@@ -1216,7 +1221,7 @@ def main(argv=None):
         info[nm] = [dict(sid=fo['sid'], info=fo['info']) for fo in fit_model(nm)]
         print(f'{nm}: {time.time() - t0:.0f} s', flush=True)
     if not a.no_log:
-        allnames = [n for n in MODELS if (CACHE_DIR / 'models' / f'{FEAT_VERSION}_{n}.pkl').exists()]
+        allnames = [n for n in MODELS if model_path(n).exists()]
         info = {n: [dict(sid=fo['sid'], info=fo['info']) for fo in fit_model(n)] for n in allnames}
         write_log(allnames, info, B=a.B)
         print('wrote', (RES / 'flashgap_log.md').relative_to(REPO))
