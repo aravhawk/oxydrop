@@ -1,5 +1,8 @@
 import numpy as np
+import pandas as pd
+import pytest
 
+from oxydrop_ml.data import openox_align
 from oxydrop_ml.data.openox_align import choose_lag, ppg_hr, trailing_mean
 
 
@@ -41,3 +44,38 @@ def test_trailing_mean_uses_window_endpoints():
     assert np.isnan(y[9])
     assert y[10] == np.mean(np.arange(1.0, 11.0))
     assert y[11] == np.mean(np.arange(2.0, 12.0))
+
+
+
+def _mock_one_encounter(monkeypatch, tmp_path):
+    raw = tmp_path / 'raw'
+    hea = raw / 'waveforms' / 'a' / 'e_ppg.hea'
+
+    def fake_glob(pattern):
+        if pattern.endswith('_ppg.hea'):
+            return [str(hea)]
+        return [str(raw / 'waveforms' / 'a' / 'e_2hz.csv')]
+
+    x = 70 + 5 * np.sin(np.arange(400) / 12.0)
+    monkeypatch.setattr(openox_align.glob, 'glob', fake_glob)
+    monkeypatch.setattr(openox_align, 'read_ppg', lambda base: dict(red=np.ones(12000), ir=np.ones(12000), fs=30.0, tod=0.0))
+    monkeypatch.setattr(openox_align, 'load_ref', lambda path: pd.DataFrame({'t': [0.0]}))
+    monkeypatch.setattr(openox_align, 'ref_cols', lambda d: {'hr': ['hr']})
+    monkeypatch.setattr(openox_align, 'ref_median', lambda d, cols, lo, hi: x)
+    monkeypatch.setattr(openox_align, 'per_second', lambda vals, tt, n: x[:n])
+    monkeypatch.setattr(openox_align, 'ppg_hr', lambda red, ir, fs: x)
+    return raw
+
+
+def test_generate_writes_valid_alignment(monkeypatch, tmp_path):
+    raw = _mock_one_encounter(monkeypatch, tmp_path)
+    out = tmp_path / 'align.csv'
+    ans = openox_align.generate(str(raw), str(out), min_overlap=30, min_margin=0.0)
+    assert out.exists()
+    assert ans['corr'].notna().any()
+
+
+def test_limited_generate_requires_explicit_output(monkeypatch, tmp_path):
+    raw = _mock_one_encounter(monkeypatch, tmp_path)
+    with pytest.raises(ValueError, match='explicit --out'):
+        openox_align.generate(str(raw), limit=1)

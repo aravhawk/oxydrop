@@ -160,7 +160,7 @@ def generate(raw=None, out=None, min_corr=0.20, min_overlap=180, min_margin=0.02
         if k % 25 == 0:
             print(f'openox_align {k}/{len(paths)}', flush=True)
     ans = pd.DataFrame(rows)
-    if not ans.corr.notna().any():
+    if not ans['corr'].notna().any():
         raise RuntimeError('no encounter produced a usable alignment correlation; not overwriting the alignment CSV')
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     tmp = out + '.tmp'
