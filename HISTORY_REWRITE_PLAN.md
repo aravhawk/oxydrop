@@ -111,7 +111,7 @@ Restore the safe current files as one new commit on top of the sanitized history
 cp -a /tmp/oxydrop-restore/. .
 python3 scripts/ml_numbers.py
 python3 scripts/render_docs.py
-# Rebuild paper/OxyDrop_paper.pdf in the same TeX environment used for the release.
+(cd paper && latexmk -g -pdf -interaction=nonstopmode -halt-on-error OxyDrop_paper.tex)
 git add -A
 git commit -m "Restore sanitized public release files"
 ```
