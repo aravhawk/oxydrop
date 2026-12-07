@@ -576,11 +576,9 @@ def _ph_null_cell(m):
 
 def block_photon_candidates() -> str:
     """L0 table: baselines, the round-3 and round-2 trained candidates, round-2 ablations, round-1 candidates and the DC-colour control."""
-    groups = [('Baselines', ['chain_v1', 'hybrid_final', 'cnn_full']),
-              ('Round 3: trained candidates (Amendment 8; ssl3 has no score file, ens3 is listed below the table)', ['distill2', 'distill2_gpu', 'multida', 'photonnet_xl']),
-              ('Round 2: trained end-to-end candidates (eligible)', ['distill', 'oxyseq', 'photonnet', 'oxyssl']),
-              ('Round 2: ablations (not eligible)', ['distill_v1', 'distill_nokd', 'photonnet_nophys', 'oxyseq_notta']),
-              ('Round 1 (Amendment 6) and controls', ['twin_gate', 'oxytrack', 'twin_inverse', 'flashgap', 'ctl_dc_lr'])]
+    groups = [('Baselines and controls', ['chain_v1', 'chain_v1_nestedC', 'ctl_dc_lr', 'ctl_dc_ror_lr', 'ctl_dc_hr_lr']),
+              ('Current regenerated trained models', ['distill2', 'distill', 'flashgap', 'twin_inverse']),
+              ('Current regenerated ablations', ['distill_nokd', 'flashgap_noaug', 'flashgap_nosnr', 'twin_inverse_noresid'])]
     rows = []
     for title, ms in groups:
         rows.append([f'*{title}*', '', '', '', '', ''])
@@ -588,7 +586,7 @@ def block_photon_candidates() -> str:
             r = ph(m, '0')
             d = 'reference' if m == 'chain_v1' else 'identical to chain v1 at L0 (gate)' if m == 'twin_gate' else (f'{dstr(r.diff_vs_chain_v1, r.diff_lo, r.diff_hi)} {r.verdict}' if _ok(r.diff_vs_chain_v1) else 'n/a')
             nb = '' if m in ('chain_v1', 'twin_gate') or not _ok(r.n_people_improved) else f'{int(r.n_people_improved)}/{int(r.n_people_compared)}'
-            nl = _ph_null_cell(m) if m in ('distill2', 'distill2_gpu', 'multida', 'photonnet_xl', 'distill', 'oxyseq', 'photonnet', 'oxyssl', 'distill_v1') else ''
+            nl = _ph_null_cell(m) if m in ('distill2', 'distill') else ''
             rows.append([PH_LABEL.get(m, m), f'{f(r.tm_bacc)} {ci(r.tm_lo, r.tm_hi)}', d, nb, f(r.worst_person_tm), nl])
     return md_table(['Model (L0 = clean light)', 'TM bal. acc. [95% CI]', 'Paired diff vs chain v1 [95% CI]', 'People better', 'Worst person', 'Null mean (rule: at most 0.55)'], rows,
                     ['l', 'r', 'r', 'r', 'r', 'r'])
@@ -596,7 +594,7 @@ def block_photon_candidates() -> str:
 
 def block_photon_stress() -> str:
     """TM [CI] per stress level and paired difference to chain_v1 for the stress-curve models."""
-    ms = ['chain_v1', 'distill2', 'distill', 'multida', 'photonnet_xl', 'ctl_dc_lr', 'photonnet', 'oxyssl', 'oxyseq']
+    ms = ['chain_v1', 'distill2', 'distill', 'flashgap', 'twin_inverse', 'twin_inverse_noresid', 'ctl_dc_lr']
     levels = ['0', '3', '4', '5', 'X1']
     rows = []
     for m in ms:
@@ -615,7 +613,7 @@ def block_photon_stress() -> str:
 def block_photon_abstain() -> str:
     """Own abstention per level: coverage and answered accuracy, PhotonDistill next to chain_v1."""
     rows = []
-    for m in ('distill2', 'distill', 'chain_v1', 'oxyseq'):
+    for m in ('distill2', 'distill', 'chain_v1', 'twin_inverse_noresid'):
         cells = []
         for l in PH_LEVELS:
             r = ph(m, l)

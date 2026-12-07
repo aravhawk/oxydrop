@@ -32,12 +32,12 @@ LNAME = {'0': 'Lzero', '1': 'Lone', '2': 'Ltwo', '3': 'Lthree', '4': 'Lfour', '5
 MODELS = {
     'Chain': 'chain_v1', 'ChainNested': 'chain_v1_nestedC', 'Hybrid': 'hybrid_final', 'Cnn': 'cnn_full',
     'DcLr': 'ctl_dc_lr', 'DcRorLr': 'ctl_dc_ror_lr', 'DcHrLr': 'ctl_dc_hr_lr',
-    'TwinInv': 'twin_inverse', 'TwinInvNoResid': 'twin_inverse_noresid', 'TwinGate': 'twin_gate',
-    'Flashgap': 'flashgap', 'FlashgapGate': 'flashgap_gate', 'Oxytrack': 'oxytrack',
+    'TwinInv': 'twin_inverse', 'TwinInvNoResid': 'twin_inverse_noresid', 'TwinInvNull': 'twin_inverse_null', 'TwinGate': 'twin_gate',
+    'Flashgap': 'flashgap', 'FlashgapNoAug': 'flashgap_noaug', 'FlashgapNoSnr': 'flashgap_nosnr', 'FlashgapGate': 'flashgap_gate', 'Oxytrack': 'oxytrack',
     'Distill': 'distill', 'DistillNoKd': 'distill_nokd', 'DistillVone': 'distill_v1',
     'Oxyseq': 'oxyseq', 'OxyseqNoTta': 'oxyseq_notta', 'Photonnet': 'photonnet', 'PhotonnetNoPhys': 'photonnet_nophys',
     'Oxyssl': 'oxyssl', 'OxysslInit': 'oxyssl_init', 'OxysslNoAug': 'oxyssl_noaug',
-    'DistillTwo': 'distill2', 'DistillTwoGpu': 'distill2_gpu', 'Multida': 'multida', 'SslThree': 'ssl3_gpu',
+    'DistillTwo': 'distill2', 'DistillTwoSeedZero': 'distill2_s0', 'DistillTwoSeedOne': 'distill2_s1', 'DistillTwoSeedTwo': 'distill2_s2', 'DistillTwoGpu': 'distill2_gpu', 'Multida': 'multida', 'SslThree': 'ssl3_gpu',
     'PhotonnetXl': 'photonnet_xl', 'EnsThree': 'ens3', 'MultidaHofonly': 'multida_hofonly', 'Win': 'distill2',
 }
 PRETTY = {

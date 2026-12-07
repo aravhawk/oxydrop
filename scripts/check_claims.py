@@ -196,14 +196,6 @@ def independent_claims() -> list[tuple[str, str, list[str]]]:
     claims.append(('photon: PhotonDistill2 L0 people better', f'{int(q0.n_people_improved)}/{int(q0.n_people_compared)}', alltwo))
     ver = 'is on par with' if q0.diff_lo <= 0 <= q0.diff_hi else ('loses to' if q0.diff_hi < 0 else 'beats')
     claims.append(('photon: PhotonDistill2 verdict at L0 (from the CI)', f'{ver} the logistic chain on clean light', md))
-    # GPU rerun of distill2 (seed variance, results/photon/distill2_gpu_*): recomputed straight from TABLE.csv and the paired compare file
-    g0, gx = t.loc[('distill2_gpu', '0')], t.loc[('distill2_gpu', 'X1')]
-    gcmp = pd.read_csv(os.path.join(PHOTON, 'distill2_gpu_compare.csv')).set_index(['model', 'level'])
-    if abs(float(gcmp.loc[('distill2_gpu', 'L0')].tm) - g0.tm_bacc) > 6e-4 or abs(float(gcmp.loc[('distill2_gpu', 'L0')].d_chain_v1) - g0.diff_vs_chain_v1) > 6e-4:
-        fail('distill2_gpu_compare.csv and TABLE.csv disagree on the GPU rerun at L0')
-    claims.append(('photon: PhotonDistill2 GPU rerun L0 TM [CI]', f'{f3(g0.tm_bacc)} [{f3(g0.tm_lo)}, {f3(g0.tm_hi)}]', alltwo))
-    claims.append(('photon: PhotonDistill2 GPU rerun L0 paired diff vs chain_v1', paired(g0), alltwo))
-    claims.append(('photon: PhotonDistill2 GPU rerun X1', f3(gx.tm_bacc), alltwo))
     claims.append(('photon: chain_v1 L0 on the photon harness', f'{f3(c0.tm_bacc)} [{f3(c0.tm_lo)}, {f3(c0.tm_hi)}]', alltwo))
     claims.append(('photon: X1 distill2 TM', f3(qx.tm_bacc), alltwo))
     claims.append(('photon: X1 chain_v1 TM', f3(cx.tm_bacc), alltwo))
@@ -220,14 +212,13 @@ def independent_claims() -> list[tuple[str, str, list[str]]]:
     claims.append(('photon: WINNER3 winner is distill2', 'distill2', []))
     if int(w3.loc['distill2'].winner) != 1:
         fail('results/photon/WINNER3.csv does not mark distill2 as the winner (rerun winner3 with --lock distill2)')
-    e = w3.loc['ens3']
-    if pd.notna(e.tm):
-        claims.append(('photon: ens3 (late candidate) L0', f'{f3(e.tm)} [{f3(e.tm_lo)}, {f3(e.tm_hi)}]', md))
     nl = [float(t.loc[(m, '0')].tm_bacc) for m in ('distill2_null', 'distill2_d1_null', 'distill2_d2_null')]
     claims.append(('photon: PhotonDistill2 null mean (3 draws)', f3(np.mean(nl)), md))
     wq = json.load(open(os.path.join(PHOTON, 'distill2_weights.json')))
-    widths = ' / '.join(str(len(x['w1'])) for x in wq['students'])
-    npar = ' / '.join(f"{sum(len(x[k]) * (len(x[k][0]) if isinstance(x[k][0], list) else 1) for k in ('w1', 'b1', 'w2', 'b2', 'wo', 'bo')):,}" for x in wq['students'])
+    width_values = [len(x['w1']) for x in wq['students']]
+    widths = str(width_values[0]) if len(set(width_values)) == 1 else ' / '.join(map(str, width_values))
+    param_values = [sum(len(x[k]) * (len(x[k][0]) if isinstance(x[k][0], list) else 1) for k in ('w1', 'b1', 'w2', 'b2', 'wo', 'bo')) for x in wq['students']]
+    npar = f'{param_values[0]:,}' if len(set(param_values)) == 1 else ' / '.join(f'{x:,}' for x in param_values)
     claims.append(('photon: PhotonDistill2 widths from the weights file', widths, alltwo))
     claims.append(('photon: PhotonDistill2 parameters from the weights file', npar, alltwo))
     fi = json.load(open(os.path.join(PHOTON, 'distill2_fold_info.json')))
