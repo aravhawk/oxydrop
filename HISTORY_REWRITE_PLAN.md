@@ -139,14 +139,18 @@ Only after Arav approves the exact force-push, update the public remote and inva
 git remote add rewrite-origin https://github.com/aravhawk/oxydrop.git || true
 # This is intentionally a force push after explicit owner approval: filter-repo removes
 # the origin tracking refs needed for a first-use lease. First preserve the branch list.
-git ls-remote --heads rewrite-origin | awk '{print $2}' > /tmp/oxydrop-pre-rewrite-branches.txt
-git push --force rewrite-origin main
+git ls-remote --heads rewrite-origin > /tmp/oxydrop-pre-rewrite-branches.txt
+BASE=$(cat /tmp/oxydrop-rewrite-base.txt)
+git push --force-with-lease=refs/heads/main:$BASE rewrite-origin main:main
 git push --force rewrite-origin --tags
 # Every other pre-rewrite branch still points at unsanitized objects. Merge or recreate any
 # still-needed topic branch after the rewrite, then delete the stale remote branches.
-while read -r ref; do
+while read -r oldsha ref; do
   branch=${ref#refs/heads/}
-  [ "$branch" = main ] || git push rewrite-origin --delete "$branch"
+  [ "$branch" = main ] && continue
+  current=$(git ls-remote rewrite-origin "refs/heads/$branch" | awk '{print $1}')
+  # Delete only the exact unsanitized ref seen before the rewrite; a recreated branch has a new sha and is kept.
+  [ "$current" = "$oldsha" ] && git push rewrite-origin --delete "$branch"
 done < /tmp/oxydrop-pre-rewrite-branches.txt
 shred -u /tmp/oxydrop-history-replacements.private.txt 2>/dev/null || rm -f /tmp/oxydrop-history-replacements.private.txt
 ```
