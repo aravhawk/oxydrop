@@ -20,13 +20,13 @@ Deterministic in (level, seed, recording). Level 0 is the identity.
 | level | d_rho (mm) | red light kept | green | blue | m_c R / G / B | gain | leak | read noise after gain (DN) |
 |---|---|---|---|---|---|---|---|---|
 | 0 | 0 | 1 | 1 | 1 | 1.00 / 1.00 / 1.00 | 1 | 0 % | 0.002 |
-| 1 | 2 | 0.171 | 0.14 | 0.103 | 1.01 / 1.00 / 0.77 | 6 | 2 % | 0.0117 |
-| 2 | 4 | 0.0309 | 0.0207 | 0.012 | 1.03 / 1.00 / 0.74 | 32 | 5 % | 0.0646 |
-| 3 | 6 | 0.00586 | 0.00322 | 0.00147 | 1.04 / 0.99 / 0.74 | 171 | 10 % | 0.341 |
-| 4 | 8 | 0.00116 | 0.000522 | 0.000188 | 1.05 / 0.98 / 0.74 | 862 | 20 % | 1.72 |
-| 5 | 10 | 0.000238 | 8.8e-05 | 2.49e-05 | 1.07 / 0.96 / 0.74 | 1024 (cap) | 35 % | 2.05 |
+| 1 | 2 | 0.171 | 0.135 | 0.0512 | 0.91 / 0.81 / 0.99 | 5.86 | 2 % | 0.0117 |
+| 2 | 4 | 0.0307 | 0.0196 | 0.00360 | 0.86 / 0.70 / 0.83 | 32.5 | 5 % | 0.0651 |
+| 3 | 6 | 0.00582 | 0.00298 | 0.000332 | 0.82 / 0.62 / 0.63 | 172 | 10 % | 0.344 |
+| 4 | 8 | 0.00115 | 0.000476 | 3.67e-05 | 0.80 / 0.56 / 0.48 | 869 | 20 % | 1.74 |
+| 5 | 10 | 0.000237 | 7.91e-05 | 4.50e-06 | 0.79 / 0.52 / 0.38 | 1024 (cap) | 35 % | 2.05 |
 
-Median pulsatile-band (0.7-3.5 Hz) SNR of the red channel over the 12 recordings: 32, 24, 13, 0 and -13 dB at levels 1-5 (`stress.snr_db`, no labels used).
+Median pulsatile-band (0.7-3.5 Hz) SNR of the red channel over the 12 recordings: 31, 22, 11, -3 and -16 dB at levels 1-5 (`stress.snr_db`, no labels used).
 
 **Out-of-family stress `X1`** (`stress.degrade_x(rgb, 'X1', seed)`, files `<model>__X1.csv`): level-3 optics and leak without the white noise, then motion-like DC steps (Poisson, one per 20 s, relaxing over 3 s), AR(1) correlated sensor noise (phi 0.7, half shared across channels, level-3 marginal sd), sample-and-hold frame drops (a few percent of frames) and a per-channel tone curve (gamma 0.75 / 0.80 / 0.85). The L-family is white noise + attenuation + leak, so X1 tests whether a candidate's augmentation only learned that family.
 
