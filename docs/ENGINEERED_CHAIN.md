@@ -89,14 +89,14 @@ UW Hoffman 2022, 6 people, 12 hands, **leave-one-person-out** (both hands of a p
 | ![roc](figures/fig_roc.png) | ![cov](figures/fig_coverage_accuracy.png) | ![pp](figures/fig_per_person.png) |
 
 ### Failure case (v1 chain)
-Person 4 (a 20-year-old man with a resting heart rate of 43 bpm, the worst person at 77.5% accuracy). On his right hand the chain misses hypoxemia for 107 windows (414–874 s) and abstains on 30% of windows; on his left hand it raises 79 false alarms spanning 212 to 888 s (13 of them after 400 s) while the reference is 90–96%. We have not established why. Possible factors (hypotheses, not tested): his very low resting heart rate (43 bpm) makes the heart-rate-rise feature unstable, and one person's physiology can differ from the other five.
+One participant with a low resting heart rate (43 bpm) was the worst held-out person at 77.5% accuracy. On the right-hand recording the chain misses hypoxemia for 107 windows (414–874 s) and abstains on 30% of windows; on the left-hand recording it raises 79 false alarms spanning 212 to 888 s (13 of them after 400 s) while the reference is 90–96%. We have not established why. Possible factors (hypotheses, not tested): the very low resting heart rate (43 bpm) makes the heart-rate-rise feature unstable, and one person's physiology can differ from the other five.
 
 ![failure](figures/fig_timeline_failure.png)
 
-In v2 this person is handled differently: his 43 bpm resting rate is below the 51 bpm floor, the pulse never locks, and the chain answers "Unsure, re-measure" for every window instead of a wrong answer. That is a withheld answer, not a fix.
+In v2 this person is handled differently: the 43 bpm resting rate is below the 51 bpm floor, the pulse never locks, and the chain answers "Unsure, re-measure" for every window instead of a wrong answer. That is a withheld answer, not a fix.
 
 ### Subgroups (age, sex, skin tone)
-The 6 participants are adults aged 20 to 34, 3 women and 3 men, 1 Black participant (person 2: accuracy 0.886, sensitivity 0.874, specificity 0.900) and 5 White participants. Per-person accuracy ranges from 0.78 to 0.92. With one participant per skin tone group, **no subgroup or fairness claim can be made**, and the model has never been tested on children, older adults or dark-skinned people beyond that single person. Details: `results/SUBGROUPS.md`.
+The 6 participants are adults aged 20 to 34, 3 women and 3 men, 1 Black participant and 5 White participants. Per-person accuracy ranges from 0.78 to 0.92, but those rows are not joined to demographic attributes. With one participant per skin tone group, **no subgroup or fairness claim can be made**, and the model has never been tested on children, older adults or dark-skinned people beyond that single person. Details: `results/SUBGROUPS.md`.
 
 ### The biggest known failure: exercise
 Heart-rate rise is not oxygen-specific. On normoxic people exercising (moshekam dataset, 14 subjects) the same rule flags **63.4% of exercise windows as hypoxic** (68.4% over the 13 people with an extractable heart rate; the 63.4% pools all 14 subjects and counts the one with no usable heart rate as never flagged, which lowers the headline). The raw exercise extraction and this rule's equivalence to the shipped classifier are not reproducible from this repository; the figures are saved-summary arithmetic (`results/scores/exercise_fp.csv`, `scripts/review_checks.py`). This is why the pipeline demands seated rest, uses the phone's motion sensor to pause readings, and rejects a calibration with an unrealistic resting heart rate.
@@ -150,7 +150,7 @@ Per-frame red/green/blue AC/DC ratio-of-ratios, quality gate, per-person calibra
 ## Limitations
 
 - **Not tested on a real phone.** All results are computed offline from recorded datasets; no live capture path was validated. The only phone in the hypoxia data is the Nexus 6P.- 6 test people, one phone (Nexus 6P), fingertip only, one-way desaturation protocol, controlled FiO₂. Wide confidence intervals.
-- **Heart-rate floor of 51 bpm.** A resting rate below that cannot lock, so the chain says "Unsure, re-measure" and gives no answer. Hoffman person 4 (43 bpm) is always "Unsure".
+- **Heart-rate floor of 51 bpm.** A resting rate below that cannot lock, so the chain says "Unsure, re-measure" and gives no answer. The low-resting-heart-rate participant (43 bpm) is always "Unsure".
 - **The HR target (MAE below 5 bpm) is met only on clean accepted clips** (3.7 bpm on expert-good BUT clips). Over all accepted clips it is 11.9 bpm, and the gate accepts only 35% of BUT clips.
 - **A separate optical SpO₂ estimator is not implemented.** The fusion regression is not heart-rate only (19 features, including four ratio features with nonzero coefficients, slopes and DC absorption), but a ratio-of-ratios test on MTHS (normoxic) and Hoffman gave no gain over it. Skin-tone evidence comes only from the OpenOximetry aggregates (contact oximeters, not phone video) and the single dark-skinned Hoffman participant.
 - Works at rest only. Detects a **drop from your own first minute**; it cannot detect low oxygen already present during that minute (**oxygen status at start unknown**), for example after starting at altitude, during an illness. An independently established baseline would be needed for an oxygen interpretation.

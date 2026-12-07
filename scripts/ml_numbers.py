@@ -1085,10 +1085,7 @@ def block_matched_coverage() -> str:
 
 
 def block_skin_hoffman() -> str:
-    s = rd('baselines_P1_skin.csv')
-    r = _row(s, model='chain_v1', variant='full')
-    return (f'logistic chain v1 accuracy {pct(r.dark_acc)} for that person against {pct(r.light_mean_acc)} for the {int(r.n_light)} others, gap {sgn(r.gap_acc)}; '
-            f'anecdote only, n = {int(r.n_dark)}')
+    return 'no phone skin-tone gap is reported: every Hoffman skin-tone group is below the release minimum of five people'
 
 
 def block_ssl() -> str:

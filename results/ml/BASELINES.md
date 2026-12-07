@@ -124,15 +124,9 @@ A learned model must beat the BEST honest baseline in this sense to claim a win 
 
 The v2 pulse-lock coverage column is the share of that person's windows on which the v2 pulse detector locks. A person whose resting pulse is below the 51 bpm band edge of `hr.py` (person 4, about 43 bpm) never locks: v2 abstains on all of that person's windows under `nolock_*` and answers from forward-filled features under the forced `full` variant.
 
-### Skin-tone gap (Hoffman documents one dark-skinned participant, hex #32210F, against five lighter ones: n = 1 versus 5, so this is an anecdote, not an estimate)
+### Skin tone
 
-| model | dark acc | light mean acc | gap (light - dark) | dark bal. acc | light bal. acc | gap | dark sens | light sens | dark spec | light spec |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **v1 logistic chain** (shipped C) | 0.886 | 0.874 | -0.012 | 0.887 | 0.872 | -0.015 | 0.874 | 0.888 | 0.900 | 0.857 |
-| **v2 logistic chain** (shipped C, forced answer) | 0.927 | 0.784 | -0.143 | 0.925 | 0.779 | -0.146 | 0.945 | 0.753 | 0.906 | 0.806 |
-| LightGBM, 26-feature recipe | 0.826 | 0.776 | -0.050 | 0.813 | 0.776 | -0.037 | 1.000 | 0.848 | 0.626 | 0.705 |
-| XGBoost, 19 FUSION features (v1) | 0.888 | 0.813 | -0.075 | 0.880 | 0.799 | -0.081 | 0.993 | 0.895 | 0.767 | 0.702 |
-| XGBoost, 26-feature recipe | 0.792 | 0.774 | -0.018 | 0.776 | 0.782 | +0.006 | 1.000 | 0.794 | 0.552 | 0.770 |
+Hoffman documents one dark-skinned participant, so every skin-tone group is below the release minimum of five people and no phone skin-tone gap is reported. Per-person rows above are not joined to demographic attributes.
 
 Per-skin-tone gaps with enough people (Monk and ITA groups) can only be measured on OpenOximetry (contact sensor); the BUT PPG and MTHS releases publish no skin tone.
 

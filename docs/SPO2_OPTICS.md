@@ -100,7 +100,7 @@ Reference HR comes from the same oximeter. For all windows with a locked pulse (
 
 ### Skin tone
 
-MTHS has no Fitzpatrick or skin-tone labels (`gender.xlsx` holds only id and gender), and Hoffman has one Black participant (person 2). **No skin-tone claim is made.** The shipped chain's per-person results on Hoffman are in `results/table_b_per_person.csv`.
+MTHS has no Fitzpatrick or skin-tone labels (`gender.xlsx` holds only id and gender), and Hoffman has one Black participant. **No skin-tone claim is made.** The shipped chain's per-person results on Hoffman are in `results/table_b_per_person.csv`.
 
 ### Caveats
 

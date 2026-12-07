@@ -304,25 +304,17 @@ fig.tight_layout(); fig.savefig(FIG + 'fig_exercise_false_alarm.png', bbox_inche
 pd.DataFrame(dict(setting=['exercise normoxic (moshekam, window-weighted, %d people)' % len(EXu), 'rest TINY (1-spec)', 'rest DeltaHR-only (1-spec)'], false_positive_rate=vals)).to_csv(RES + 'exercise_vs_rest_fpr.csv', index=False)
 print('exercise pooled FP %.3f over %d people (median %.3f); all 14 rows %.3f' % (ex_pooled, len(EXu), ex_median, ex_pooled14))
 
-# ---------------------------------------------------------------- SUBGROUPS.md
-D = pd.read_csv(SC + 'demographics.csv'); Dl = D[D.hand == 'Left'].copy(); Dr = D[D.hand == 'Right']
-consistent = all((Dl.set_index('sid')[c] == Dr.set_index('sid')[c]).all() for c in ['ethnicity', 'age', 'sex', 'skintone_hex'])
-SG = Dl.drop(columns='hand').assign(person=lambda d: d.sid % 100).merge(TB[TB.person != 'pooled'].assign(person=lambda d: d.person.astype(int)), on='person')
-SG = SG[['person', 'sid', 'age', 'sex', 'ethnicity', 'skintone_hex', 'n_windows', 'base_rate_hypoxemic', 'acc', 'sens', 'spec', 'abstain_rate_band010', 'acc_on_answered_band010', 'clock_acc']]
-SG.to_csv(RES + 'subgroups_per_person.csv', index=False)
-dark = SG[SG.ethnicity.str.contains('Black')]
+# ---------------------------------------------------------------- SUBGROUPS.md (aggregate only)
+people_rows = TB[TB.person != 'pooled']
 with open(RES + 'SUBGROUPS.md', 'w') as f:
-    f.write('# Subgroup note\n\nSource of demographics: the Hoffman 2022 repository (`ubicomplab/oximetry-phone-cam-data`), `data/info/{Left,Right}/*.info`, field `subject_info` (ethnicity, age, sex, skintone hex). '
-            'These are the only per-person demographics the dataset documents; the README gives none, and the repository has no Fitzpatrick or Monk score (only a skin-tone hex colour). '
-            'Left and right-hand files agree for every person: %s. The table below copies them verbatim and puts the TINY per-person metrics (default threshold 0.5, windows t >= 60 s, leave-one-person-out) next to them.\n\n' % consistent)
-    f.write(md(SG.rename(columns={'acc': 'TINY_acc', 'sens': 'TINY_sens', 'spec': 'TINY_spec', 'clock_acc': 'clock_acc'})) + '\n')
-    if len(dark):
-        q = dark.iloc[0]
-        f.write(f"**Dark-skinned person.** Person {int(q.person)} (sid {int(q.sid)}) is the only participant documented as African American/Black, with the darkest skin-tone hex ({q.skintone_hex}); the other five are documented as White "
-                f"(hex {', '.join(sorted(set(SG[SG.person != q.person].skintone_hex)))}). TINY on this person: accuracy {q.acc:.3f}, sensitivity {q.sens:.3f}, specificity {q.spec:.3f}, abstain-rate {q.abstain_rate_band010:.3f} at band 0.10. "
-                f"For comparison the other five people: accuracy {SG[SG.person != q.person].acc.min():.2f} to {SG[SG.person != q.person].acc.max():.2f}.\n\n")
-    f.write('**What this does and does not show.** The groups contain 1 Black participant, 3 women and 3 men aged 20 to 34 (all adults); person 4 (the worst-performing person, accuracy %.3f) is a 20-year-old White man with a skin-tone hex of %s. '
-            'With only one Black participant and five White participants, per-person differences cannot be attributed to skin tone, sex or age, and no subgroup or fairness claim is made. '
+    f.write('# Subgroup note\n\n'
+            'The Hoffman 2022 source repository documents per-person ethnicity, age, sex and a skin-tone colour in its `subject_info` fields. '
+            'Those per-person values are not republished here. This release keeps only the cohort-level summary needed to interpret the evidence: '
+            'six adults aged 20 to 34, three women and three men, with one participant documented as Black and five as White. '
+            'The source provides no Fitzpatrick or Monk score.\n\n'
+            'Held-out TINY accuracy across the six people ranges from %.3f to %.3f (median %.3f). '
+            'Person-level performance remains available without demographic fields in `results/table_b_per_person.csv`; it is not joined to age, sex, ethnicity, skin tone or subject identifiers here.\n\n'
+            '**What this does and does not show.** With only one Black participant and five White participants, per-person differences cannot be attributed to skin tone, sex or age, and no subgroup or fairness claim is made. '
             'Not documented anywhere in the repository: BMI, hand size, nail polish, perfusion at rest, medications, or any clinical history. Dataset-wide caveats: one phone (Nexus 6P), fingertip only, controlled FiO2 protocol.\n' % (
-                SG[SG.person == worst_p].acc.iloc[0], SG[SG.person == worst_p].skintone_hex.iloc[0]))
+                people_rows.acc.min(), people_rows.acc.max(), people_rows.acc.median()))
 print('done')
