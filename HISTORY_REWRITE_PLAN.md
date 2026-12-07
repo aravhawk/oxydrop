@@ -24,6 +24,7 @@ Run from a machine with Python 3 and `git-filter-repo` installed (`python3 -m pi
 
 ```bash
 # 0. Start only after the current-tree cleanup PR is merged and main is the intended release tree.
+#    Arav must first freeze pushes (or make the repository private) for the rewrite window.
 umask 077
 git clone --mirror https://github.com/aravhawk/oxydrop.git /tmp/oxydrop-pre-rewrite-backup.git
 git clone --no-single-branch https://github.com/aravhawk/oxydrop.git /tmp/oxydrop-rewrite-work
@@ -137,21 +138,19 @@ Only after Arav approves the exact force-push, update the public remote and inva
 
 ```bash
 git remote add rewrite-origin https://github.com/aravhawk/oxydrop.git || true
-# This is intentionally a force push after explicit owner approval: filter-repo removes
-# the origin tracking refs needed for a first-use lease. First preserve the branch list.
+# The explicit lease checks that main has not advanced since the approved rewrite base.
 git ls-remote --heads rewrite-origin > /tmp/oxydrop-pre-rewrite-branches.txt
 BASE=$(cat /tmp/oxydrop-rewrite-base.txt)
 git push --force-with-lease=refs/heads/main:$BASE rewrite-origin main:main
 git push --force rewrite-origin --tags
-# Every other pre-rewrite branch still points at unsanitized objects. Merge or recreate any
-# still-needed topic branch after the rewrite, then delete the stale remote branches.
+# Every other remote branch can reach unsanitized objects, even if someone added commits on top of it.
+# Delete all non-main refs captured during the push freeze. The private mirror preserves them for reference.
 while read -r oldsha ref; do
   branch=${ref#refs/heads/}
-  [ "$branch" = main ] && continue
-  current=$(git ls-remote rewrite-origin "refs/heads/$branch" | awk '{print $1}')
-  # Delete only the exact unsanitized ref seen before the rewrite; a recreated branch has a new sha and is kept.
-  [ "$current" = "$oldsha" ] && git push rewrite-origin --delete "$branch"
+  [ "$branch" = main ] || git push rewrite-origin --delete "$branch"
 done < /tmp/oxydrop-pre-rewrite-branches.txt
+# Only after those deletions, recreate any still-needed topic branches from sanitized main and push them.
+# Example: git checkout -b topic-name main && git push rewrite-origin topic-name
 shred -u /tmp/oxydrop-history-replacements.private.txt 2>/dev/null || rm -f /tmp/oxydrop-history-replacements.private.txt
 ```
 
