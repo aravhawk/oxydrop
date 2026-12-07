@@ -49,6 +49,21 @@ for ax,(key,title) in zip(axs.ravel(),[('tm_bacc','time-matched balanced accurac
 axs[1,0].set_xlabel('simulation level'); axs[1,1].set_xlabel('simulation level'); axs[0,0].legend(frameon=False,loc='lower left')
 fig.tight_layout(); fig.savefig(OUT/'fig_stresscurve_paper.png',dpi=220); plt.close(fig)
 
+
+# Paired stress gain, regenerated from the current TABLE.csv rather than a static PDF.
+sel=['4','5','X1']; labs=['L4 (sim.)','L5 (sim.)','X1 (out of family)']
+fig,ax=plt.subplots(figsize=(5.8,2.8))
+vals=[]; los=[]; his=[]; better=[]
+for lev in sel:
+ q=T[(T.model=='distill2')&(T.level==lev)].iloc[0]
+ vals.append(q.diff_vs_chain_v1); los.append(q.diff_lo); his.append(q.diff_hi); better.append(f"{int(q.n_people_improved)}/{int(q.n_people_compared)} better")
+xx=np.arange(len(sel)); ax.axhline(0,color='black',lw=.9)
+ax.errorbar(xx,vals,yerr=[np.array(vals)-np.array(los),np.array(his)-np.array(vals)],fmt='o',ms=4,lw=1.2,capsize=4,color='#2E6F9E')
+for x,v,lo,hi,b in zip(xx,vals,los,his,better): ax.text(x,hi+.025,f'{v:+.3f}\n[{lo:+.3f}, {hi:+.3f}]\n{b}',ha='center',fontsize=7)
+ax.set_xticks(xx,labs,fontsize=8); ax.set_ylabel('paired TM gain vs chain',fontsize=8); ax.tick_params(labelsize=7.5)
+ax.set_ylim(min(0,min(los)-.06),max(his)+.13); ax.grid(axis='y',alpha=.25); ax.spines[['top','right']].set_visible(False)
+fig.tight_layout(); fig.savefig(OUT/'fig_stress_gain.png',dpi=220); plt.close(fig)
+
 # PhotonDistill2 architecture, redrawn at final manuscript width.
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 fig,ax=plt.subplots(figsize=(6.9,4.8)); ax.set_xlim(0,1); ax.set_ylim(0,1); ax.axis('off')
