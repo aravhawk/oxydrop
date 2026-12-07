@@ -222,9 +222,9 @@ bash scripts/reproduce_ml.sh baselines           # baselines (about 8 min)
 bash scripts/reproduce_ml.sh core-report         # core CNN tables from the run files
 bash scripts/reproduce_ml.sh hybrid-report       # hybrid tables (needs the hybrid run directory)
 bash scripts/reproduce_ml.sh docs                # figures + README, MODEL.md from results/*.csv, then check_claims
-cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/TABLE.csv  # photon evidence-chain tables
-python -m oxydrop_ml.photon.winner2              # round-2 verdict: results/photon/WINNER2.md, SIDE_BY_SIDE.md
+cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/EVIDENCE_MODELS.txt  # photon evidence-chain tables
 cd .. && python scripts/make_photon_figs.py      # docs/figures/photon_{architecture,results_ci,stress_curve}.png
+# WINNER2/WINNER3 are historical selection reports; do not regenerate them from mixed pre/post-correction scores.
 ```
 
 Checkpoints and raw dataset caches stay outside git (`OXY_CACHE`, default `~/.cache/oxydrop`), with SSL checkpoint hashes recorded in `results/ml/ssl_manifest.json`.

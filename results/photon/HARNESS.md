@@ -42,7 +42,7 @@ Median pulsatile-band (0.7-3.5 Hz) SNR of the red channel over the 12 recordings
 
 `results/photon/scores/<model>__L<0-5>.csv` and `<model>__X1.csv`: one row per evaluated Hoffman window (t >= 60 s, 5,644 rows; windows.csv rows with t < 60 are ignored), columns `rec, t, sid, y_spo2, y, score, pred, answer` (+ optional `spo2_hat, spo2_lo, spo2_hi, conf`). All predictions out-of-fold: leave-one-person-out, both hands together, every selection nested on training people.
 
-`cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/TABLE.csv` writes `TABLE.csv`, `TABLE.md`, `STRESS.csv` for exactly the model names already present in the committed corrected evidence table (this avoids silently mixing in the legacy files noted above). Use `--only model1,model2` for an explicit diagnostic subset:
+`cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/EVIDENCE_MODELS.txt` writes `TABLE.csv`, `TABLE.md`, `STRESS.csv` for exactly the model names in the committed corrected evidence manifest (this avoids silently mixing in the legacy files noted above). Use `--only model1,model2` for an explicit diagnostic subset:
 
 * TM bal. acc. (Hoffman time-matched, clock-only = 0.5), bal. acc., AUROC, each with a 2000-resample person-bootstrap 95 % CI (same resampled people for every model, closed-form TM per resample);
 * paired person-bootstrap difference to `chain_v1` at the same level, verdict win / tie / loss;

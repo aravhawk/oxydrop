@@ -313,9 +313,12 @@ def to_markdown(T, B=2000):
 
 
 def models_from_table(path):
-    """Model names in an existing evalkit TABLE.csv, used to scope regeneration to a committed evidence chain."""
-    t = pd.read_csv(path, usecols=['model'])
-    return sorted(t['model'].dropna().astype(str).unique())
+    """Model names in an evidence-scope file: either a plain-text model list or the model column of a TABLE.csv."""
+    path = str(path)
+    if path.endswith('.csv'):
+        t = pd.read_csv(path, usecols=['model'])
+        return sorted(t['model'].dropna().astype(str).unique())
+    return sorted(x for x in (ln.strip() for ln in open(path, encoding='utf-8')) if x and not x.startswith('#'))
 
 
 def main(argv=None):
@@ -323,7 +326,7 @@ def main(argv=None):
     ap.add_argument('--boot', type=int, default=2000); ap.add_argument('--scores', default=str(SCORES)); ap.add_argument('--out', default=str(RES))
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--only', default=None, help='comma-separated model names')
-    g.add_argument('--only-from', default=None, help='read the model list from the model column of an existing TABLE.csv')
+    g.add_argument('--only-from', default=None, help='read the model list from a plain-text evidence manifest or the model column of an existing TABLE.csv')
     a = ap.parse_args(argv)
     only = a.only.split(',') if a.only else (models_from_table(a.only_from) if a.only_from else None)
     run(a.scores, a.out, B=a.boot, only=only)

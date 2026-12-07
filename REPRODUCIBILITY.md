@@ -58,13 +58,22 @@ The summary tables are deterministic functions of `results/photon/scores/*.csv` 
 ```bash
 rm -rf /tmp/photon_eval
 mkdir -p /tmp/photon_eval
-(cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/TABLE.csv --out /tmp/photon_eval)
+(cd python && python -m oxydrop_ml.photon.evalkit --only-from ../results/photon/EVIDENCE_MODELS.txt --out /tmp/photon_eval)
 diff -u results/photon/TABLE.csv /tmp/photon_eval/TABLE.csv
 diff -u results/photon/STRESS.csv /tmp/photon_eval/STRESS.csv
 diff -u results/photon/TABLE.md /tmp/photon_eval/TABLE.md
 ```
 
-The command recomputes exactly the committed evidence-chain model rows with the shared 2,000-draw person bootstrap. `--only-from` is required because `results/photon/scores/` also contains superseded pre-correction development files that `results/photon/HARNESS.md` excludes from current evidence. It takes about one minute on a modern CPU. To update the committed summaries intentionally, copy the regenerated files back into `results/photon/`.
+The command recomputes exactly the committed evidence-chain model rows with the shared 2,000-draw person bootstrap. `--only-from` with the explicit evidence manifest is required because `results/photon/scores/` also contains superseded pre-correction development files that `results/photon/HARNESS.md` excludes from current evidence. It takes about one minute on a modern CPU. To update the committed summaries intentionally, copy the regenerated files back into `results/photon/`.
+
+## Regenerate manuscript figures
+
+`scripts/make_photon_figs.py` regenerates the documentation PNGs and `scripts/make_ieee_figs.py` regenerates the three paper PDF result figures (`fig_bar.pdf`, `fig_reliability.pdf`, `fig_stress_gain.pdf`) directly from `results/photon/TABLE.csv` and the PhotonDistill2 L0 score file:
+
+```bash
+python scripts/make_photon_figs.py
+python scripts/make_ieee_figs.py
+```
 
 ## Regenerate manuscript inputs
 
