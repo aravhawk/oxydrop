@@ -1,7 +1,7 @@
 <!-- GENERATED from docs/templates/README.md.in by scripts/render_docs.py. Edit the template, not this file. -->
 # OxyDrop
 
-**Phone-Camera Hypoxemia Screening Under a Distant Flash: A Leave-One-Person-Out Evaluation With a Simulated Stress Test**
+**Phone-Camera Hypoxemia Screening Under a Distant Flash: A Leave-One-Person-Out Evaluation With a Simulated Optical Stress Test**
 
 Arav Jain, Heram Nagabhairu, Aarush Divakarla (Bentonville High School)
 
@@ -11,12 +11,12 @@ Arav Jain, Heram Nagabhairu, Aarush Divakarla (Bentonville High School)
 
 ## Overview
 
-OxyDrop is a reproducible evaluation harness, optical stress-test simulator, and lightweight screening model for detecting a drop below SpO2 90% from smartphone fingertip PPG relative to a person's own 60-second baseline.
+OxyDrop is a reproducible evaluation harness, optical stress-test simulator, and lightweight screening model for assessing baseline-relative low-oxygen screening from smartphone fingertip PPG using a personal 60-second baseline. The evaluation label is reference SpO2 below 90%, but neither the model output nor the app measures absolute SpO2.
 
-- **Evaluation harness (`python/oxydrop_ml/photon/`):** strict leave-one-person-out (LOSO) cross-validation with nested inner-fold selection, time-matched balanced accuracy (TM) that neutralises the elapsed-time shortcut of staircase protocols (clock-only scores 0.50), 2,000-draw person-bootstrap 95% intervals with paired differences against a fixed baseline, and label-permutation null controls.
+- **Evaluation harness (`python/oxydrop_ml/photon/`):** strict leave-one-person-out (LOSO) cross-validation with nested inner-fold selection, time-matched balanced accuracy (TM) that reduces, but does not eliminate, the elapsed-time shortcut of staircase protocols (only predictors constant within each scored time bin are guaranteed chance-level TM), 2,000-draw person-bootstrap 95% intervals with paired differences against a fixed baseline, and label-permutation null controls.
 - **Simulated distant-flash stress test (`PhotonTwin`):** band-integrated diffusion-theory forward model (Farrell et al., 1992; Prahl, 1998; Jacques, 1998; Jiang et al., 2013) modelling flash-to-lens separation across five in-family levels (L1 to L5) and one out-of-family level (X1) excluded from all training priors.
 - **Models (`python/oxydrop_ml/`, `models/`):**
-  - **PhotonDistill2** (primary distilled model): 3-seed MLP ensemble (widths 32, 2,435 parameters) on 39 causal baseline-relative window features, distilled fold-internally from the logistic chain on clean windows and a 3-feature DC-colour regression on simulated distant-flash copies, with a learned abstention head (JSON and ONNX exports).
+  - **PhotonDistill2** (primary distilled model): 3-seed MLP ensemble (widths 32, 2,435 parameters) on 39 causal window features (baseline-relative physiological and respiratory features, plus absolute signal-quality features), distilled fold-internally from the logistic chain on clean windows and a 3-feature DC-colour regression on simulated distant-flash copies, with a learned abstention head (JSON and ONNX exports).
   - **Logistic chain v1/v2** (`python/oxydrop/`): 19-feature physiological baseline (62 parameters).
   - **OxyNet + Hybrid** (`python/oxydrop_ml/model.py`): 167,588-parameter self-supervised 1D residual CNN and Mondrian conformal abstention experiments.
 
@@ -96,13 +96,13 @@ tests/fixtures/ Reference fixtures and two MIT-licensed Hoffman sample recording
 
 ## Datasets and Licensing
 
-Code in this repository is licensed under the [MIT License](LICENSE). Raw datasets are not redistributed; full provenance, access requirements, and usage constraints are documented in [DATA_LICENSES.md](DATA_LICENSES.md). For the small cohorts, the public release is aggregate-only for restricted datasets and keeps Hoffman person-level results separate from demographic attributes. It does not republish Hoffman age, sex, ethnicity, skin-tone colour or subject-level demographic/performance joins; cohort-level composition is in `results/SUBGROUPS.md` and demographic-free held-out performance is in `results/table_b_per_person.csv`.
+Code in this repository is licensed under the [MIT License](LICENSE). Raw datasets are not redistributed; two MIT-licensed Hoffman mean-RGB traces are included as parity fixtures. Full provenance, access requirements, and usage constraints are documented in [DATA_LICENSES.md](DATA_LICENSES.md). For the small cohorts, the public release is aggregate-only for restricted datasets and keeps Hoffman person-level results separate from demographic attributes. It does not republish Hoffman age, sex, ethnicity, skin-tone colour or subject-level demographic/performance joins; cohort-level composition is in `results/SUBGROUPS.md` and demographic-free held-out performance is in `results/table_b_per_person.csv`.
 
 - **UW Hoffman et al. (2022)** (MIT): 6 participants, 12 fingertip recordings, pulse-oximeter SpO2 reference.
 - **BUT PPG v2.0** (CC BY 4.0): 3,840 smartphone PPG clips from 38 participants with ECG reference for heart-rate validation.
 - **MTHS** (CC BY-NC-ND 4.0, non-commercial research): 62 participants, normoxic fingertip video; aggregates only.
 - **OpenOximetry** (PhysioNet credentialed): contact red/IR PPG with arterial SaO2 and skin-tone metadata; used for CNN pretraining and held-out skin-tone analysis; aggregates only.
-- **PhysioNet PTT-PPG, BIDMC, apnoea neck PPG, and moshekam exercise PPG** (MIT): unlabeled pretraining windows and exercise false-alarm evaluation.
+- **PhysioNet PTT-PPG, BIDMC, apnoea neck PPG, and moshekam exercise PPG** (dataset-specific terms; moshekam is MIT): unlabeled pretraining windows and exercise false-alarm evaluation.
 
 The logistic chain (`models/weights.json`) and PhotonDistill2 (`models/distill.json`, `results/photon/distill2_weights.json`) are fit on Hoffman data (MIT) only. The earlier CNN weights (`models/hybrid_R_s*.json`, `models/oxynet.onnx`) were trained on MTHS and OpenOximetry and are **not** under the MIT license; their redistribution rights are unresolved and no reuse or redistribution licence is granted; exclude them from submission packages unless the rights holders confirm permission (see [models/WEIGHTS_LICENSE.md](models/WEIGHTS_LICENSE.md) and [DATA_LICENSES.md](DATA_LICENSES.md)).
 
@@ -112,7 +112,7 @@ If you use this code, evaluation harness, or paper, please cite:
 
 ```bibtex
 @misc{jain2026oxydrop,
-  title  = {Phone-Camera Hypoxemia Screening Under a Distant Flash: A Leave-One-Person-Out Evaluation With a Simulated Stress Test},
+  title  = {Phone-Camera Hypoxemia Screening Under a Distant Flash: A Leave-One-Person-Out Evaluation With a Simulated Optical Stress Test},
   author = {Jain, Arav and Nagabhairu, Heram and Divakarla, Aarush},
   year   = {2026},
   url    = {https://github.com/aravhawk/oxydrop}
