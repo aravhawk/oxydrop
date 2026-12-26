@@ -177,6 +177,20 @@ def test_augmentation_shapes_baseline_consistency_and_identity(world):
     assert lf.shape == lrgb.shape and np.isfinite(lf).all() and np.isfinite(bf[ok]).all() and np.abs(df - 1 / FS).max() > 1e-3
 
 
+def test_colour_mix_preserves_contact_baselines():
+    # One unchanged and one mixed red/IR window. Both lack a blue wavelength.
+    cfg = AugCfg(**{k: 0.0 for k in AugCfg().to_dict() if k.startswith('p_')})
+    cfg.p_cmix = 0.5
+    mask = np.array([[True, True, False]] * 2)
+    lrgb = np.tile([4., 3., 0.], (2, 450, 1))
+    base = np.zeros((2, 9))
+    base[:, :3] = [4., 3., np.nan]
+    x, _, b = augment_batch(lrgb, base, mask, np.random.default_rng(4), cfg)
+    assert np.array_equal(x[0], lrgb[0]) and not np.array_equal(x[1], lrgb[1])
+    np.testing.assert_allclose(b[:, :2], x[:, 0, :2])
+    assert np.isnan(b[:, 2]).all()
+
+
 def test_ssl_never_uses_excluded_subjects_and_logs_a_curve(tmp_path):
     n = 600
     r = np.random.default_rng(0)
