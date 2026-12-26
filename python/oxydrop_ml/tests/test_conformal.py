@@ -9,7 +9,7 @@ import pytest
 from scipy.special import expit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from oxydrop_ml import conformal as C, export_conformal as EC   # noqa: E402
+from oxydrop_ml import conformal as C, export_conformal as EC, metrics as M   # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 RES = ROOT / 'results' / 'ml'
@@ -81,6 +81,26 @@ def test_counts_are_consistent():
     m = C.metrics_from_counts(c)
     assert m['coverage'] == pytest.approx((N0 + N1 + L0 + L1) / 900)
     assert m['share_normal'] + m['share_low'] + m['share_unsure'] == pytest.approx(1.0)
+
+
+def test_ranked_curve_matches_scalar_person_bootstrap():
+    # Ties straddle cutoffs and drawing people with unequal window counts changes k.
+    subj = np.array([2, 1, 2, 3, 1, 2])
+    conf = np.array([.9, .9, .2, .7, .7, .7])
+    y = np.array([1, 0, 0, 1, 1, 0])
+    pred = np.array([0, 0, 1, 1, 0, 1])
+    grid = [1., .05, .5]
+    curve = C.ranked_curve(conf, y, pred, subj, grid, B=31, seed=7)
+    assert curve.coverage.tolist() == grid
+    for row in curve.itertuples():
+        def top(idx):
+            k = max(1, round(row.coverage * len(idx)))
+            return idx[np.argsort(-conf[idx], kind='stable')[:k]]
+
+        acc = M.person_bootstrap(subj, lambda i: (pred == y)[top(i)].mean(), B=31, seed=7)
+        alert = M.person_bootstrap(subj, lambda i: (pred * y)[top(i)].sum() / max(y[i].sum(), 1), B=31, seed=7)
+        assert (row.acc, row.acc_lo, row.acc_hi) == (acc['point'], acc['lo'], acc['hi'])
+        assert (row.alert_share_all, row.alert_lo, row.alert_hi) == (alert['point'], alert['lo'], alert['hi'])
 
 
 # ------------------------------------------------------------------------------------------------ nested protocol
