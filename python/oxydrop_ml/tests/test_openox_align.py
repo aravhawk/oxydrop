@@ -79,3 +79,24 @@ def test_limited_generate_requires_explicit_output(monkeypatch, tmp_path):
     raw = _mock_one_encounter(monkeypatch, tmp_path)
     with pytest.raises(ValueError, match='explicit --out'):
         openox_align.generate(str(raw), limit=1)
+
+
+@pytest.mark.parametrize('limit,out', [(1, 'active.csv'), (0, None), (-1, 'debug.csv')])
+def test_diagnostic_run_rejects_active_output_or_invalid_limit(monkeypatch, tmp_path, limit, out):
+    raw = _mock_one_encounter(monkeypatch, tmp_path)
+    monkeypatch.chdir(tmp_path)
+    active = tmp_path / 'active.csv'
+    active.write_text('existing alignment')
+    monkeypatch.setenv('OXY_OPENOX_ALIGN', str(active))
+    with pytest.raises(ValueError, match='--limit'):
+        openox_align.generate(str(raw), out, limit=limit)
+    assert active.read_text() == 'existing alignment'
+
+
+def test_diagnostic_write_preserves_existing_neighbor(monkeypatch, tmp_path):
+    raw = _mock_one_encounter(monkeypatch, tmp_path)
+    out = tmp_path / 'debug.csv'
+    neighbor = tmp_path / 'debug.csv.tmp'
+    neighbor.write_text('unrelated data')
+    openox_align.generate(str(raw), str(out), limit=1)
+    assert out.exists() and neighbor.read_text() == 'unrelated data'

@@ -22,6 +22,7 @@ import argparse
 import glob
 import os
 import sys
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -122,16 +123,18 @@ def choose_lag(ppg: np.ndarray, ref: np.ndarray, grid=range(-30, 31)) -> dict:
 def generate(raw=None, out=None, min_corr=0.20, min_overlap=180, min_margin=0.02, limit=None):
     """Write the alignment CSV and return its frame."""
     raw = raw or os.environ.get('OXY_OPENOX', f'{OXY_DATA}/openox')
-    explicit_out = out is not None
-    out = out or os.environ.get('OXY_OPENOX_ALIGN', f'{OXY_DATA}/openox_align.csv')
+    active = os.environ.get('OXY_OPENOX_ALIGN', f'{OXY_DATA}/openox_align.csv')
+    if limit is not None:
+        if limit <= 0:
+            raise ValueError('--limit must be positive')
+        if not out or os.path.realpath(out) == os.path.realpath(active):
+            raise ValueError('--limit is diagnostic only: pass an explicit --out path distinct from the active alignment CSV')
+    out = out or active
     rows = []
     paths = sorted(glob.glob(f'{raw}/waveforms/*/*_ppg.hea'))
     if not paths:
         raise FileNotFoundError(f'no OpenOximetry PPG headers under {raw}/waveforms')
-    if limit:
-        if not explicit_out:
-            raise ValueError('--limit is diagnostic only: pass an explicit --out path so the active alignment CSV is not overwritten')
-        paths = paths[:limit]
+    paths = paths[:limit]
     for k, hea in enumerate(paths):
         e = os.path.basename(hea)[:-8]
         base = hea[:-4]
@@ -162,10 +165,12 @@ def generate(raw=None, out=None, min_corr=0.20, min_overlap=180, min_margin=0.02
     ans = pd.DataFrame(rows)
     if not ans['corr'].notna().any():
         raise RuntimeError('no encounter produced a usable alignment correlation; not overwriting the alignment CSV')
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    tmp = out + '.tmp'
-    ans.to_csv(tmp, index=False)
-    os.replace(tmp, out)
+    parent = os.path.dirname(os.path.abspath(out))
+    os.makedirs(parent, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=parent) as staging:
+        tmp = os.path.join(staging, 'alignment.csv')
+        ans.to_csv(tmp, index=False)
+        os.replace(tmp, out)
     print(f'wrote {out}: {int(ans.aligned.sum())}/{len(ans)} aligned')
     return ans
 
@@ -174,7 +179,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--raw', help='OpenOximetry root (default OXY_OPENOX)')
     ap.add_argument('--out', help='output CSV (default OXY_OPENOX_ALIGN)')
-    ap.add_argument('--limit', type=int, help='debug: process only this many encounters')
+    ap.add_argument('--limit', type=int, help='process a positive number of encounters for diagnostics (requires a separate --out)')
     ap.add_argument('--min-corr', type=float, default=0.20)
     ap.add_argument('--min-overlap', type=int, default=180)
     ap.add_argument('--min-margin', type=float, default=0.02)
