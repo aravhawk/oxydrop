@@ -76,6 +76,50 @@ def test_labels_at_a_lag_use_the_reference_after_the_window():
     assert np.isnan(O.labels_at(pd.DataFrame(dict(rec=['q'], t_start=[10])), refs, 0)[0])
 
 
+def test_equal_saturations_are_separate_draws():
+    windows = pd.DataFrame(dict(subject='p', rec='r', t_start=[60, 62, 64, 120, 122], has_sao2_draw=True,
+                                sao2_draw=90., pred_R=[80., 82., 90., 98., 100.], pred_P=[90., 90., np.nan, 90., 90.]))
+    draws = pd.DataFrame(dict(subject='p', rec='r', sample=[1, 2], t0=[70., 130.], t1=[71., 131.], sao2=90.))
+    scored = O.draw_level(windows, draws)
+    assert sorted(scored.pred_R) == [81., 99.]
+    assert scored.n_windows.tolist() == [2, 2]
+
+
+def test_comparisons_and_group_limits_use_scored_people():
+    d = pd.DataFrame(dict(subject=list('abcdefghij'), y=[85., 95.] * 5, monk_group=['7+'] * 5 + ['1-3'] * 5,
+                          ita_group='mid tertile'))
+    for name in list(O.MODELS) + list(O.BASELINES):
+        d['pred_' + name] = d.y + 1
+    d.loc[0, ['pred_R', 'pred_train_mean']] = [np.nan, 60.]
+    d.loc[5, 'y'] = 65.  # Five scored people in the light group, only four in the ARMS range.
+    d.loc[5, d.columns.str.startswith('pred_')] = 66.
+    overall = O.overall_rows(d, 'test', 'y', B=10)
+    assert all(r['n_people'] == r['n_windows'] == 9 and r['mae'] == 1 for r in overall)
+    assert all(r['diff_model_minus_baseline'] == 0 for r in O.paired_rows(d, 'test', 'y', B=10))
+    rows, gaps = O.skin_rows(d, 'test', 'y', B=10, models=['R'])
+    dark = next(r for r in O.suppress_small(rows) if r['group'] == '7+')
+    assert dark['n_people'] == 4 and dark['suppressed'] and np.isnan(dark['mae'])
+    light = next(r for r in rows if r['group'] == '1-3')
+    assert light['mae'] == 1 and np.isnan(light['arms_70_100'])
+    assert all(g['n_dark'] == 4 and not g['estimable'] and np.isnan(g['gap']) for g in gaps if g['scheme'] == 'monk')
+
+
+def test_report_handles_suppressed_contact_and_ratio_groups(tmp_path):
+    from oxydrop_ml.openox_spo2_md import report
+    for path in RES.glob('openox_spo2_*.csv'):
+        data = pd.read_csv(path)
+        if path.stem in ('openox_spo2_contact_bias', 'openox_spo2_ror_all_people'):
+            data.loc[0, 'n_people'] = 4
+            data = pd.DataFrame(O.suppress_small(data.to_dict('records')))
+        if path.stem == 'openox_spo2_gaps':
+            data.loc[data.scheme == 'ita', 'estimable'] = False
+            data.loc[data.scheme == 'ita', ['gap', 'lo', 'hi', 'dark_value', 'light_value']] = np.nan
+        data.to_csv(tmp_path / path.name, index=False)
+    report(tmp_path)
+    md = (tmp_path / 'OPENOX_SPO2.md').read_text()
+    assert md.count('| 4 | suppressed |') == 2 and '+nan' not in md
+
+
 # ------------------------------------------------------------------------------------------------ the aggregation on a synthetic world
 def synth_world(tmp, rng, n_people=14):
     subj = [f'p{i}' for i in range(n_people)]
@@ -100,8 +144,8 @@ def synth_world(tmp, rng, n_people=14):
     json.dump(dict(train_mean=88.0, a=90.0, b=-10.0, n_train=1000, n_train_people=60), open(tmp / 'baseline_params.json', 'w'))
     people.to_parquet(tmp / 'people.parquet')
     df[['subject', 'rec', 't_start', 'abs_ror_RG', 'monk', 'ita']].assign(y=df.sao2).to_parquet(tmp / 'all_people.parquet')
-    dr = pd.DataFrame(dict(sample=np.arange(n_people * 4), t0=0.0, t1=1.0, sao2=rng.uniform(70, 100, n_people * 4), spo2_dev=rng.uniform(70, 100, n_people * 4), rec=[f'r{i // 4}' for i in range(n_people * 4)],
-                           subject=[subj[i // 4] for i in range(n_people * 4)], monk=np.repeat(monk, 4), ita=np.repeat(ita, 4), aligned=True))
+    dr = df.loc[df.has_sao2_draw, ['subject', 'rec', 'monk', 'ita', 't_start', 'sao2_draw']].rename(columns={'t_start': 't0', 'sao2_draw': 'sao2'})
+    dr = dr.assign(sample=np.arange(len(dr)), t1=dr.t0 + 1, spo2_dev=rng.uniform(70, 100, len(dr)), aligned=True)
     dr.to_parquet(tmp / 'draws_all.parquet')
 
 

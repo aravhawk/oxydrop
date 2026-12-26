@@ -33,7 +33,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
     __package__ = 'oxydrop_ml'
 
-from . import metrics as M
+from . import WIN_S, metrics as M
 
 B_DEFAULT = 2000
 B_AUC = 300                      # AUROC bootstraps are the slow ones (ranking of every window per resample)
@@ -41,6 +41,7 @@ LAG_SENS = list(range(-10, 61, 5))
 MODELS = {'R': 'hybrid R members (3 seeds, mean), the deployed family', 'P': 'plain CNN P members (3 seeds, mean)', 'stageB': 'stage-B warm-up checkpoint (OpenOx only)'}
 BASELINES = {'train_mean': 'mean SaO2 of the other OpenOx people', 'ror_textbook': 'textbook 110 - 25 R, R = exp(abs_ror_RG), clipped to [70, 100]',
              'ror_calibrated': 'OLS of SaO2 on abs_ror_RG fit on the other OpenOx people (clipped to [60, 100])'}
+PREDICTORS = [*MODELS, *BASELINES]
 PRIMARY = 'R'
 MONK_ORDER = ['1-3', '4-6', '7+']
 ITA_ORDER = ['darkest tertile', 'mid tertile', 'lightest tertile']
@@ -243,11 +244,19 @@ def boot_stat(df, ycol, pcol, key, B, seed=0):
     return dict(point=b['point'], lo=b['lo'], hi=b['hi'])
 
 
+def _scored_rows(df, ycol, models=PREDICTORS):
+    """Keep the same finite label/prediction pairs for every predictor in a comparison."""
+    cols = [ycol] + ['pred_' + name for name in models]
+    return df[np.isfinite(df[cols].to_numpy()).all(axis=1)]
+
+
 def overall_rows(df, label, ycol, B):
     """Pooled metrics with person-bootstrap intervals, for every model and baseline on the same windows."""
     rows = []
-    d = df[np.isfinite(df[ycol].values)]
-    for name in list(MODELS) + list(BASELINES):
+    d = _scored_rows(df, ycol)
+    if d.empty:
+        raise ValueError(f'No jointly scored rows for {label}')
+    for name in PREDICTORS:
         pc = 'pred_' + name
         r = dict(label=label, model=name, n_windows=int(len(d)), n_people=int(d.subject.nunique()), prevalence_lt90=float((d[ycol] < 90).mean()))
         for k in ('mae', 'bias', 'arms', 'arms_70_100', 'auroc_lt90'):
@@ -262,7 +271,7 @@ def overall_rows(df, label, ycol, B):
 def paired_rows(df, label, ycol, B):
     """Paired person bootstrap of the MAE difference (model minus baseline; negative = model better)."""
     rows = []
-    d = df[np.isfinite(df[ycol].values)]
+    d = _scored_rows(df, ycol)
     y, s = d[ycol].values, d.subject.values
     for m in MODELS:
         for b in list(BASELINES) + [k for k in MODELS if k != m]:
@@ -305,18 +314,22 @@ def suppress_small(rows, n_col='n_people', keep=('label', 'scheme', 'group', 'mo
 def skin_rows(df, label, ycol, B, models=None):
     """Per-group metrics (person-bootstrap CI) and dark-minus-light gaps (independent person bootstraps per group)."""
     rows, gaps = [], []
-    models = models or (list(MODELS) + list(BASELINES))
-    d = df[np.isfinite(df[ycol].values)]
+    models = models or PREDICTORS
+    d = _scored_rows(df, ycol, models)
     for scheme, col, order, dark, light in (('monk', 'monk_group', MONK_ORDER, '7+', '1-3'), ('ita', 'ita_group', ITA_ORDER, ITA_ORDER[0], ITA_ORDER[2])):
         for g in order + ['unknown']:
             sub = d[d[col] == g]
             if not len(sub):
                 continue
+            n_arms = sub.loc[sub[ycol].between(70, 100), 'subject'].nunique()
             for name in models:
                 pc = 'pred_' + name
                 r = dict(label=label, scheme=scheme, group=g, model=name, n_people=int(sub.subject.nunique()), n_windows=int(len(sub)))
                 for k in ('mae', 'bias', 'arms_70_100', 'auroc_lt90'):
-                    b = boot_stat(sub, ycol, pc, k, B) if sub.subject.nunique() >= 2 else dict(point=err_metrics(sub[ycol].values, sub[pc].values)[k], lo=np.nan, hi=np.nan)
+                    if k == 'arms_70_100' and n_arms < MIN_GROUP:
+                        r[k] = r[k + '_lo'] = r[k + '_hi'] = np.nan
+                        continue
+                    b = boot_stat(sub, ycol, pc, k, B)
                     r[k], r[k + '_lo'], r[k + '_hi'] = b['point'], b['lo'], b['hi']
                 rows.append(r)
         for name in models:
@@ -326,9 +339,8 @@ def skin_rows(df, label, ycol, B, models=None):
                 nd, nl = gd.subject.nunique(), gl.subject.nunique()
                 ok = nd >= MIN_GROUP and nl >= MIN_GROUP
                 if ok:
-                    ed, el = gd[[ycol, pc, 'subject']].dropna(), gl[[ycol, pc, 'subject']].dropna()
-                    bd = M.person_bootstrap(ed.subject.values, lambda i: err_metrics(ed[ycol].values[i], ed[pc].values[i], auc=False)[k], B=B, seed=1)
-                    bl = M.person_bootstrap(el.subject.values, lambda i: err_metrics(el[ycol].values[i], el[pc].values[i], auc=False)[k], B=B, seed=2)
+                    bd = M.person_bootstrap(gd.subject.values, lambda i: err_metrics(gd[ycol].values[i], gd[pc].values[i], auc=False)[k], B=B, seed=1)
+                    bl = M.person_bootstrap(gl.subject.values, lambda i: err_metrics(gl[ycol].values[i], gl[pc].values[i], auc=False)[k], B=B, seed=2)
                     diff = bd['boot'] - bl['boot']
                     gaps.append(dict(label=label, scheme=scheme, model=name, metric=k, dark=dark, light=light, n_dark=nd, n_light=nl, dark_value=bd['point'], light_value=bl['point'],
                                      gap=bd['point'] - bl['point'], lo=float(np.nanpercentile(diff, 2.5)), hi=float(np.nanpercentile(diff, 97.5)), estimable=True))
@@ -338,13 +350,17 @@ def skin_rows(df, label, ycol, B, models=None):
     return rows, gaps
 
 
-def draw_level(df, B):
+def draw_level(df, draws):
     """Direct-ABG secondary test: one row per blood-gas draw (mean prediction of the windows that contain the draw marker)."""
-    d = df[df.has_sao2_draw & np.isfinite(df.sao2_draw.values)].copy()
-    d['draw_key'] = d.rec.astype(str) + '|' + d.sao2_draw.round(4).astype(str)
-    agg = {c: 'mean' for c in df.columns if c.startswith('pred_')}
-    g = d.groupby('draw_key').agg(subject=('subject', 'first'), sao2_draw=('sao2_draw', 'first'), n_windows=('t_start', 'size'), **{c: (c, 'mean') for c in agg}).reset_index()
-    return g
+    preds = [c for c in df.columns if c.startswith('pred_')]
+    windows = df.loc[df.has_sao2_draw, ['subject', 'rec', 't_start', *preds]]
+    windows = windows[np.isfinite(windows[preds].to_numpy()).all(axis=1)]
+    markers = draws.loc[np.isfinite(draws.sao2), ['subject', 'rec', 'sample', 't0', 't1', 'sao2']]
+    d = windows.merge(markers, on=['subject', 'rec'])
+    # Match the inclusive marker interval in data.openox.build, including windows spanning two draws.
+    d = d[(d.t_start <= d.t1) & (d.t_start + WIN_S >= d.t0)]
+    return d.groupby(['subject', 'rec', 'sample'], as_index=False).agg(
+        sao2_draw=('sao2', 'first'), n_windows=('t_start', 'size'), **{c: (c, 'mean') for c in preds})
 
 
 def contact_bias(draws, people, cuts, B):
@@ -400,8 +416,8 @@ def lag_rows(df, lagjson):
         rows.append(dict(kind='estimate', method=method, lag=j['lag'], n_encounters=j['n_enc'], confident=bool(j['confident']), ci_lo=(j['ci'] or [np.nan, np.nan])[0], ci_hi=(j['ci'] or [np.nan, np.nan])[1]))
     for L in sorted({int(c.replace('y_lag', '')) for c in df.columns if c.startswith('y_lag') and c != 'y_lagstar' and c.replace('y_lag', '').lstrip('-').isdigit()}):
         c = f'y_lag{L}'
-        d = df[np.isfinite(df[c].values)]
-        for name in list(MODELS) + list(BASELINES):
+        d = _scored_rows(df, c)
+        for name in PREDICTORS:
             m = err_metrics(d[c].values, d['pred_' + name].values)
             rows.append(dict(kind='sensitivity', method=name, lag=L, mae=m['mae'], bias=m['bias'], arms_70_100=m['arms_70_100'], auroc_lt90=m['auroc_lt90'], n=m['n']))
     return rows
@@ -423,7 +439,7 @@ def analyze(out_dir, res_dir, B=B_DEFAULT):
         pr += paired_rows(dfg, label, ycol, B)
         r, g = skin_rows(dfg, label, ycol, B)
         sk += r; gp += g
-    dd = draw_level(dfg, B)
+    dd = draw_level(dfg, draws)
     ddg = group_frame(dd, people, cuts)
     ddg['y_draw'] = ddg.sao2_draw
     ov += overall_rows(ddg, 'abg_draws', 'y_draw', B)
@@ -433,7 +449,8 @@ def analyze(out_dir, res_dir, B=B_DEFAULT):
     cb, cg = contact_bias(draws, people, cuts, B)
     ra = ror_all_people(allp, people, cuts, B)
     # contact display against SaO2 on the held-out windows (device reference), lag-star label
-    dev = dfg[np.isfinite(dfg.y_lagstar.values) & np.isfinite(dfg.spo2_ref.values)]
+    dev = _scored_rows(dfg, 'y_lagstar')
+    dev = dev[np.isfinite(dev.spo2_ref)]
     devm = err_metrics(dev.y_lagstar.values, dev.spo2_ref.values)
     dv = draws[np.isfinite(draws.sao2.values)].copy()
     dv = dv.sort_values(['rec', 't0'])
