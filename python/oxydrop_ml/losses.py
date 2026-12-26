@@ -32,9 +32,11 @@ def spo2_loss(pred, logvar, y, mask, w, huber_w=0.5):
     if not ok.any():
         return pred.sum() * 0.0
     lv = logvar.clamp(LOGVAR_MIN, LOGVAR_MAX)
-    d = pred - torch.nan_to_num(y, nan=0.0)
+    # Mask before arithmetic: squaring a substituted float maximum overflows even on excluded rows.
+    yy = torch.where(ok, y, 0.0)
+    d = pred - yy
     nll = 0.5 * (lv + d ** 2 * torch.exp(-lv))
-    hub = F.huber_loss(pred, torch.nan_to_num(y, nan=0.0), reduction='none', delta=2.0)
+    hub = F.huber_loss(pred, yy, reduction='none', delta=2.0)
     per = (nll + huber_w * hub) * w
     return (per * ok).sum() / (w * ok).sum().clamp_min(1e-6)
 
@@ -43,7 +45,7 @@ def low_loss(logit, y, mask, w, pos_weight=1.0, focal=0.0):
     ok = mask & torch.isfinite(y)
     if not ok.any():
         return logit.sum() * 0.0
-    yy = torch.nan_to_num(y, nan=0.0)
+    yy = torch.where(ok, y, 0.0)
     bce = F.binary_cross_entropy_with_logits(logit, yy, reduction='none')
     cw = torch.where(yy > 0.5, torch.as_tensor(pos_weight, device=logit.device, dtype=logit.dtype), torch.ones_like(logit))
     if focal > 0:
