@@ -76,17 +76,34 @@ def _norm_rec(s):
 def load_scores(path, ref):
     """Read one score file and align it to `ref` (eval_windows()). Returns a DataFrame with ref's columns + score, pred, answer, conf (+ spo2_hat...)."""
     d = pd.read_csv(path)
-    d['rec'] = _norm_rec(d['rec']); d['t'] = d['t'].astype(int)
-    d = d[d.t >= 60].drop_duplicates(['rec', 't'])
-    m = ref[['rec', 't']].merge(d, on=['rec', 't'], how='left', validate='one_to_one')
-    if m['score'].isna().any() or m['pred'].isna().any():
-        raise ValueError(f'{path.name}: {int(m["score"].isna().sum())} of {len(ref)} evaluated windows have no score')
+    d['rec'] = _norm_rec(d['rec'])
+    if not (d.t % 1 == 0).all():
+        raise ValueError(f'{path.name}: expected whole-second window starts')
+    d = d[d.t >= 60]
+    if d.duplicated(['rec', 't']).any():
+        raise ValueError(f'{path.name}: duplicate recording and window start')
+    if d.rec.equals(ref.rec) and d.t.equals(ref.t):
+        m = d
+    else:
+        m = ref[['rec', 't']].merge(d, on=['rec', 't'], how='left', validate='one_to_one')
+    bad = ~np.isfinite(m['score']) | ~m['pred'].isin([0, 1])
+    if bad.any():
+        raise ValueError(f'{path.name}: {bad.sum()} of {len(ref)} windows lack a finite score or binary prediction')
     out = ref.copy()
     out['score'] = m['score'].astype(float).values
     out['pred'] = m['pred'].astype(int).values
-    ans = m['answer'] if 'answer' in m else pd.Series(True, index=m.index)
-    out['answer'] = (ans.astype(str).str.lower().isin(['true', '1', '1.0'])).values
+    if 'answer' in m:
+        ans = m['answer']
+        if not pd.api.types.is_bool_dtype(ans):
+            ans = ans.astype(str).str.lower().map({'true': True, 'false': False, '1': True, '0': False, '1.0': True, '0.0': False})
+        if ans.isna().any():
+            raise ValueError(f'{path.name}: expected boolean answers')
+        out['answer'] = ans.values
+    else:
+        out['answer'] = True
     out['conf'] = (m['conf'].astype(float) if 'conf' in m else (m['score'] - 0.5).abs()).values
+    if not np.isfinite(out['conf']).all():
+        raise ValueError(f'{path.name}: expected finite confidence')
     for c in ('spo2_hat', 'spo2_lo', 'spo2_hi'):
         if c in m:
             out[c] = m[c].astype(float).values

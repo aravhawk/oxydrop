@@ -168,9 +168,11 @@ def windows_to_tensor(lrgb, dt, base=None, mask=None):
     N, L, _ = lrgb.shape
     assert L >= WIN, 'need at least one full window'
     m = np.ones((N, 3), bool) if mask is None else np.asarray(mask, bool)
-    mf = m.astype(np.float64)
+    if not m.all():
+        # Multiplication by zero would propagate NaN into the summed beat trace.
+        lrgb = np.where(m[:, None, :], lrgb, 0.0)
     b = np.full((N, len(BASE)), np.nan) if base is None else np.asarray(base, np.float64).reshape(N, len(BASE))
-    ac = causal_ac(lrgb) * mf[:, None, :]
+    ac = causal_ac(lrgb)
     dc = ema(lrgb, DC_TAU)
     bt = beat_trace(ac, m)
     sl = slice(L - WIN, L)
@@ -188,7 +190,7 @@ def windows_to_tensor(lrgb, dt, base=None, mask=None):
     x[:, 4] = ror_rel[..., 0]; x[:, 5] = ror_rel[..., 1]; x[:, 6] = ok_f
     dcr = dc[:, sl] - b0[:, None, 0:3]
     dcr[np.broadcast_to(bnan[:, None, 0:3], dcr.shape)] = 0.0
-    x[:, 7:10] = np.moveaxis(dcr * mf[:, None, :], -1, 1)
+    x[:, 7:10] = np.moveaxis(dcr * m[:, None, :], -1, 1)
     # ABS features of the window
     lw = lrgb[:, sl]
     dcm = lw.mean(1)
@@ -197,10 +199,11 @@ def windows_to_tensor(lrgb, dt, base=None, mask=None):
     with np.errstate(invalid='ignore', divide='ignore'):
         rm = (ror * ok[:, :, None]).sum(1) / cnt[:, None]
     rm[cnt == 0] = np.nan
+    rm[~(m[:, :1] & m[:, 1:])] = np.nan
     bf = ok_f.mean(1)
     peak_w = bt['peak'][:, sl]
     absf = np.concatenate([dcm, lac, rm, bf[:, None], peak_w.sum(1)[:, None].astype(float), _window_hr(peak_w)[:, None]], 1)
-    absf[:, 0:3][~m] = np.nan; absf[:, 3:6][~m] = np.nan; absf[:, 7][~m[:, 2]] = np.nan
+    absf[:, 0:3][~m] = np.nan; absf[:, 3:6][~m] = np.nan
     # side vector
     s = np.zeros((N, len(SIDE)))
     for k in range(2):

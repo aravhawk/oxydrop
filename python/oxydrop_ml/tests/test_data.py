@@ -240,3 +240,105 @@ def test_pretrain_windows_and_input_tensor():
     assert x.shape == (3, 10, WIN) and np.all(x[:, 2:] == 0) and np.allclose(x[:, 0], np.asarray(ac[:3, :, 0], np.float32))
     flat, vf, _ = P._windows_from([np.full(40 * FS, 1000.0), np.full(40 * FS, 1000.0)], 5)
     assert len(flat) == 0
+
+
+def test_resample_drops_frames_until_clock_recovers():
+    t = np.array([0, 3, 1, 2, 3, 4])
+    values = np.array([0, 3, 99, 99, 99, 4])
+    out, dt = W.resample_uniform(t, values[:, None], fs=1)
+    np.testing.assert_array_equal(out[:, 0], [0, 1, 2, 3])
+    np.testing.assert_array_equal(dt, [3, 3, 3, 1])
+
+
+@pytest.mark.parametrize('n', [0, 1, 2])
+def test_irregular_preserves_short_clips_even_when_every_frame_stalls(n):
+    rgb = np.arange(n * 3).reshape(n, 3)
+    out, dt = W.simulate_irregular(rgb, np.random.default_rng(7), p_stall=1)
+    assert out.shape == rgb.shape and dt.shape == (n,)
+    np.testing.assert_array_equal(out, np.repeat(rgb[:1], n, axis=0))
+    np.testing.assert_allclose(dt, 1 / FS)
+
+
+@pytest.mark.parametrize('fs', [0, -1, np.nan, np.inf])
+def test_resample_rejects_invalid_grid_rate(fs):
+    with pytest.raises(ValueError, match='fs'):
+        W.resample_uniform([0, 1], np.ones((2, 3)), fs)
+
+
+@pytest.mark.parametrize('missing', [0, 1, 2])
+def test_masked_nan_wavelength_cannot_change_beats_or_ratios(missing):
+    lr = synth()
+    mask = np.ones((1, 3), bool)
+    mask[0, missing] = False
+    lr[:, missing] = np.nan
+    x, s, a = F.windows_to_tensor(lr[None], np.full((1, L), 1 / FS), np.ones((1, 9)), mask)
+    assert np.isfinite(x).all() and np.isfinite(s).all() and a[0, 8] > .9
+    for k in (0, 1):
+        if missing in (0, k + 1):
+            assert np.isnan(a[0, 6 + k]) and s[0, k] == 0 and not x[0, 4 + k].any()
+        else:
+            assert np.isfinite(a[0, 6 + k])
+
+
+def test_default_baselines_are_recording_local(tmp_path):
+    w = W.ShardWriter('mths', tmp_path)
+    wins = pd.DataFrame(dict(t_start=[0, 2, 4], in_baseline=True))
+    for k in range(2):
+        w.add(str(k), f'rec{k}', synth(n=450) + k, np.full(450, 1 / FS), wins)
+    ws = w.finalize()
+    assert ws.meta.has_base.all()
+    assert ws.meta.base_dc_R.iloc[3] - ws.meta.base_dc_R.iloc[0] == pytest.approx(1, abs=1e-5)
+
+
+def test_rebuilding_shard_invalidates_cached_tensors(tmp_path):
+    ws = _mini_shard(tmp_path)
+    ws.build_tensor_cache()
+    rebuilt = _mini_shard(tmp_path)
+    with pytest.raises(FileNotFoundError):
+        rebuilt.cached()
+
+
+def test_mths_short_recording_does_not_break_other_recordings(tmp_path):
+    from oxydrop_ml.data import mths
+
+    for i, n in enumerate([200, 450]):
+        np.save(tmp_path / f'signal_{i}.npy', np.exp(synth(n=n)))
+        np.save(tmp_path / f'label_{i}.npy', np.tile([70, 98], (15, 1)))
+    ws = mths.build(tmp_path, tmp_path / 'shard')
+    assert len(ws) == 3 and set(ws.meta.rec) == {'mths_1'}
+
+
+@pytest.mark.parametrize('shape', [(300, 2), (300, 3)])
+def test_shard_rejects_misaligned_frame_data_before_appending(tmp_path, shape):
+    w = W.ShardWriter('mths', tmp_path)
+    wins = pd.DataFrame(dict(t_start=[0]))
+    with pytest.raises(ValueError):
+        w.add('a', 'bad', np.zeros(shape), np.ones(299 if shape[1] == 3 else 300), wins)
+    w.add('b', 'good', synth(n=300), np.full(300, 1 / FS), wins)
+    ws = w.finalize()
+    assert len(ws) == 1 and ws.meta.rec_start.iloc[0] == 0
+
+
+def test_resample_empty_recording_and_single_frame_have_no_intervals():
+    for n in (0, 1):
+        out, dt = W.resample_uniform(np.arange(n), np.ones((n, 3)))
+        assert out.shape == (0, 3) and dt.shape == (0,)
+
+
+def test_negative_window_start_is_outside_recording(tmp_path):
+    w = W.ShardWriter('mths', tmp_path)
+    w.add('a', 'rec', synth(n=300), np.full(300, 1 / FS), pd.DataFrame(dict(t_start=[-1, 0])))
+    assert w.finalize().meta.t_start.tolist() == [0]
+
+
+def test_resample_rejects_nonfinite_timestamps():
+    with pytest.raises(ValueError, match='timestamp'):
+        W.resample_uniform([0, np.nan, 2], np.zeros((3, 3)))
+
+
+def test_default_baselines_do_not_pool_same_recording_name_across_people(tmp_path):
+    w = W.ShardWriter('mths', tmp_path)
+    wins = pd.DataFrame(dict(t_start=[0, 2, 4], in_baseline=True))
+    for subject in ('a', 'b'):
+        w.add(subject, 'session1', synth(n=450), np.full(450, 1 / FS), wins)
+    assert w.finalize().meta.base_key.nunique() == 2

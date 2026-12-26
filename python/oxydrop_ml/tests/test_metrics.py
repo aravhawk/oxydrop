@@ -141,3 +141,16 @@ def test_fold_summary_and_gap():
     assert g['gap'] > 0 and abs(g['gap'] - np.mean([0.19, 0.08, 0.27])) < 1e-12
     e = M.train_vs_test_gap([1.0, 1.2], [3.0, 2.8], higher_is_better=False)       # errors: test larger than train = over-fit = positive
     assert e['gap'] > 0
+
+
+@pytest.mark.parametrize('scores', [[], [np.nan], [np.inf]])
+def test_classification_without_answered_windows(scores):
+    result = M.classification_metrics(np.zeros(len(scores)), scores)
+    assert result['n'] == 0
+    assert all(np.isnan(result[k]) for k in ('acc', 'bacc', 'auroc', 'ece', 'brier'))
+
+
+def test_classification_excludes_missing_scores_before_thresholding():
+    result = M.classification_metrics([1, 0, 0], [.75, .75, np.nan])
+    assert result['n'] == 2 and result['acc'] == .5 and result['spec'] == 0
+    assert result['brier'] == .3125

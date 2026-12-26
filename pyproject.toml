@@ -42,6 +42,9 @@ dev = [
 where = ["python"]
 include = ["oxydrop*", "oxydrop_ml*"]
 
+[tool.setuptools.package-data]
+oxydrop_ml = ["optics_data/hemoglobin_prahl.csv", "optics_data/SOURCES.md"]
+
 [tool.pytest.ini_options]
 pythonpath = ["python"]
 testpaths = ["python/oxydrop_ml/tests"]

@@ -26,12 +26,17 @@ def estimate_hr(x, fs=FS, f_lo=None):
     x = np.asarray(x, float)
     out = dict(hr=np.nan, hr_acf=np.nan, sqi=0.0, acf=0.0, valid=False)
     n = len(x)
-    if n < MIN_SEC * fs or np.std(x) < 1e-9:
+    # The score reads the second harmonic through 2 * F_HI.
+    if not np.isfinite(fs) or fs < 4 * F_HI or not 0 < f_lo <= F_HI:
+        return out
+    if n < MIN_SEC * fs or not np.isfinite(x).all() or np.std(x) < 1e-9:
         return out
     xc = x - x.mean()
     P = np.abs(np.fft.rfft(xc * np.hanning(n), n=NFFT))
     df = fs / NFFT
     k0, k1 = int(np.ceil(f_lo / df)), int(np.floor(F_HI / df))
+    if k0 > k1:
+        return out
     ks = np.arange(k0, k1 + 1)
     score = P[ks] + 0.7 * P[2 * ks]
     kb = ks[np.argmax(score)]

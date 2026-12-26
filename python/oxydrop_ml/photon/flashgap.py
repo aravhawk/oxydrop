@@ -411,6 +411,8 @@ def rec_features(rgb):
     from oxydrop import chain
     from oxydrop.features import rec_feats
     t, D = chain.deltas(rgb)
+    if not len(t):
+        return t.astype(int), np.empty((0, len(COLS)))
     lg, ac = rec_feats(rgb)
     Q = quality_feats(rgb, lg, ac, t)
     Rf = _ffill_base(t, resp_feats(lg, ac, t))

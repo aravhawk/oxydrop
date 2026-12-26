@@ -42,15 +42,19 @@ def ece(y, p, n_bins=10):
 
 
 def classification_metrics(y, score, thr=0.5, pred=None):
-    """accuracy, balanced accuracy, sensitivity, specificity, AUROC, ECE, Brier for a binary label and a probability-like score."""
-    y = np.asarray(y).astype(int); score = np.asarray(score, float)
-    p = (score > thr).astype(int) if pred is None else np.asarray(pred).astype(int)
+    """Binary classification metrics over labelled, answered windows only."""
+    y = np.asarray(y); score = np.asarray(score, float)
+    p = score > thr if pred is None else np.asarray(pred)
+    ok = np.isfinite(y) & np.isfinite(score) & np.isfinite(p)
+    if not ok.all():
+        y, score, p = y[ok], score[ok], p[ok]
+    probability = len(score) > 0 and score.min() >= 0 and score.max() <= 1
     tp = int(((y == 1) & (p == 1)).sum()); tn = int(((y == 0) & (p == 0)).sum())
     n1 = int((y == 1).sum()); n0 = int((y == 0).sum())
     sens = tp / n1 if n1 else np.nan; spec = tn / n0 if n0 else np.nan
-    return dict(n=len(y), n_pos=n1, acc=(tp + tn) / max(len(y), 1), bacc=np.nanmean([sens, spec]) if (n1 or n0) else np.nan, sens=sens, spec=spec,
-                auroc=auroc(y, score), ece=ece(y, score) if np.nanmin(score) >= 0 and np.nanmax(score) <= 1 else np.nan,
-                brier=float(np.mean((score - y) ** 2)) if np.nanmin(score) >= 0 and np.nanmax(score) <= 1 else np.nan)
+    return dict(n=len(y), n_pos=n1, acc=(tp + tn) / len(y) if len(y) else np.nan, bacc=np.nanmean([sens, spec]) if (n1 or n0) else np.nan, sens=sens, spec=spec,
+                auroc=auroc(y, score), ece=ece(y, score) if probability else np.nan,
+                brier=float(np.mean((score - y) ** 2)) if probability else np.nan)
 
 
 # ------------------------------------------------------------------------------------------------ heart rate and SpO2
