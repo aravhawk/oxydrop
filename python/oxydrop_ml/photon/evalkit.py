@@ -163,21 +163,21 @@ class Boot:
     def auroc(self, score):
         """(point, boot [B]) AUROC. Bootstrap people are integer weights, so weighted ranks give the same statistic as duplicated rows."""
         score = np.asarray(score, float)
-        point = M.auroc(self.y, score)
+        valid = np.isfinite(score)
         u, inv = np.unique(score, return_inverse=True)
         pos = np.zeros((self.P, len(u))); neg = np.zeros((self.P, len(u)))
         for i, r in enumerate(self.rows):
+            r = r[valid[r]]
             np.add.at(pos[i], inv[r], self.y[r] == 1)
             np.add.at(neg[i], inv[r], self.y[r] == 0)
-        out = np.empty(self.B)
-        chunk = 200
-        for a in range(0, self.B, chunk):
-            z = slice(a, min(a + chunk, self.B))
-            pw = self.W[z] @ pos; nw = self.W[z] @ neg
-            below = np.cumsum(nw, axis=1) - nw
-            den = pw.sum(1) * nw.sum(1)
-            out[z] = np.where(den > 0, (pw * (below + 0.5 * nw)).sum(1) / np.maximum(den, 1e-300), np.nan)
-        return point, out
+        # wins[i, j] counts positives of person i above negatives of j, giving ties half credit.
+        # A draw repeats each such pair w[i] * w[j] times, including within-person pairs.
+        wins = pos @ (np.cumsum(neg, axis=1) - 0.5 * neg).T
+        weights = np.vstack([np.ones(self.P), self.W])  # point estimate, then bootstrap draws
+        num = ((weights @ wins) * weights).sum(axis=1)
+        den = (weights @ pos.sum(axis=1)) * (weights @ neg.sum(axis=1))
+        out = np.divide(num, den, out=np.full_like(num, np.nan), where=den > 0)
+        return float(out[0]), out[1:]
 
 
 def ci(v, alpha=0.05):
