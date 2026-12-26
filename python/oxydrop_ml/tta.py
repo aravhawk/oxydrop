@@ -11,8 +11,10 @@ import numpy as np
 
 
 def _groups(rec):
-    rec = np.asarray(rec)
-    return {r: np.nonzero(rec == r)[0] for r in np.unique(rec)}
+    # Group once, preserving input order for equal timestamps within a recording.
+    keys, inv, counts = np.unique(rec, return_inverse=True, return_counts=True)
+    order = np.argsort(inv, kind='stable')
+    return dict(zip(keys, np.split(order, counts.cumsum()[:-1])))
 
 
 def baseline_median(feat, rec, t_start, in_base):
@@ -29,7 +31,8 @@ def baseline_median(feat, rec, t_start, in_base):
 
 
 def causal_mean(feat, rec, t_start, k):
-    """Trailing mean over the last k rows (ordered by t_start) of the same recording; the first rows use the rows that exist. k = 1 returns feat."""
+    """Trailing mean over the last k rows (ordered by t_start) of the same recording; the first rows use the rows that exist. k = 1 returns feat.
+    A nonfinite score invalidates only its own feature while it remains in the window."""
     feat = np.asarray(feat, float)
     if k <= 1:
         return feat.copy()
@@ -38,10 +41,15 @@ def causal_mean(feat, rec, t_start, k):
     for r, idx in _groups(rec).items():
         o = idx[np.argsort(t_start[idx], kind='stable')]
         v = feat[o]
-        c = np.cumsum(np.concatenate([np.zeros((1,) + v.shape[1:]), v], axis=0), axis=0)
+        missing = ~np.isfinite(v)
+        v[missing] = 0.0  # Keep the running sum usable after a missing score leaves the window.
+        c = np.cumsum(np.concatenate([np.zeros_like(v[:1]), v]), axis=0)
         n = np.arange(1, len(o) + 1)
         lo = np.maximum(n - k, 0)
         s = c[n] - c[lo]
+        if missing.any():
+            counts = np.cumsum(np.concatenate([np.zeros_like(missing[:1]), missing]), axis=0)
+            s[counts[n] != counts[lo]] = np.nan
         out[o] = s / (n - lo).reshape((-1,) + (1,) * (v.ndim - 1))
     return out
 
