@@ -107,18 +107,21 @@ def report(res):
     L.append('')
     gR = gp[(gp.label == 'lag_star') & (gp.model == 'R') & (gp.scheme == 'ita') & (gp.metric == 'mae')].iloc[0]
     gB = gp[(gp.label == 'lag_star') & (gp.model == 'R') & (gp.scheme == 'ita') & (gp.metric == 'bias')].iloc[0]
-    L.append(f'The CNN\'s bias is {gB.dark_value:+.2f} points in the darkest ITA tertile and {gB.light_value:+.2f} in the lightest (gap {gB.gap:+.2f} [{gB.lo:+.2f}, {gB.hi:+.2f}]): the sign agrees with the contact oximeter bias below, but the interval contains zero.\n')
-    L.append(f'With {int(gR.n_dark)} and {int(gR.n_light)} people per ITA group the CNN\'s dark-minus-light MAE gap is {gR.gap:+.2f} [{gR.lo:+.2f}, {gR.hi:+.2f}]: the interval contains zero, so no skin-tone gap is detected, and it is too wide to rule out a gap of a point or two. The Monk 7+ group has {int(g[(g.scheme == "monk") & (g.group == "7+")].n_people.max())} held-out people, so the Monk gap cannot be estimated on this set. (The amendment counted one Monk 7+ person from the first recording; the person-level median used here gives two.)\n')
+    if gB.estimable and gR.estimable and (g.group == '7+').any():
+        L.append(f'The CNN\'s bias is {gB.dark_value:+.2f} points in the darkest ITA tertile and {gB.light_value:+.2f} in the lightest (gap {gB.gap:+.2f} [{gB.lo:+.2f}, {gB.hi:+.2f}]): the sign agrees with the contact oximeter bias below, but the interval contains zero.\n')
+        L.append(f'With {int(gR.n_dark)} and {int(gR.n_light)} people per ITA group the CNN\'s dark-minus-light MAE gap is {gR.gap:+.2f} [{gR.lo:+.2f}, {gR.hi:+.2f}]: the interval contains zero, so no skin-tone gap is detected, and it is too wide to rule out a gap of a point or two. The Monk 7+ group has {int(g[(g.scheme == "monk") & (g.group == "7+")].n_people.max())} held-out people, so the Monk gap cannot be estimated on this set. (The amendment counted one Monk 7+ person from the first recording; the person-level median used here gives two.)\n')
     L.append('### Bias of the contact oximeter itself, by skin tone (all blood-gas draws, no model involved)\n')
     L.append('Display SpO2 at the draw minus blood-gas SaO2, person bootstrap. This is the reference problem a camera model trained on pulse-oximeter labels would inherit.\n')
-    rows = [[r.scheme.upper(), r.group, int(r.n_people), f'{int(r.n_draws):,}', f'{r.bias:+.2f} [{r.lo:+.2f}, {r.hi:+.2f}]'] for _, r in cb.iterrows()]
+    rows = [[r.scheme.upper(), r.group, int(r.n_people), 'suppressed' if r.suppressed else f'{int(r.n_draws):,}',
+             'suppressed' if r.suppressed else f'{r.bias:+.2f} [{r.lo:+.2f}, {r.hi:+.2f}]'] for _, r in cb.iterrows()]
     L.append(table(rows, ['scale', 'group', 'people', 'draws', 'display minus SaO2, points [95% CI]']))
     L.append('')
     rows = [[r.scheme.upper(), f'{r.dark} minus {r.light}', f'{int(r.n_dark)} vs {int(r.n_light)}', f'{r.gap:+.2f} [{r.lo:+.2f}, {r.hi:+.2f}]' if r.estimable else 'not estimable'] for _, r in cg.iterrows()]
     L.append(table(rows, ['scale', 'contrast', 'people', 'bias gap [95% CI]']))
     L.append('')
     L.append('### Textbook ratio-of-ratios by skin tone (all aligned OpenOx people, no fitted parameter, descriptive)\n')
-    rows = [[r.scheme.upper(), r.group, int(r.n_people), f'{int(r.n_windows):,}', f'{f2(r.mae)} [{f2(r.mae_lo)}, {f2(r.mae_hi)}]', f'{f2(r.bias)} [{f2(r.bias_lo)}, {f2(r.bias_hi)}]'] for _, r in ra.iterrows()]
+    rows = [[r.scheme.upper(), r.group, int(r.n_people), 'suppressed' if r.suppressed else f'{int(r.n_windows):,}',
+             'suppressed' if r.suppressed else ci2(r, 'mae'), 'suppressed' if r.suppressed else ci2(r, 'bias')] for _, r in ra.iterrows()]
     L.append(table(rows, ['scale', 'group', 'people', 'windows', 'MAE [95% CI]', 'bias [95% CI]']))
     L.append('')
     L.append('## Limits\n')
