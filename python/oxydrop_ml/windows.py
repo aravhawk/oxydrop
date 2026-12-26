@@ -36,8 +36,16 @@ def resample_uniform(t, X, fs=FS):
     (a causal resampler emits grid sample i when the later of the two frames arrives, so it knows this interval); a dropped frame or a stall
     shows up as a run of large dt."""
     t = np.asarray(t, float); X = np.asarray(X, float)
-    keep = np.concatenate([[True], np.diff(t) > 0])                     # drop non-increasing timestamps
-    t, X = t[keep], X[keep]
+    if not np.isfinite(fs) or fs <= 0:
+        raise ValueError('fs must be positive and finite')
+    if t.ndim != 1 or X.ndim != 2 or len(t) != len(X) or not np.isfinite(t).all():
+        raise ValueError('expected one finite timestamp per frame')
+    if len(t) < 2:
+        return X[:0], np.empty(0)
+    # After a clock rollback, compare with the last accepted frame.
+    if not (np.diff(t) > 0).all():
+        keep = np.r_[True, t[1:] > np.maximum.accumulate(t[:-1])]
+        t, X = t[keep], X[keep]
     tt = np.arange(t[0], t[-1], 1.0 / fs)
     out = np.stack([np.interp(tt, t, X[:, c]) for c in range(X.shape[1])], 1)
     d = np.diff(t)                                                       # d[j] = t[j+1] - t[j], the interval that brackets grid samples in [t[j], t[j+1])
@@ -51,11 +59,15 @@ def simulate_irregular(rgb30, rng, jitter=0.15, p_stall=0.002, stall_s=(0.15, 0.
     linear interpolation of the clean trace at those times; then it is mapped back to the uniform grid exactly like real data.
     Returns (rgb30', dt30') of the same length (truncated / edge-held)."""
     rgb30 = np.asarray(rgb30, float); n = len(rgb30)
+    if n < 2:
+        return rgb30.copy(), np.full(n, 1.0 / FS)
     m = int(n * 1.1) + 10
     iv = (1.0 / FS) * np.clip(1.0 + jitter * rng.standard_normal(m), 0.4, 3.0)
     iv = iv * np.where(rng.random(m) < p_drop, 2.0, 1.0)
     iv = iv + np.where(rng.random(m) < p_stall, rng.uniform(*stall_s, m), 0.0)
     t = np.concatenate([[0.0], np.cumsum(iv)]); t = t[t <= (n - 1) / FS]
+    if len(t) < 2:
+        return np.repeat(rgb30[:1], n, axis=0), np.full(n, 1.0 / FS)
     src = np.stack([np.interp(t, np.arange(n) / FS, rgb30[:, c]) for c in range(rgb30.shape[1])], 1)
     out, dt = resample_uniform(t, src)
     if len(out) < n:
@@ -82,7 +94,7 @@ def mean_label(series, t_start, win_s=WIN_S, min_valid=5, hz=1):
 LABEL_COLS = {
     'hr_ref': np.nan, 'has_hr': False, 'spo2_ref': np.nan, 'has_spo2': False, 'low': np.nan, 'has_low': False,
     'sao2': np.nan, 'has_sao2': False, 'sao2_draw': np.nan, 'has_sao2_draw': False, 'q_expert': np.nan, 'has_q': False,
-    'monk': np.nan, 'ita': np.nan, 'fitz': np.nan, 'skin_group': '', 'eval': True, 'in_baseline': False, 'base_key': '',
+    'monk': np.nan, 'ita': np.nan, 'fitz': np.nan, 'skin_group': '', 'eval': True, 'in_baseline': False,
 }
 
 
@@ -93,7 +105,7 @@ class ShardWriter:
         self.ds = ds
         self.dir = out_dir or os.path.join(DATA_DIR, ds)
         os.makedirs(self.dir, exist_ok=True)
-        for f in ('series.f32', 'dt.f16'):
+        for f in ('series.f32', 'dt.f16', 'x.f16.npy', 's.f32.npy'):
             p = os.path.join(self.dir, f)
             if os.path.exists(p):
                 os.remove(p)
@@ -107,10 +119,18 @@ class ShardWriter:
 
     def add(self, subject, rec, lrgb, dt, wins, mask=(True, True, True), **rec_meta):
         """lrgb [n, 3] float log-RGB at 30 Hz, dt [n] seconds, wins: DataFrame with at least t_start (s) and any LABEL_COLS columns.
-        Windows with t_start + WIN_S > n/30 s are dropped. Returns the number of windows kept."""
+        Only full windows inside the recording are kept. A shared baseline across clips requires an explicit base_key.
+        Returns the number of windows kept."""
         lrgb = np.asarray(lrgb, np.float32); n = len(lrgb)
+        dt = np.asarray(dt, np.float16)
+        if lrgb.shape != (n, 3) or dt.shape != (n,):
+            raise ValueError('expected log-RGB [n, 3] and one frame interval per sample')
         w = wins.copy()
-        w = w[(w.t_start * FS + WIN <= n)].reset_index(drop=True)
+        if w.empty and 't_start' not in w:
+            w['t_start'] = pd.Series(dtype=int)
+        w = w[(w.t_start >= 0) & (w.t_start * FS + WIN <= n)].reset_index(drop=True)
+        if 'base_key' not in w:
+            w['base_key'] = f'{self.ds}_rec_{len(self.recs)}'
         for c, v in LABEL_COLS.items():
             if c not in w:
                 w[c] = v
@@ -121,7 +141,7 @@ class ShardWriter:
         w['m0'], w['m1'], w['m2'] = bool(mask[0]), bool(mask[1]), bool(mask[2])
         for k, v in rec_meta.items():
             w[k] = v
-        self._s.write(lrgb.tobytes()); self._d.write(np.asarray(dt, np.float16).tobytes())
+        self._s.write(lrgb.tobytes()); self._d.write(dt.tobytes())
         self.recs.append(dict(ds=self.ds, subject=str(subject), rec=str(rec), offset=self.n, length=n, **rec_meta))
         self.n += n
         self.frames.append(w)

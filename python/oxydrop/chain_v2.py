@@ -3,13 +3,15 @@ Decisions: 'HYPOXIC' / 'normal' / 'unsure' (low confidence) / 'nolock' (pulse no
 import json
 import numpy as np
 from .features_v2 import win_feats, rec_feats, FS
-from .chain import FUSION, CAL, WIN, STEP, BAND, _lr
+from .chain import FUSION, CAL, WIN, STEP, BAND, _baseline, _forward_fill, _lr
 
 
 def deltas(rgb):
     """Returns window starts t, deltas X (n,19), and valid flags. Invalid windows have NaN features (forward-filled, never used for the baseline)."""
     lg, ac = rec_feats(rgb)
     n = len(rgb) // FS
+    if n < WIN:
+        return np.empty(0), np.empty((0, len(FUSION))), np.empty(0, bool), np.empty((0, 2))
     rows, valid, aux = [], [], []
     for s in range(0, n - WIN + 1, STEP):
         f = win_feats(lg, ac, (s + WIN) * FS)
@@ -18,11 +20,8 @@ def deltas(rgb):
         aux.append((f['_hr_est'], f['_sqi']))
     A = np.array(rows, float); t, X = A[:, 0], A[:, 1:]
     valid = np.array(valid)
-    for j in range(X.shape[1]):
-        for i in range(1, len(X)):
-            if np.isnan(X[i, j]):
-                X[i, j] = X[i - 1, j]
-    base = np.nanmedian(X[t + WIN <= CAL], 0)
+    base = _baseline(X[valid & (t + WIN <= CAL)])
+    X = _forward_fill(X)
     if np.isnan(base).any():
         # no baseline for some feature (e.g. the pulse never locked during the 60 s calibration, such as a resting HR below the 51 bpm band edge):
         # the whole recording is 'nolock' rather than being scored against a missing baseline

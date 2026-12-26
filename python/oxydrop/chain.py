@@ -12,21 +12,34 @@ FUSION = ['hr', 'rmssd', 'sdnn', 'rr_amp', 'rr_ibi', 'pi_R', 'pi_G', 'pi_B', 'be
 CAL, WIN, STEP, BAND = 60, 10, 2, 0.10   # calibration seconds, window, hop, default abstain half-width
 
 
+def _forward_fill(X):
+    # Leading gaps stay missing until the calibration median is available.
+    indices = np.where(np.isfinite(X), np.arange(len(X))[:, None], 0)
+    return X[np.maximum.accumulate(indices, axis=0), np.arange(X.shape[1])]
+
+
+def _baseline(X):
+    base = np.full(len(FUSION), np.nan)
+    present = np.isfinite(X).any(axis=0)
+    if present.any():
+        base[present] = np.nanmedian(X[:, present], axis=0)
+    return base
+
+
 def deltas(rgb):
     """Window start times and calibration-relative features. Causal forward fill, then calibration-median fill."""
     lg, ac = rec_feats(rgb)
     n = len(rgb) // FS
+    if n < WIN:
+        return np.empty(0), np.empty((0, len(FUSION)))
     rows = []
     for s in range(0, n - WIN + 1, STEP):
         f = win_feats(lg, ac, (s + WIN) * FS)
         rows.append([s] + [f.get(c, np.nan) for c in FUSION])
     A = np.array(rows, float)
     t, X = A[:, 0], A[:, 1:]
-    for j in range(X.shape[1]):
-        for i in range(1, len(X)):
-            if np.isnan(X[i, j]):
-                X[i, j] = X[i - 1, j]
-    base = np.nanmedian(X[t + WIN <= CAL], 0)
+    X = _forward_fill(X)
+    base = _baseline(X[t + WIN <= CAL])
     return t, np.where(np.isnan(X), base, X) - base
 
 
@@ -42,8 +55,20 @@ def infer(rgb, weights, band=BAND):
     """rgb (N,3) at 30 fps -> list of (window_start_s, p_hypoxic, 'HYPOXIC'|'normal'|'unsure') for windows with t >= 60 s."""
     t, X = deltas(rgb)
     p = 0.5 * (_lr(weights['hr'], X[:, :1]) + _lr(weights['fusion'], X))
-    return [(int(ti), float(pi), 'unsure' if abs(pi - .5) < band else ('HYPOXIC' if pi > .5 else 'normal'))
-            for ti, pi in zip(t, p) if ti >= CAL]
+    rgb = np.asarray(rgb)
+    out = []
+    for ti, pi in zip(t, p):
+        if ti < CAL:
+            continue
+        start = int(ti) * FS
+        window = rgb[start:start + WIN * FS]
+        # Filter start-up transients can look like beats even on constant frames.
+        if not np.isfinite(pi) or abs(pi - .5) < band or (window == window[0]).all():
+            label = 'unsure'
+        else:
+            label = 'HYPOXIC' if pi > .5 else 'normal'
+        out.append((int(ti), float(pi), label))
+    return out
 
 
 def fit(recs, exclude_sid=None):

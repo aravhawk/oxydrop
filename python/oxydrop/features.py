@@ -24,7 +24,12 @@ def resp_rate(x, fs):
 
 def rec_feats(rgb):
     """rgb: (N,3) per-frame mean R,G,B on a 0-255 scale. Returns log-intensity and its causal band-passed version."""
+    rgb = np.asarray(rgb)
+    if rgb.ndim != 2 or rgb.shape[1] != 3 or not np.isfinite(rgb).all():
+        raise ValueError('expected finite RGB frames with shape (N, 3)')
     lg = np.log(np.clip(rgb, 1e-3, None) + 1.0)
+    if not len(lg):
+        return lg, lg.copy()
     ac = np.stack([sosfilt(SOS_CARDIAC, lg[:, c]) for c in range(3)], 1)
     return lg, ac
 

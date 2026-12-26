@@ -58,11 +58,9 @@ def thresholds(z, y, alpha, method='mondrian'):
         t1 = -q_high(-z[y == 1], alpha)                    # s(x, 1) = 1 - p, its order is that of -z: contains 1 iff z >= -q
         return float(t0), float(t1)
     if method == 'marginal':
-        p = expit(z)
-        q = q_high(np.where(y == 1, 1.0 - p, p), alpha)
-        if not np.isfinite(q) or q >= 1.0:
-            return np.inf, -np.inf
-        return float(logit(q)) if q > 0 else -np.inf, float(logit(1.0 - q)) if q < 1 else -np.inf
+        # Sigmoid preserves rank. Stay in logit space to avoid rounding to 0 or 1.
+        q = q_high(np.where(y == 1, -z, z), alpha)
+        return q, -q
     raise ValueError(method)
 
 

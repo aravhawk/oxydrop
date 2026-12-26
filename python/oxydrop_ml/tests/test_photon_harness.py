@@ -162,3 +162,31 @@ def test_winner_report_is_generated_from_table_csv(tmp_path, monkeypatch):
     assert f'{r.tm_bacc:.3f} [{r.tm_lo:.3f}, {r.tm_hi:.3f}]' in text
     assert 'No candidate beats logistic chain v1' in text
     assert 'No skin-tone claim' in text
+
+
+@pytest.mark.parametrize('bad', [dict(t=60.5), dict(score=np.inf), dict(pred=.5), dict(pred=2),
+                                 dict(answer='maybe'), dict(conf=np.nan)])
+def test_load_scores_rejects_malformed_evaluation_rows(tmp_path, bad):
+    ref = pd.DataFrame(dict(rec=['a'], t=[60]))
+    path = tmp_path / 'scores.csv'
+    row = dict(rec='a', t=60, score=.9, pred=1, answer=True)
+    pd.DataFrame([row | bad]).to_csv(path, index=False)
+    with pytest.raises(ValueError):
+        E.load_scores(path, ref)
+
+
+def test_load_scores_rejects_conflicting_predictions_for_one_window(tmp_path):
+    ref = pd.DataFrame(dict(rec=['a'], t=[60]))
+    path = tmp_path / 'scores.csv'
+    pd.DataFrame(dict(rec=['a', 'hof_a'], t=60, score=[.1, .9], pred=[0, 1])).to_csv(path, index=False)
+    with pytest.raises(ValueError, match='duplicate'):
+        E.load_scores(path, ref)
+
+
+def test_load_scores_aligns_unordered_windows_and_accepts_binary_answers(tmp_path):
+    ref = pd.DataFrame(dict(rec=['a', 'a'], t=[60, 62]))
+    path = tmp_path / 'scores.csv'
+    pd.DataFrame(dict(rec=['hof_a', 'a'], t=[62, 60], score=[.1, .9],
+                      pred=[0, 1], answer=[0, 1])).to_csv(path, index=False)
+    aligned = E.load_scores(path, ref)
+    assert aligned.score.tolist() == [.9, .1] and aligned.answer.tolist() == [True, False]

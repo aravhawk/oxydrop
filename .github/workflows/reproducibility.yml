@@ -39,6 +39,13 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[ml,onnx,dev]"
 
+      - name: Verify the wheel includes the optical constants
+        run: |
+          target=$(mktemp -d)
+          trap 'rm -rf "$target"' EXIT
+          python -m pip install --no-deps --target "$target" .
+          (cd "$target" && python -c 'from oxydrop_ml import spectra')
+
       - name: Verify artifact hashes
         run: python scripts/check_artifacts.py
 
