@@ -180,25 +180,36 @@ def acc_at_coverage(cov, acc, target):
 
 
 def ranked_at_coverage(conf, y, pred, target):
-    """Accuracy and alert share of the top `target` share of windows by confidence (a coverage-exact, non-nested control)."""
-    y = np.asarray(y).astype(int); pred = np.asarray(pred).astype(int)
-    k = max(1, int(round(target * len(y))))
-    o = np.argsort(-np.asarray(conf, float), kind='stable')[:k]
-    a = np.zeros(len(y), bool); a[o] = True
+    """Accuracy and alert share at one or more confidence-ranked coverage targets."""
+    y = np.asarray(y, int); pred = np.asarray(pred, int)
+    # Every cutoff is a prefix of the same stable ranking, including ties.
+    order = np.argsort(-np.asarray(conf, float), kind='stable')
+    correct = (pred == y)[order]
+    alerts = ((pred == 1) & (y == 1))[order]
     n1 = max(int((y == 1).sum()), 1)
-    return float((pred[a] == y[a]).mean()), float(((pred == 1) & (y == 1) & a).sum() / n1)
+    if np.isscalar(target):
+        k = max(1, int(round(target * len(y))))
+        return float(correct[:k].mean()), float(alerts[:k].sum() / n1)
+    if not len(y):
+        return np.full_like(target, np.nan, dtype=float), np.zeros_like(target, dtype=float)
+    k = np.clip(np.rint(np.asarray(target, float) * len(y)), 1, len(y)).astype(int)
+    return np.cumsum(correct)[k - 1] / k, np.cumsum(alerts)[k - 1] / n1
 
 
 def ranked_curve(conf, y, pred, subj, grid, B=B_DEFAULT, seed=0):
     """Selective-accuracy curve of a confidence score with person-bootstrap intervals; rows per coverage."""
-    rows = []
-    for c in grid:
-        st = lambda idx, c=c: ranked_at_coverage(conf[idx], y[idx], pred[idx], c)[0]
-        sa = lambda idx, c=c: ranked_at_coverage(conf[idx], y[idx], pred[idx], c)[1]
-        bt = M.person_bootstrap(subj, st, B=B, seed=seed)
-        ba = M.person_bootstrap(subj, sa, B=B, seed=seed)
-        rows.append(dict(coverage=float(c), acc=bt['point'], acc_lo=bt['lo'], acc_hi=bt['hi'], alert_share_all=ba['point'], alert_lo=ba['lo'], alert_hi=ba['hi']))
-    return pd.DataFrame(rows)
+    grid = np.asarray(list(grid), float)
+    acc, alert = ranked_at_coverage(conf, y, pred, grid)
+    people, rows = M._person_index(subj)
+    rng = np.random.default_rng(seed)
+    boot = np.empty((B, 2, len(grid)))
+    for b in range(B):
+        pick = rng.integers(0, len(people), len(people))
+        idx = np.concatenate([rows[i] for i in pick])
+        boot[b] = ranked_at_coverage(conf[idx], y[idx], pred[idx], grid)
+    (acc_lo, alert_lo), (acc_hi, alert_hi) = np.nanpercentile(boot, [2.5, 97.5], axis=0)
+    return pd.DataFrame(dict(coverage=grid, acc=acc, acc_lo=acc_lo, acc_hi=acc_hi,
+                             alert_share_all=alert, alert_lo=alert_lo, alert_hi=alert_hi))
 
 
 # ------------------------------------------------------------------------------------------------ inputs
