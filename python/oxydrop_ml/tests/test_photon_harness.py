@@ -79,6 +79,16 @@ def test_time_matched_bootstrap_matches_metrics_closed_form():
         assert boot[b] == pytest.approx(M.time_matched(ref.t.values[idx], ref.y.values[idx], pred[idx])['tm_bacc'])
 
 
+def test_auroc_bootstrap_matches_resampled_windows_with_ties_and_missing_scores():
+    ref = pd.DataFrame(dict(sid=['a', 'a', 'b', 'b', 'c', 'c'], t=[60, 62] * 3, y=[0, 1, 1, 0, 1, 0]))
+    score = np.array([.1, .8, .1, np.nan, np.inf, .5])
+    bt = E.Boot(ref, B=40, seed=0)
+    point, boot = bt.auroc(score)
+    assert point == M.auroc(ref.y, score)
+    expected = [M.auroc(ref.y, score, w=np.repeat(weights, 2)) for weights in bt.W]
+    np.testing.assert_array_equal(boot, expected)
+
+
 @pytest.mark.skipif(not HAVE_WINDOWS, reason='results/scores/windows.csv not present')
 def test_clock_only_score_is_chance_under_the_evaluator_and_null_flag(tmp_path):
     ref = E.eval_windows()
