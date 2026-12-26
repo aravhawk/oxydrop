@@ -478,12 +478,16 @@ def p2_report(a, runs, out, tag):
     from .baselines import hr_est as HE
     cache = os.environ.get('OXY_CACHE', os.path.dirname(DATA_DIR))
     cache_scores = os.path.join(cache, 'scores')
+    # The published report describes both cohorts. Never replace it with a partial run.
+    fr = HH.load_p2_inputs(out, cache_scores)
+    missing = {'butppg', 'mths'} - set(fr.ds)
+    if missing:
+        raise FileNotFoundError(f"Missing P2 scores for {', '.join(sorted(missing))}")
     z = np.load(os.path.join(cache, 'baselines', 'hr_raw_hoffman_6004.npz'))
     spec, valid = HE.select({k: z[k] for k in z.files}, *HE.SHIPPED_GATE)
     rules = HH.hoffman_rule_table(runs, spec, valid)
     rules.to_csv(os.path.join(out, f'hybrid_p2_rules{tag}.csv'), index=False)
     rule = rules.rule[rules.selected].iloc[0]
-    fr = HH.load_p2_inputs(out, cache_scores)
     tab, pairs, best = HH.p2_tables(fr, rule, B=a.B)
     tab.to_csv(os.path.join(out, f'hybrid_p2{tag}.csv'), index=False)
     pairs.to_csv(os.path.join(out, f'hybrid_p2_paired{tag}.csv'), index=False)

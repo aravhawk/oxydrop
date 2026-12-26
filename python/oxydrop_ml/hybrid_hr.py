@@ -74,7 +74,7 @@ def p2_frame(cnn_scores, base_scores):
 
 
 def p2_tables(frame, rule, B=2000, seed=0):
-    """Metrics with person-bootstrap CIs for the chosen rule and every baseline, per scope (all, butppg, mths), plus paired differences."""
+    """Metrics with person-bootstrap CIs for the chosen rule and every baseline, pooled and per available dataset, plus paired differences."""
     rows, pairs = [], []
     ests = {f'HYBRID_{rule}': apply_rule(rule, frame.cnn.values, frame.spec.values, frame.valid.values), 'cnn_alone': frame.cnn.values}
     for c in BASE_COLS:
@@ -83,22 +83,35 @@ def p2_tables(frame, rule, B=2000, seed=0):
     best = max(BASE_COLS, key=lambda c: M.hr_metrics(ests[c], ref)['within5_full'])
     for scope in ('all', 'butppg', 'mths'):
         m = np.ones(len(frame), bool) if scope == 'all' else ds == scope
+        if not m.any():
+            continue
         sub, rf = subj[m], ref[m]
+        # Share the same person draws across all models and pairs. Summing hit and label
+        # counts gives exactly the pooled within5_full of the resampled windows.
+        people, person = np.unique(sub, return_inverse=True)
+        draws = np.random.default_rng(seed).integers(len(people), size=(B, len(people)))
+        labelled = np.isfinite(rf)
+        totals = np.bincount(person, weights=labelled)
+        denominators = np.maximum(totals[draws].sum(axis=1), 1)
+        points, boot = {}, {}
         for name, e in ests.items():
             e = e[m]
             pooled = M.hr_metrics(e, rf)
-            bt = M.person_bootstrap(sub, lambda idx, e=e: M.hr_metrics(e[idx], rf[idx])['within5_full'], B=B, seed=seed)
-            per = [M.hr_metrics(e[sub == p], rf[sub == p])['within5_full'] for p in np.unique(sub)]
+            points[name] = pooled['within5_full']
+            hits = np.bincount(person, weights=labelled & (np.abs(e - rf) <= 5))
+            boot[name] = hits[draws].sum(axis=1) / denominators
+            lo, hi = np.percentile(boot[name], [2.5, 97.5])
+            per = hits / np.maximum(totals, 1)
             sm = M.summarize_folds(per, seed=seed)
-            rows.append(dict(scope=scope, model=name, within5_full=pooled['within5_full'], lo=bt['lo'], hi=bt['hi'], mae=pooled['mae'], doubling=pooled['doubling'],
+            rows.append(dict(scope=scope, model=name, within5_full=points[name], lo=lo, hi=hi, mae=pooled['mae'], doubling=pooled['doubling'],
                              halving=pooled['halving'], coverage=pooled['coverage'], fold_mean=sm['mean'], fold_sd=sm['sd'], n_people=len(per), n_windows=int(m.sum()),
                              is_best_baseline=(name == best)))
         for name in [f'HYBRID_{rule}'] + ['cnn_alone']:
             for bn in BASE_COLS + (['cnn_alone'] if name != 'cnn_alone' else []):
-                a, b = ests[name][m], ests[bn][m]
-                pb = M.paired_person_bootstrap(sub, lambda idx, a=a: M.hr_metrics(a[idx], rf[idx])['within5_full'], lambda idx, b=b: M.hr_metrics(b[idx], rf[idx])['within5_full'], B=B, seed=seed)
-                pairs.append(dict(scope=scope, model=name, baseline=bn, model_within5=pb['a'], baseline_within5=pb['b'], diff=pb['diff'], lo=pb['lo'], hi=pb['hi'],
-                                  verdict=('win' if pb['lo'] > 0 else 'loss' if pb['hi'] < 0 else 'tie'), is_best_baseline=(bn == best)))
+                lo, hi = np.percentile(boot[name] - boot[bn], [2.5, 97.5])
+                a, b = points[name], points[bn]
+                pairs.append(dict(scope=scope, model=name, baseline=bn, model_within5=a, baseline_within5=b, diff=a - b, lo=lo, hi=hi,
+                                  verdict=('win' if lo > 0 else 'loss' if hi < 0 else 'tie'), is_best_baseline=(bn == best)))
     return pd.DataFrame(rows), pd.DataFrame(pairs), best
 
 
@@ -113,4 +126,6 @@ def load_p2_inputs(res_dir, cache_scores, cnn_variant='full'):
         d = p2_frame(pd.read_csv(cp), pd.read_csv(bp))
         d['ds'] = ds
         parts.append(d)
+    if not parts:
+        raise FileNotFoundError('Missing P2 scores for butppg, mths')
     return pd.concat(parts, ignore_index=True)

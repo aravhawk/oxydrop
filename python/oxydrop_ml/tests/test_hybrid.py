@@ -30,6 +30,12 @@ def test_causal_mean_uses_only_past_windows_of_the_same_recording():
     assert np.allclose(tta.causal_mean(f[perm], rec[perm], t[perm], 3), out[perm])
 
 
+def test_causal_mean_recovers_when_missing_score_leaves_window():
+    x = np.array([[1., 10.], [np.nan, 20.], [3., 30.], [5., 40.]])
+    out = tta.causal_mean(x, ['a'] * 4, np.arange(4), 2)
+    np.testing.assert_allclose(out, [[1., 10.], [np.nan, 15.], [np.nan, 25.], [4., 35.]])
+
+
 def test_baseline_median_is_per_recording_and_calibration_removes_it():
     f = np.array([5., 7., 9., 100., 1., 3.])
     rec = np.array(['a', 'a', 'a', 'a', 'b', 'b'])
@@ -204,6 +210,21 @@ def test_hr_rules():
     assert np.allclose(HH.apply_rule('guard', cnn, spec), [70., 71., 90., 60.])          # 140 = 2 x 70 is a harmonic; 90 is not within 8 of 120 or 30
     assert np.allclose(HH.apply_rule('agree', cnn, spec), [140., 70.5, 90., 60.])
     assert np.allclose(HH.apply_rule('gate', cnn, np.array([np.nan] * 4), np.ones(4, bool)), cnn)     # no spectral answer: the CNN answers
+
+
+def test_p2_single_dataset_matches_window_level_paired_bootstrap():
+    from oxydrop_ml import hybrid_hr as HH, metrics as M
+    # Unequal clip counts and an abstention distinguish pooled accuracy from a mean over people.
+    frame = pd.DataFrame(dict(subject=list('abbccc'), ds='butppg', hr_ref=70., valid=True,
+                              cnn=[75., 90., 70., 90., 70., 70.], spec=[90., 70., 70., np.nan, 70., 90.]))
+    for col in HH.BASE_COLS:
+        frame[col] = frame.spec
+    tab, pairs, _ = HH.p2_tables(frame, 'cnn', B=37, seed=4)
+    assert set(tab.scope) == set(pairs.scope) == {'all', 'butppg'}
+    ref = M.paired_person_bootstrap(frame.subject, lambda i: M.hr_metrics(frame.cnn.values[i], frame.hr_ref.values[i])['within5_full'],
+                                    lambda i: M.hr_metrics(frame.spec.values[i], frame.hr_ref.values[i])['within5_full'], B=37, seed=4)
+    row = pairs[(pairs.scope == 'butppg') & (pairs.model == 'HYBRID_cnn') & (pairs.baseline == HH.BASE_COLS[0])].iloc[0]
+    assert (row['diff'], row.lo, row.hi) == (ref['diff'], ref['lo'], ref['hi'])
 
 
 def test_headline_hr_rule_always_contains_the_cnn():
