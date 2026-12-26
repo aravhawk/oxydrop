@@ -101,10 +101,13 @@ def report(res):
     L.append(f'* On the Hoffman phone data the classical estimators are the better ones on clean windows (spectral {f2(h.loc["spec", "mae"])}, autocorrelation {f2(h.loc["acf", "mae"])}, CNN {f2(h.loc["cnn", "mae"])}), and the full rule reaches {f2(h.loc[FULL, "mae"])} bpm. On all windows (clean or not) the rule reaches {f2(t[(t.dataset == "hoffman") & (t.scope == "all") & (t.variant == FULL)].iloc[0].mae)} bpm, {f2(t[(t.dataset == "hoffman") & (t.scope == "all") & (t.variant == "vote+harmonic+octave")].iloc[0].mae)} before the causal median of 5, which costs about 8 s of extra latency; the quality gate matters more than the median.')
     L.append('')
     L.append('## Per-subject spread (full rule)\n')
-    sp_mths = pd.read_csv(os.path.join(res, 'hr_vote_subject_spread.csv'))
+    has_mths = (t.dataset == 'mths').any()
     rows = []
     for ds in ('butppg', 'mths', 'hoffman'):
         if ds == 'mths':
+            if not has_mths:
+                continue
+            sp_mths = pd.read_csv(os.path.join(res, 'hr_vote_subject_spread.csv'))
             d = sp_mths[(sp_mths.variant == FULL) & (sp_mths.scope == 'clean')]
             if len(d):
                 r = d.iloc[0]
@@ -115,7 +118,9 @@ def report(res):
             worst = ', '.join(f'{r.subject} {f2(r.mae)}' for _, r in d.head(3).iterrows())
             rows.append([DS_TEXT[ds].split(' (')[0], len(d), f2(d.mae.mean()), f2(d.mae.std(ddof=1)), f2(d.mae.median()), f'{int((d.mae < 3).sum())} of {len(d)}', worst])
     L.append(table(rows, ['dataset', 'subjects with clean windows', 'mean of per-subject MAE', 'SD', 'median', 'subjects with MAE < 3 bpm', 'worst three (subject, MAE)']))
-    L.append('\nPer-subject tables for the CNN, spectral, P2 rule and full rule on BUT PPG (CC BY) and Hoffman (MIT): `hr_vote_per_subject.csv`. MTHS (CC BY-NC-ND, aggregates only) appears as the spread over its subjects in `hr_vote_subject_spread.csv`.\n')
+    mths_note = ('MTHS (CC BY-NC-ND, aggregates only) appears as the spread over its subjects in `hr_vote_subject_spread.csv`.'
+                 if has_mths else 'MTHS inputs were unavailable. This report omits MTHS and pooled results.')
+    L.append(f'\nPer-subject tables for the CNN, spectral, P2 rule and full rule on BUT PPG (CC BY) and Hoffman (MIT): `hr_vote_per_subject.csv`. {mths_note}\n')
     L.append('## Slow pulse (Hoffman person 4, about 43 to 48 bpm)\n')
     d = sp[(sp.dataset == 'hoffman')]
     rows = [[V_TEXT[r.variant], f2(r.mae), pct(r.within5), pct(r.doubling), f2(r.mean_estimate)] for _, r in d.iterrows()]
