@@ -90,7 +90,10 @@ def augment_batch(lrgb, base, mask, rng, cfg: AugCfg | None = None):
         E = cfg.s_cmix * rng.standard_normal((B, 3, 3)) * s[:, None, None]
         M = np.eye(3)[None] + E * (mf[:, :, None] * mf[:, None, :])        # only mix wavelengths that exist
         x = np.einsum('bij,blj->bli', M, x)
-        b[:, 0:3] = np.einsum('bij,bj->bi', M, b[:, 0:3])
+        # Missing wavelengths have NaN baselines. Even a zero matrix weight would spread them to present channels.
+        dc = b[:, :3]
+        mixed = np.einsum('bij,bj->bi', M, np.where(m, dc, 0.0))
+        b[:, :3] = np.where(m, mixed, dc)
     # 4. DC step (window-only)
     s = _sel(rng, B, cfg.p_dcstep)
     if s.any():
