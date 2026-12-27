@@ -79,6 +79,27 @@ cd paper && latexmk -pdf -interaction=nonstopmode OxyDrop_paper.tex
 bash scripts/reproduce_ml.sh <stage>
 ```
 
+## Agent setup
+
+Paste this into Claude Code, Codex, Grok Bot or another coding agent:
+
+```text
+Set up OxyDrop from https://github.com/aravhawk/oxydrop.git and verify it.
+
+1. git clone https://github.com/aravhawk/oxydrop.git && cd oxydrop
+2. Check that python3 --version is 3.12 or newer. Create a virtual environment
+   and activate it.
+3. python -m pip install -e ".[dev]"
+   No API keys, .env file or environment variables are needed.
+4. python scripts/check_artifacts.py
+   python scripts/render_docs.py --check
+   pytest python/oxydrop_ml/tests -q
+   python scripts/check_claims.py
+   All four must pass.
+Report any step that fails with its output. Do not edit source files, tests,
+committed results or generated documents.
+```
+
 ## Repository Structure
 
 ```
@@ -118,3 +139,7 @@ If you use this code, evaluation harness, or paper, please cite:
   url    = {https://github.com/aravhawk/oxydrop}
 }
 ```
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and pull request checks, [SECURITY.md](SECURITY.md) for private vulnerability reporting, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Code is licensed under the [MIT License](LICENSE), with separate terms for certain model weights and third-party data as described above.
